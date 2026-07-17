@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Editorial jewellery placeholder">
+<defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#E9E3DD"/><stop offset="1" stop-color="#CFBAA8" stop-opacity=".42"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="44"/></filter></defs>
+<rect width="1200" height="900" fill="url(#g)"/>
+<circle cx="210" cy="170" r="170" fill="white" opacity=".45" filter="url(#blur)"/><circle cx="1000" cy="740" r="220" fill="white" opacity=".28" filter="url(#blur)"/>
+<ellipse cx="600" cy="650" rx="360" ry="110" fill="#000" opacity=".08" filter="url(#blur)"/>
+<ellipse cx="600" cy="470" rx="235" ry="150" fill="none" stroke="#927B6B" stroke-width="28"/><ellipse cx="600" cy="470" rx="175" ry="100" fill="none" stroke="#CFBAA8" stroke-width="12"/><circle cx="790" cy="385" r="34" fill="#927B6B"/>
+<path d="M0 795C255 730 345 865 615 800c243-59 390 32 585-23v123H0Z" fill="#fff" opacity=".18"/>
+</svg>

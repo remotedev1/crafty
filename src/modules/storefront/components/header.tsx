@@ -1,0 +1,96 @@
+import Link from "next/link";
+
+import { StorefrontLogo } from "@/modules/storefront/components/storefront-logo";
+import type { StorefrontCategoryNode } from "@/modules/storefront/types";
+import { WishlistHeaderLink } from "@/modules/wishlist/components/header-link";
+import { CartHeaderLink } from "@/modules/commerce/components/cart-header-link";
+
+function categoryHref(path: string): string {
+  return `/categories${path}`;
+}
+
+export function StorefrontHeader({
+  categories,
+  brandName = "Crafty",
+  announcementText = "Handmade in small editions · Enquiries and custom orders welcome",
+}: Readonly<{
+  categories: readonly StorefrontCategoryNode[];
+  brandName?: string;
+  announcementText?: string | null;
+}>) {
+  const primary = categories.slice(0, 6);
+
+  return (
+    <>
+      <div className="store-announcement">
+        <p>
+          {announcementText || "Handmade in small editions · Enquiries and custom orders welcome"}
+        </p>
+      </div>
+      <header className="store-header">
+        <div className="store-header-inner">
+          <details className="store-mobile-menu lg:hidden">
+            <summary aria-label="Open menu" className="store-icon-link">
+              <span aria-hidden="true">☰</span>
+              <span className="sr-only">Menu</span>
+            </summary>
+            <div className="store-mobile-panel">
+              <nav aria-label="Mobile catalogue navigation">
+                <Link href="/shop">Shop all</Link>
+                {primary.map((category) => (
+                  <Link key={category.id} href={categoryHref(category.path)}>
+                    {category.name}
+                  </Link>
+                ))}
+                <Link href="/enquiries/new?type=CUSTOMIZATION">Custom request</Link>
+                <Link href="/wishlist">Wishlist</Link>
+                <Link href="/cart">Shopping bag</Link>
+                <Link href="/account">Account</Link>
+                <Link href="/admin">Admin</Link>
+              </nav>
+            </div>
+          </details>
+
+          <nav aria-label="Primary navigation" className="hidden items-center gap-6 lg:flex">
+            <Link href="/shop" className="store-nav-link">
+              Shop
+            </Link>
+            {primary.slice(0, 4).map((category) => (
+              <Link key={category.id} href={categoryHref(category.path)} className="store-nav-link">
+                {category.name}
+              </Link>
+            ))}
+          </nav>
+
+          <StorefrontLogo brandName={brandName} />
+
+          <div className="flex items-center justify-end gap-3 sm:gap-5">
+            <form action="/shop" method="get" className="store-header-search hidden md:flex">
+              <label htmlFor="header-search" className="sr-only">
+                Search jewellery
+              </label>
+              <input id="header-search" name="q" type="search" placeholder="Search" />
+              <button type="submit" aria-label="Submit search">
+                ↗
+              </button>
+            </form>
+            <Link href="/shop" className="store-icon-link md:hidden" aria-label="Search catalogue">
+              ⌕
+            </Link>
+            <Link
+              href="/enquiries/new?type=CUSTOMIZATION"
+              className="store-nav-link hidden xl:inline-flex"
+            >
+              Custom
+            </Link>
+            <WishlistHeaderLink />
+            <CartHeaderLink />
+            <Link href="/account" className="store-nav-link hidden sm:inline-flex">
+              Account
+            </Link>
+          </div>
+        </div>
+      </header>
+    </>
+  );
+}

@@ -1,0 +1,221 @@
+import { PERMISSIONS, type PermissionKey } from "@/modules/auth/permissions";
+
+export type AdminIconName =
+  | "dashboard"
+  | "products"
+  | "categories"
+  | "collections"
+  | "materials"
+  | "colors"
+  | "tags"
+  | "labels"
+  | "imports"
+  | "inventory"
+  | "enquiries"
+  | "orders"
+  | "sales"
+  | "reviews"
+  | "reports"
+  | "analytics"
+  | "users"
+  | "audit"
+  | "seo"
+  | "settings"
+  | "media";
+
+export type AdminNavigationItem = Readonly<{
+  title: string;
+  href: string;
+  description: string;
+  permission?: PermissionKey;
+  icon: AdminIconName;
+  keywords?: readonly string[];
+}>;
+
+export type AdminNavigationGroup = Readonly<{
+  label: string;
+  items: readonly AdminNavigationItem[];
+}>;
+
+export const adminNavigation: readonly AdminNavigationGroup[] = [
+  {
+    label: "Overview",
+    items: [
+      {
+        title: "Dashboard",
+        href: "/admin",
+        description: "Operational overview and shortcuts",
+        permission: PERMISSIONS.adminAccess,
+        icon: "dashboard",
+        keywords: ["home", "overview"],
+      },
+    ],
+  },
+  {
+    label: "Catalog",
+    items: [
+      {
+        title: "Products",
+        href: "/admin/products",
+        description: "Jewellery products and variants",
+        permission: PERMISSIONS.productsRead,
+        icon: "products",
+        keywords: ["sku", "jewellery", "variants"],
+      },
+      {
+        title: "Categories",
+        href: "/admin/categories",
+        description: "Nested catalog category tree",
+        permission: PERMISSIONS.categoriesRead,
+        icon: "categories",
+        keywords: ["nested", "taxonomy", "tree"],
+      },
+      {
+        title: "Collections",
+        href: "/admin/collections",
+        description: "Curated product collections",
+        permission: PERMISSIONS.collectionsRead,
+        icon: "collections",
+        keywords: ["featured", "seasonal"],
+      },
+      {
+        title: "Materials",
+        href: "/admin/materials",
+        description: "Jewellery materials and care",
+        permission: PERMISSIONS.materialsRead,
+        icon: "materials",
+        keywords: ["resin", "beads", "metal", "composition"],
+      },
+      {
+        title: "Colours",
+        href: "/admin/colors",
+        description: "Reusable product colour swatches",
+        permission: PERMISSIONS.colorsRead,
+        icon: "colors",
+        keywords: ["hex", "swatch", "variants"],
+      },
+      {
+        title: "Tags",
+        href: "/admin/tags",
+        description: "Searchable catalog concepts",
+        permission: PERMISSIONS.tagsRead,
+        icon: "tags",
+        keywords: ["keywords", "filters"],
+      },
+      {
+        title: "Product labels",
+        href: "/admin/labels",
+        description: "Badges and promotional labels",
+        permission: PERMISSIONS.labelsRead,
+        icon: "labels",
+        keywords: ["new", "limited", "featured", "badge"],
+      },
+      {
+        title: "Batch imports",
+        href: "/admin/imports",
+        description: "Validate and import product batches",
+        permission: PERMISSIONS.importsRead,
+        icon: "imports",
+        keywords: ["csv", "xlsx", "upload", "bulk"],
+      },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      {
+        title: "Inventory",
+        href: "/admin/inventory",
+        description: "Single-location stock operations",
+        permission: PERMISSIONS.inventoryRead,
+        icon: "inventory",
+        keywords: ["stock", "adjustments", "low stock"],
+      },
+      {
+        title: "Enquiries",
+        href: "/admin/enquiries",
+        description: "Product questions and custom requests",
+        permission: PERMISSIONS.enquiriesRead,
+        icon: "enquiries",
+        keywords: ["customers", "custom", "quote", "whatsapp", "requests"],
+      },
+      {
+        title: "Online orders",
+        href: "/admin/orders",
+        description: "PhonePe orders and fulfilment",
+        permission: PERMISSIONS.ordersRead,
+        icon: "orders",
+        keywords: ["checkout", "phonepe", "shipping", "payments"],
+      },
+      {
+        title: "Sales",
+        href: "/admin/sales",
+        description: "Drafts, reservations, completed sales, and returns",
+        permission: PERMISSIONS.salesRead,
+        icon: "sales",
+        keywords: ["orders", "customers", "payments", "returns", "reservations"],
+      },
+      {
+        title: "Reviews",
+        href: "/admin/reviews",
+        description: "Customer ratings and approval moderation",
+        permission: PERMISSIONS.reviewsRead,
+        icon: "reviews",
+        keywords: ["ratings", "approval", "moderation", "feedback"],
+      },
+      {
+        title: "Reports",
+        href: "/admin/reports",
+        description: "Sales and inventory reporting",
+        permission: PERMISSIONS.reportsRead,
+        icon: "reports",
+        keywords: ["sales", "analytics", "export"],
+      },
+      {
+        title: "Analytics",
+        href: "/admin/reports/analytics",
+        description: "Storefront traffic and conversion intelligence",
+        permission: PERMISSIONS.analyticsRead,
+        icon: "analytics",
+        keywords: ["traffic", "views", "searches", "web vitals", "conversion"],
+      },
+    ],
+  },
+  {
+    label: "Administration",
+    items: [
+      {
+        title: "Users",
+        href: "/admin/users",
+        description: "Customer and staff accounts",
+        permission: PERMISSIONS.usersRead,
+        icon: "users",
+        keywords: ["customers", "staff", "roles"],
+      },
+      {
+        title: "Audit log",
+        href: "/admin/audit",
+        description: "Security and operational activity",
+        permission: PERMISSIONS.auditRead,
+        icon: "audit",
+        keywords: ["events", "security", "history"],
+      },
+      {
+        title: "SEO",
+        href: "/admin/seo",
+        description: "Search visibility, structured data, and redirects",
+        permission: PERMISSIONS.seoRead,
+        icon: "seo",
+        keywords: ["metadata", "sitemap", "robots", "redirects", "schema"],
+      },
+      {
+        title: "Settings",
+        href: "/admin/settings",
+        description: "Business and application configuration",
+        permission: PERMISSIONS.settingsManage,
+        icon: "settings",
+        keywords: ["configuration", "business", "seo"],
+      },
+    ],
+  },
+] as const;

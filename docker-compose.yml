@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: crafty-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crafty
+      POSTGRES_USER: crafty
+      POSTGRES_PASSWORD: crafty_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - crafty_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crafty -d crafty"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  crafty_postgres_data:
