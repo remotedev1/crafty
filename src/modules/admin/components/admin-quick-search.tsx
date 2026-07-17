@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { CloseIcon, SearchIcon } from "@/components/icons";
 import type { AdminNavigationGroup } from "@/config/admin-navigation";
+import { AdminNavIcon } from "@/config/iconFix";
 
 type SearchItem = AdminNavigationGroup["items"][number] & { group: string };
 
@@ -97,7 +98,6 @@ export function AdminQuickSearch({
             {results.length ? (
               <ul className="space-y-1">
                 {results.map((item) => {
-                  const Icon = item.icon;
                   return (
                     <li key={item.href}>
                       <Link
@@ -106,7 +106,7 @@ export function AdminQuickSearch({
                         className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-surface-muted"
                       >
                         <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-primary">
-                          <Icon className="size-4" />
+                          <AdminNavIcon name={item.icon} className="size-5" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-bold">{item.title}</span>

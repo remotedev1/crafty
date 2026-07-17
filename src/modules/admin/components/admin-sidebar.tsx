@@ -7,6 +7,7 @@ import { CloseIcon, CollapseIcon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import type { AdminNavigationGroup } from "@/config/admin-navigation";
 import { cn } from "@/lib/cn";
+import { AdminNavIcon } from "@/config/iconFix";
 
 export function AdminSidebar({
   navigation,
@@ -71,7 +72,6 @@ export function AdminSidebar({
                     item.href === "/admin"
                       ? pathname === item.href
                       : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                  const Icon = item.icon;
 
                   return (
                     <li key={item.href}>
@@ -88,7 +88,7 @@ export function AdminSidebar({
                           collapsed && "lg:justify-center",
                         )}
                       >
-                        <Icon className="size-5" />
+                        <AdminNavIcon name={item.icon} className="size-5" />
                         <span
                           className={cn(
                             "min-w-0 flex-1 truncate transition-opacity",
