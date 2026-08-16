@@ -1,5 +1,6 @@
 import {
   PAYMENT_METHODS,
+  MAX_SALE_UNITS,
   SALE_CHANNELS,
   type PaymentMethodValue,
   type SaleChannelValue,
@@ -51,12 +52,12 @@ function money(formData: FormData, key: string, required = false): number | unde
 
 function positiveInteger(value: unknown): number | null {
   const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+  return Number.isSafeInteger(parsed) && parsed > 0 && parsed <= MAX_SALE_UNITS ? parsed : null;
 }
 
 function nonNegativeInteger(value: unknown): number | null {
   const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+  return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= MAX_SALE_UNITS ? parsed : null;
 }
 
 function parseItems(raw: string): SaleInputItem[] {

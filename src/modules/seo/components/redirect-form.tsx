@@ -12,7 +12,8 @@ export function SeoRedirectForm({ redirect }: Readonly<{ redirect?: SeoRedirect 
     ? updateSeoRedirectAction.bind(null, redirect.id)
     : createSeoRedirectAction;
   const [state, action, pending] = useActionState(boundAction, initialSeoActionState);
-  const inputClass = "mt-1 min-h-10 w-full rounded-lg border bg-background px-3 py-2 text-sm";
+  const inputClass =
+    "mt-1 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
   return (
     <form action={action} className="space-y-4 rounded-2xl border bg-surface p-5">
       {redirect ? <input type="hidden" name="version" value={redirect.version} /> : null}
@@ -28,7 +29,9 @@ export function SeoRedirectForm({ redirect }: Readonly<{ redirect?: SeoRedirect 
             required
           />
           {state.fieldErrors?.sourcePath ? (
-            <span className="text-red-700">{state.fieldErrors.sourcePath}</span>
+            <span data-field-error="true" role="alert" aria-live="polite">
+              {state.fieldErrors.sourcePath}
+            </span>
           ) : null}
         </label>
         <label className="text-xs font-bold uppercase tracking-wide">
@@ -41,7 +44,9 @@ export function SeoRedirectForm({ redirect }: Readonly<{ redirect?: SeoRedirect 
             required
           />
           {state.fieldErrors?.destinationPath ? (
-            <span className="text-red-700">{state.fieldErrors.destinationPath}</span>
+            <span data-field-error="true" role="alert" aria-live="polite">
+              {state.fieldErrors.destinationPath}
+            </span>
           ) : null}
         </label>
         <label className="text-xs font-bold uppercase tracking-wide">

@@ -42,11 +42,30 @@ function integer(formData: FormData, key: string, fallback = 0): number {
   return Number.isSafeInteger(value) ? value : Number.NaN;
 }
 
-function optionalDate(formData: FormData, key: string): Date | undefined {
+function dateMatchesInputDay(raw: string, date: Date): boolean {
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
+  if (!match) return false;
+  const [, year, month, day] = match;
+  return (
+    date.getUTCFullYear() === Number(year) &&
+    date.getUTCMonth() + 1 === Number(month) &&
+    date.getUTCDate() === Number(day)
+  );
+}
+
+function optionalDate(
+  formData: FormData,
+  key: string,
+  errors: Record<string, string>,
+): Date | undefined {
   const raw = text(formData, key);
   if (!raw) return undefined;
   const date = new Date(raw);
-  return Number.isNaN(date.getTime()) ? undefined : date;
+  if (Number.isNaN(date.getTime()) || !dateMatchesInputDay(raw, date)) {
+    errors[key] = "Enter a valid date.";
+    return undefined;
+  }
+  return date;
 }
 
 function optionalJson(
@@ -64,12 +83,20 @@ function optionalJson(
   }
 }
 
-function parseMedia(formData: FormData, prefix: "image" | "banner"): MediaAssetInput | undefined {
+function parseMedia(
+  formData: FormData,
+  prefix: "image" | "banner",
+  errors: Record<string, string>,
+): MediaAssetInput | undefined {
   const fileId = text(formData, `${prefix}FileId`);
   const name = text(formData, `${prefix}Name`);
   const url = text(formData, `${prefix}Url`);
   const filePath = text(formData, `${prefix}FilePath`);
-  if (!fileId || !name || !url || !filePath) return undefined;
+  const hasAnyMetadata = Boolean(fileId || name || url || filePath);
+  if (!fileId || !name || !url || !filePath) {
+    if (hasAnyMetadata) errors[prefix] = `${prefix} metadata is incomplete.`;
+    return undefined;
+  }
 
   const width = integer(formData, `${prefix}Width`, Number.NaN);
   const height = integer(formData, `${prefix}Height`, Number.NaN);
@@ -121,8 +148,8 @@ export function parseMasterDataFormData(kind: MasterDataKind, formData: FormData
   const order = integer(formData, "order", 0);
   const versionRaw = text(formData, "version");
   const version = versionRaw ? integer(formData, "version", Number.NaN) : undefined;
-  const startsAt = optionalDate(formData, "startsAt");
-  const endsAt = optionalDate(formData, "endsAt");
+  const startsAt = optionalDate(formData, "startsAt", errors);
+  const endsAt = optionalDate(formData, "endsAt", errors);
 
   if (!name) errors.name = "Enter a name.";
   else if (name.length > MASTER_DATA_NAME_MAX_LENGTH)
@@ -166,8 +193,8 @@ export function parseMasterDataFormData(kind: MasterDataKind, formData: FormData
       MASTER_DATA_SEO_DESCRIPTION_MAX_LENGTH,
       "SEO description",
     );
-    const image = parseMedia(formData, "image");
-    const banner = parseMedia(formData, "banner");
+    const image = parseMedia(formData, "image", errors);
+    const banner = parseMedia(formData, "banner", errors);
     specific = {
       isFeatured: formData.get("isFeatured") === "on",
       ...(startsAt ? { startsAt } : {}),
@@ -237,7 +264,12 @@ export function parseMasterDataFormData(kind: MasterDataKind, formData: FormData
   }
 
   if (Object.keys(errors).length) {
-    throw new MasterDataValidationError("Review the highlighted fields.", errors);
+    throw new MasterDataValidationError(
+      errors.rules
+        ? `Review the highlighted fields. ${errors.rules}`
+        : "Review the highlighted fields.",
+      errors,
+    );
   }
 
   return {

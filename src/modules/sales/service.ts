@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
+import {
+  HIGH_CONTENTION_TRANSACTION_OPTIONS,
+  runSerializableTransaction,
+} from "@/lib/serializable-transaction";
+import { MAX_SALE_MONEY_IN_PAISE } from "@/modules/sales/constants";
 import type { CreateReturnInput, CreateSaleInput } from "@/modules/sales/types";
 
 export class SaleNotFoundError extends Error {
@@ -55,27 +59,13 @@ type VariantRow = {
   priceInPaise: number;
 };
 
-function isRetryable(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034";
-}
-
 async function serializable<T>(
   operation: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      return await prisma.$transaction(operation, {
-        maxWait: 5_000,
-        timeout: 20_000,
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
-    } catch (error) {
-      lastError = error;
-      if (!isRetryable(error) || attempt === 2) throw error;
-    }
-  }
-  throw lastError;
+  return runSerializableTransaction(operation, {
+    ...HIGH_CONTENTION_TRANSACTION_OPTIONS,
+    retryUniqueConstraint: true,
+  });
 }
 
 function paymentStatus(paidInPaise: number, totalInPaise: number): string {
@@ -220,12 +210,36 @@ export async function createSale(input: CreateSaleInput, actorId: string): Promi
       if (!variant) return sum;
       return sum + variant.priceInPaise * item.quantity;
     }, 0);
+    if (!Number.isSafeInteger(subtotalInPaise) || subtotalInPaise > MAX_SALE_MONEY_IN_PAISE) {
+      throw new SaleConflictError("The sale subtotal exceeds the supported database amount.", {
+        items: "Reduce item quantities or split this transaction into multiple sales.",
+      });
+    }
+    for (const [field, value] of [
+      ["discount", input.discountInPaise],
+      ["tax", input.taxInPaise],
+      ["paid", input.paidInPaise],
+    ] as const) {
+      if (!Number.isSafeInteger(value) || value < 0 || value > MAX_SALE_MONEY_IN_PAISE) {
+        throw new SaleConflictError(
+          "One or more sale amounts exceed the supported database range.",
+          {
+            [field]: "Enter an amount within the supported range.",
+          },
+        );
+      }
+    }
     if (input.discountInPaise > subtotalInPaise) {
       throw new SaleConflictError("The sale discount cannot exceed the subtotal.", {
         discount: "Reduce the discount amount.",
       });
     }
     const totalInPaise = subtotalInPaise - input.discountInPaise + input.taxInPaise;
+    if (!Number.isSafeInteger(totalInPaise) || totalInPaise > MAX_SALE_MONEY_IN_PAISE) {
+      throw new SaleConflictError("The sale total exceeds the supported database amount.", {
+        tax: "Reduce the sale amount or split this transaction.",
+      });
+    }
     if (input.paidInPaise > totalInPaise) {
       throw new SaleConflictError("The received amount cannot exceed the sale total.", {
         paid: "Enter an amount no greater than the total.",

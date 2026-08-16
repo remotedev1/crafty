@@ -62,6 +62,11 @@ export function parseReviewImages(value: string): readonly ReviewImageInput[] {
     if (parsedUrl.protocol !== "https:") {
       throw new ReviewValidationError("Review images must use HTTPS.", { images: "Upload again." });
     }
+    if (!filePath.startsWith("/crafty/reviews/")) {
+      throw new ReviewValidationError("A review image path is invalid.", {
+        images: "Remove the image and upload it again.",
+      });
+    }
     seen.add(fileId);
     const thumbnailUrl =
       typeof record.thumbnailUrl === "string" && record.thumbnailUrl.trim()

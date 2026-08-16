@@ -10,6 +10,9 @@ function text(value: unknown, maximum: number): string {
 }
 
 export function normalizeCartLines(value: unknown, maximumQuantity = 10): readonly CartLineInput[] {
+  if (!Number.isSafeInteger(maximumQuantity) || maximumQuantity < 1) {
+    throw new Error("Maximum cart quantity must be a positive whole number.");
+  }
   if (!Array.isArray(value)) return [];
   const merged = new Map<string, number>();
   for (const item of value.slice(0, 50)) {
@@ -77,18 +80,37 @@ export function calculateOrderAmounts(
     taxRateBps: number;
   }>,
 ) {
-  const shippingInPaise =
-    settings.freeShippingThresholdPaise !== null &&
-    subtotalInPaise >= settings.freeShippingThresholdPaise
-      ? 0
-      : settings.flatShippingInPaise;
-  const taxInPaise = Math.round((subtotalInPaise * settings.taxRateBps) / 10_000);
+  const money = (value: number, label: string) => {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new Error(`${label} must be a non-negative safe integer amount in paise.`);
+    }
+    return value;
+  };
+  const subtotal = money(subtotalInPaise, "Subtotal");
+  const flatShipping = money(settings.flatShippingInPaise, "Shipping");
+  const threshold =
+    settings.freeShippingThresholdPaise === null
+      ? null
+      : money(settings.freeShippingThresholdPaise, "Free shipping threshold");
+  if (
+    !Number.isSafeInteger(settings.taxRateBps) ||
+    settings.taxRateBps < 0 ||
+    settings.taxRateBps > 10_000
+  ) {
+    throw new Error("Tax rate must be a whole number from 0 to 10,000 basis points.");
+  }
+  const shippingInPaise = threshold !== null && subtotal >= threshold ? 0 : flatShipping;
+  const taxInPaise = Math.round((subtotal * settings.taxRateBps) / 10_000);
+  const totalInPaise = subtotal + shippingInPaise + taxInPaise;
+  if (!Number.isSafeInteger(totalInPaise)) {
+    throw new Error("Order total must remain within safe integer limits.");
+  }
   return {
-    subtotalInPaise,
+    subtotalInPaise: subtotal,
     discountInPaise: 0,
     shippingInPaise,
     taxInPaise,
-    totalInPaise: subtotalInPaise + shippingInPaise + taxInPaise,
+    totalInPaise,
   } as const;
 }
 

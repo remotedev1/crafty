@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { itemListJsonLd, serializeJsonLd } from "@/modules/seo/structured-data";
+import { itemListJsonLd } from "@/modules/seo/structured-data";
 
 import { StorefrontBreadcrumbs } from "@/modules/storefront/components/breadcrumbs";
 import { StorefrontPagination } from "@/modules/storefront/components/pagination";
 import { ProductGrid } from "@/modules/storefront/components/product-grid";
 import { StorefrontImage } from "@/modules/storefront/components/storefront-image";
 import {
+import { JsonLd } from "@/components/json-ld";
   parseStorefrontProductQuery,
   type StorefrontSearchParams,
 } from "@/modules/storefront/query";
@@ -59,13 +60,9 @@ export default async function CollectionPage({
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: serializeJsonLd(
-            itemListJsonLd(collection.name, `/collections/${collection.slug}`, products.items),
-          ),
-        }}
+      <JsonLd
+        id={`collection-json-ld-${collection.id}`}
+        data={itemListJsonLd(collection.name, `/collections/${collection.slug}`, products.items)}
       />
       <section className="relative min-h-[32rem] overflow-hidden bg-[#e4dfd9] sm:min-h-[42rem]">
         <StorefrontImage

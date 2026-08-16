@@ -33,3 +33,12 @@ next-env.d.ts
 # Prisma local artifacts
 prisma/*.db
 prisma/*.db-journal
+
+# Test artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Live business-test console output
+.test-results/

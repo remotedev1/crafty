@@ -1,7 +1,10 @@
+import { requirePermission } from "@/modules/auth/access";
+import { PERMISSIONS } from "@/modules/auth/permissions";
 import { MasterDataAdminPage } from "@/modules/master-data/components/admin-page";
 
-export default function Page({
+export default async function Page({
   searchParams,
 }: Readonly<{ searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>> }>) {
+  await requirePermission(PERMISSIONS.labelsRead, "/admin/labels");
   return <MasterDataAdminPage kind="label" searchParams={searchParams} />;
 }

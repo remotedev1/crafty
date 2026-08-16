@@ -5,6 +5,7 @@ import {
   INVENTORY_PAGE_SIZE,
   type InventoryFilterValue,
 } from "@/modules/inventory/constants";
+import { calculateAvailable, inventoryStatus } from "@/modules/inventory/policy";
 import type {
   InventoryDetail,
   InventoryListItem,
@@ -48,15 +49,8 @@ type MovementRow = {
   variantId: string;
 };
 
-function statusFor(onHand: number, reserved: number, reorderPoint: number) {
-  const available = onHand - reserved;
-  if (available <= 0) return "OUT" as const;
-  if (available <= reorderPoint) return "LOW" as const;
-  return "HEALTHY" as const;
-}
-
 function mapItem(row: InventoryRow): InventoryListItem {
-  const available = row.onHand - row.reserved;
+  const available = calculateAvailable(row.onHand, row.reserved);
   return {
     inventoryItemId: row.inventoryItemId,
     variantId: row.variantId,
@@ -71,7 +65,7 @@ function mapItem(row: InventoryRow): InventoryListItem {
     available,
     reorderPoint: row.reorderPoint,
     targetStock: row.targetStock,
-    status: statusFor(row.onHand, row.reserved, row.reorderPoint),
+    status: inventoryStatus(row.onHand, row.reserved, row.reorderPoint),
     lastMovementAt: row.lastMovementAt,
   };
 }

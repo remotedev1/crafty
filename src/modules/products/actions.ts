@@ -97,3 +97,29 @@ export async function restoreProductAction(productId: string): Promise<void> {
   refreshProductRoutes();
   redirect("/admin/products?archived=1&operation=restored");
 }
+
+export async function updateVariantMediaAction(
+  variantId: string,
+  _previousState: ProductActionState,
+  formData: FormData,
+): Promise<ProductActionState> {
+  const access = await requirePermission(
+    PERMISSIONS.productsManage,
+    `/admin/products/variants/${variantId}/media`,
+  );
+  let result: { productId: string; slug: string };
+  try {
+    const { parseVariantMediaFormData } = await import("@/modules/products/validation");
+    const { updateVariantMedia } = await import("@/modules/products/service");
+    result = await updateVariantMedia(
+      variantId,
+      parseVariantMediaFormData(formData),
+      access.user.id,
+    );
+  } catch (error) {
+    return failure(error);
+  }
+  refreshProductRoutes(result.slug);
+  revalidatePath(`/admin/products/variants/${variantId}/media`);
+  redirect(`/admin/products/variants/${variantId}/media?saved=1`);
+}

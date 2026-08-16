@@ -36,6 +36,8 @@ export function CheckoutForm({
       : settings.flatShippingInPaise;
   const tax = cart ? Math.round((cart.subtotalInPaise * settings.taxRateBps) / 10_000) : 0;
   const total = (cart?.subtotalInPaise ?? 0) + shipping + tax;
+  const paymentLabel =
+    settings.defaultProviderKey === "dummy" ? "Dummy test payment" : "PhonePe secure checkout";
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -135,13 +137,16 @@ export function CheckoutForm({
             <p className="text-xs font-semibold uppercase tracking-[0.18em]">Payment</p>
             <div className="mt-4 flex items-center justify-between">
               <div>
-                <strong>PhonePe secure checkout</strong>
+                <strong>{paymentLabel}</strong>
                 <p className="mt-1 text-sm text-black/55">
-                  UPI, cards and net banking may be shown based on your PhonePe merchant
-                  configuration.
+                  {settings.defaultProviderKey === "dummy"
+                    ? "Development-only simulator. It is unavailable in production."
+                    : "UPI, cards and net banking may be shown based on your PhonePe merchant configuration."}
                 </p>
               </div>
-              <span className="border border-black/15 px-3 py-2 text-xs uppercase">PhonePe</span>
+              <span className="border border-black/15 px-3 py-2 text-xs uppercase">
+                {settings.defaultProviderKey}
+              </span>
             </div>
           </div>
         </section>
@@ -170,7 +175,7 @@ export function CheckoutForm({
             disabled={pending || !cart || cart.hasIssues || !settings.onlineStoreEnabled}
             className="store-button store-button-dark mt-7 w-full justify-center disabled:opacity-50"
           >
-            {pending ? "Opening PhonePe…" : "Pay securely"}
+            {pending ? "Opening payment…" : "Pay securely"}
           </button>
           <p className="mt-4 text-xs leading-5 text-black/50">
             Your stock is reserved for {settings.reservationMinutes} minutes while payment is

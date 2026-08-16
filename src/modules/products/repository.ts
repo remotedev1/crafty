@@ -312,3 +312,28 @@ export async function getProductForEditor(id: string): Promise<ProductEditorData
     updatedAt: product.updatedAt,
   };
 }
+
+export async function getVariantMediaEditorData(variantId: string) {
+  const variant = await prisma.productVariant.findFirst({
+    where: { id: variantId, deletedAt: null },
+    select: {
+      id: true,
+      name: true,
+      sku: true,
+      product: { select: { id: true, name: true, slug: true } },
+      media: {
+        orderBy: { position: "asc" },
+        include: { mediaAsset: { select: mediaSelect } },
+      },
+    },
+  });
+  if (!variant) return null;
+  return {
+    ...variant,
+    media: variant.media.map((item) => ({
+      ...normalizeMedia(item.mediaAsset),
+      position: item.position,
+      ...(item.altText ? { altText: item.altText } : {}),
+    })),
+  };
+}

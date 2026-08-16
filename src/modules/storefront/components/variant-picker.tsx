@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { formatStorefrontPrice } from "@/modules/storefront/format";
 import type { StorefrontVariant } from "@/modules/storefront/types";
 import { AddToCartButton } from "@/modules/commerce/components/add-to-cart-button";
+import { VARIANT_GALLERY_EVENT } from "@/modules/storefront/components/product-gallery";
 
 export function VariantPicker({
   productName,
@@ -60,7 +61,12 @@ export function VariantPicker({
               <button
                 key={variant.id}
                 type="button"
-                onClick={() => setSelectedId(variant.id)}
+                onClick={() => {
+                  setSelectedId(variant.id);
+                  window.dispatchEvent(
+                    new CustomEvent(VARIANT_GALLERY_EVENT, { detail: { media: variant.media } }),
+                  );
+                }}
                 className="flex min-h-12 items-center justify-between border px-4 py-3 text-left text-sm transition hover:border-black"
                 data-selected={variant.id === selected.id ? "true" : "false"}
               >

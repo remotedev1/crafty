@@ -7,10 +7,15 @@ import { SettingsActionMessage } from "@/modules/settings/components/action-mess
 import { initialSettingsActionState } from "@/modules/settings/state";
 import type { BusinessSettings } from "@/modules/settings/types";
 
-const inputClass = "mt-2 min-h-11 w-full rounded-xl border bg-background px-3 py-2 text-sm";
+const inputClass =
+  "mt-2 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
 
 function ErrorText({ value }: Readonly<{ value: string | undefined }>) {
-  return value ? <span className="mt-1 block text-xs text-danger">{value}</span> : null;
+  return value ? (
+    <span data-field-error="true" role="alert" aria-live="polite">
+      {value}
+    </span>
+  ) : null;
 }
 
 export function BusinessSettingsForm({ settings }: Readonly<{ settings: BusinessSettings }>) {
@@ -162,7 +167,7 @@ export function BusinessSettingsForm({ settings }: Readonly<{ settings: Business
             Logo URL
             <input
               className={inputClass}
-              type="url"
+              type="text"
               name="logoUrl"
               defaultValue={settings.logoUrl ?? ""}
             />

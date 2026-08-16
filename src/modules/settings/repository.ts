@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 
 import { prisma } from "@/lib/db";
+import { postSafeWebhook } from "@/lib/safe-webhook-url";
 import { decryptSetting, encryptSetting } from "@/modules/settings/crypto";
 import type {
   BusinessSettings,
@@ -109,19 +110,49 @@ export async function saveBusinessSettings(input: BusinessSettingsInput, userId:
     ...(input.instagramUrl ? { instagram: input.instagramUrl } : {}),
     ...(input.facebookUrl ? { facebook: input.facebookUrl } : {}),
   });
+  const nextVersion = input.version + 1;
   const count = await prisma.$executeRaw`
-    UPDATE "business_settings" SET
-      "brandName" = ${input.brandName}, "legalName" = ${input.legalName}, "gstin" = ${input.gstin},
-      "currencyCode" = ${input.currencyCode}, "locale" = ${input.locale}, "timezone" = ${input.timezone},
-      "contactEmail" = ${input.contactEmail}, "supportEmail" = ${input.supportEmail},
-      "contactPhone" = ${input.contactPhone}, "whatsappNumber" = ${input.whatsappNumber},
-      "streetAddress" = ${input.streetAddress}, "locality" = ${input.locality},
-      "region" = ${input.region}, "postalCode" = ${input.postalCode}, "countryCode" = ${input.countryCode},
-      "logoUrl" = ${input.logoUrl}, "logoFileId" = ${input.logoFileId},
-      "faviconUrl" = ${input.faviconUrl}, "faviconFileId" = ${input.faviconFileId},
-      "announcementText" = ${input.announcementText}, "socialProfiles" = ${socialProfiles}::jsonb,
-      "updatedById" = ${userId}, "updatedAt" = NOW(), "version" = "version" + 1
-    WHERE "id" = 'default' AND "version" = ${input.version}
+    INSERT INTO "business_settings" (
+      "id", "brandName", "legalName", "gstin", "currencyCode", "locale", "timezone",
+      "contactEmail", "supportEmail", "contactPhone", "whatsappNumber", "streetAddress",
+      "locality", "region", "postalCode", "countryCode", "logoUrl", "logoFileId",
+      "faviconUrl", "faviconFileId", "announcementText", "socialProfiles",
+      "updatedById", "createdAt", "updatedAt", "version"
+    )
+    VALUES (
+      'default', ${input.brandName}, ${input.legalName}, ${input.gstin}, ${input.currencyCode},
+      ${input.locale}, ${input.timezone}, ${input.contactEmail}, ${input.supportEmail},
+      ${input.contactPhone}, ${input.whatsappNumber}, ${input.streetAddress}, ${input.locality},
+      ${input.region}, ${input.postalCode}, ${input.countryCode}, ${input.logoUrl},
+      ${input.logoFileId}, ${input.faviconUrl}, ${input.faviconFileId},
+      ${input.announcementText}, ${socialProfiles}::jsonb, ${userId}, NOW(), NOW(), ${nextVersion}
+    )
+    ON CONFLICT ("id") DO UPDATE SET
+      "brandName" = EXCLUDED."brandName",
+      "legalName" = EXCLUDED."legalName",
+      "gstin" = EXCLUDED."gstin",
+      "currencyCode" = EXCLUDED."currencyCode",
+      "locale" = EXCLUDED."locale",
+      "timezone" = EXCLUDED."timezone",
+      "contactEmail" = EXCLUDED."contactEmail",
+      "supportEmail" = EXCLUDED."supportEmail",
+      "contactPhone" = EXCLUDED."contactPhone",
+      "whatsappNumber" = EXCLUDED."whatsappNumber",
+      "streetAddress" = EXCLUDED."streetAddress",
+      "locality" = EXCLUDED."locality",
+      "region" = EXCLUDED."region",
+      "postalCode" = EXCLUDED."postalCode",
+      "countryCode" = EXCLUDED."countryCode",
+      "logoUrl" = EXCLUDED."logoUrl",
+      "logoFileId" = EXCLUDED."logoFileId",
+      "faviconUrl" = EXCLUDED."faviconUrl",
+      "faviconFileId" = EXCLUDED."faviconFileId",
+      "announcementText" = EXCLUDED."announcementText",
+      "socialProfiles" = EXCLUDED."socialProfiles",
+      "updatedById" = EXCLUDED."updatedById",
+      "updatedAt" = NOW(),
+      "version" = "business_settings"."version" + 1
+    WHERE "business_settings"."version" = ${input.version}
   `;
   if (count !== 1)
     throw new Error("Settings were changed by another session. Reload and try again.");
@@ -150,19 +181,37 @@ export async function saveNotificationSettings(input: NotificationSettingsInput,
     : input.preserveWebhookSecret
       ? (existingRows[0]?.webhookSecret ?? null)
       : null;
+  const nextVersion = input.version + 1;
   const count = await prisma.$executeRaw`
-    UPDATE "notification_settings" SET
-      "webhookEnabled" = ${input.webhookEnabled}, "webhookUrl" = ${input.webhookUrl},
-      "webhookSecret" = ${secret}, "lowStockEnabled" = ${input.lowStockEnabled},
-      "outOfStockEnabled" = ${input.outOfStockEnabled},
-      "enquiryReceivedEnabled" = ${input.enquiryReceivedEnabled},
-      "reviewSubmittedEnabled" = ${input.reviewSubmittedEnabled},
-      "importCompletedEnabled" = ${input.importCompletedEnabled},
-      "importFailedEnabled" = ${input.importFailedEnabled},
-      "saleCompletedEnabled" = ${input.saleCompletedEnabled},
-      "maintenanceChangedEnabled" = ${input.maintenanceChangedEnabled},
-      "updatedById" = ${userId}, "updatedAt" = NOW(), "version" = "version" + 1
-    WHERE "id" = 'default' AND "version" = ${input.version}
+    INSERT INTO "notification_settings" (
+      "id", "webhookEnabled", "webhookUrl", "webhookSecret", "lowStockEnabled",
+      "outOfStockEnabled", "enquiryReceivedEnabled", "reviewSubmittedEnabled",
+      "importCompletedEnabled", "importFailedEnabled", "saleCompletedEnabled",
+      "maintenanceChangedEnabled", "updatedById", "createdAt", "updatedAt", "version"
+    )
+    VALUES (
+      'default', ${input.webhookEnabled}, ${input.webhookUrl}, ${secret},
+      ${input.lowStockEnabled}, ${input.outOfStockEnabled}, ${input.enquiryReceivedEnabled},
+      ${input.reviewSubmittedEnabled}, ${input.importCompletedEnabled},
+      ${input.importFailedEnabled}, ${input.saleCompletedEnabled},
+      ${input.maintenanceChangedEnabled}, ${userId}, NOW(), NOW(), ${nextVersion}
+    )
+    ON CONFLICT ("id") DO UPDATE SET
+      "webhookEnabled" = EXCLUDED."webhookEnabled",
+      "webhookUrl" = EXCLUDED."webhookUrl",
+      "webhookSecret" = EXCLUDED."webhookSecret",
+      "lowStockEnabled" = EXCLUDED."lowStockEnabled",
+      "outOfStockEnabled" = EXCLUDED."outOfStockEnabled",
+      "enquiryReceivedEnabled" = EXCLUDED."enquiryReceivedEnabled",
+      "reviewSubmittedEnabled" = EXCLUDED."reviewSubmittedEnabled",
+      "importCompletedEnabled" = EXCLUDED."importCompletedEnabled",
+      "importFailedEnabled" = EXCLUDED."importFailedEnabled",
+      "saleCompletedEnabled" = EXCLUDED."saleCompletedEnabled",
+      "maintenanceChangedEnabled" = EXCLUDED."maintenanceChangedEnabled",
+      "updatedById" = EXCLUDED."updatedById",
+      "updatedAt" = NOW(),
+      "version" = "notification_settings"."version" + 1
+    WHERE "notification_settings"."version" = ${input.version}
   `;
   if (count !== 1)
     throw new Error("Settings were changed by another session. Reload and try again.");
@@ -188,14 +237,31 @@ export async function getSafeMaintenanceSettings(): Promise<MaintenanceSettings>
 export async function saveMaintenanceSettings(input: MaintenanceSettingsInput, userId: string) {
   const startsAt = input.startsAt ? new Date(input.startsAt) : null;
   const endsAt = input.endsAt ? new Date(input.endsAt) : null;
+  const nextVersion = input.version + 1;
   const count = await prisma.$executeRaw`
-    UPDATE "maintenance_settings" SET
-      "maintenanceEnabled" = ${input.maintenanceEnabled},
-      "publicCatalogEnabled" = ${input.publicCatalogEnabled}, "title" = ${input.title},
-      "message" = ${input.message}, "startsAt" = ${startsAt}, "endsAt" = ${endsAt},
-      "showContactDetails" = ${input.showContactDetails}, "allowIndexing" = ${input.allowIndexing},
-      "updatedById" = ${userId}, "updatedAt" = NOW(), "version" = "version" + 1
-    WHERE "id" = 'default' AND "version" = ${input.version}
+    INSERT INTO "maintenance_settings" (
+      "id", "maintenanceEnabled", "publicCatalogEnabled", "title", "message", "startsAt",
+      "endsAt", "showContactDetails", "allowIndexing", "updatedById",
+      "createdAt", "updatedAt", "version"
+    )
+    VALUES (
+      'default', ${input.maintenanceEnabled}, ${input.publicCatalogEnabled}, ${input.title},
+      ${input.message}, ${startsAt}, ${endsAt}, ${input.showContactDetails},
+      ${input.allowIndexing}, ${userId}, NOW(), NOW(), ${nextVersion}
+    )
+    ON CONFLICT ("id") DO UPDATE SET
+      "maintenanceEnabled" = EXCLUDED."maintenanceEnabled",
+      "publicCatalogEnabled" = EXCLUDED."publicCatalogEnabled",
+      "title" = EXCLUDED."title",
+      "message" = EXCLUDED."message",
+      "startsAt" = EXCLUDED."startsAt",
+      "endsAt" = EXCLUDED."endsAt",
+      "showContactDetails" = EXCLUDED."showContactDetails",
+      "allowIndexing" = EXCLUDED."allowIndexing",
+      "updatedById" = EXCLUDED."updatedById",
+      "updatedAt" = NOW(),
+      "version" = "maintenance_settings"."version" + 1
+    WHERE "maintenance_settings"."version" = ${input.version}
   `;
   if (count !== 1)
     throw new Error("Settings were changed by another session. Reload and try again.");
@@ -253,20 +319,14 @@ export async function dispatchNotification(
     ? createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex")
     : null;
   try {
-    const response = await fetch(settings.webhookUrl, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "user-agent": "Crafty-Notifications/1.0",
-        "x-crafty-event": eventType,
-        "x-crafty-timestamp": timestamp,
-        ...(signature ? { "x-crafty-signature": `sha256=${signature}` } : {}),
-      },
-      body,
-      signal: AbortSignal.timeout(10_000),
-      redirect: "error",
+    const response = await postSafeWebhook(settings.webhookUrl, body, {
+      "content-type": "application/json",
+      "user-agent": "Crafty-Notifications/1.0",
+      "x-crafty-event": eventType,
+      "x-crafty-timestamp": timestamp,
+      ...(signature ? { "x-crafty-signature": `sha256=${signature}` } : {}),
     });
-    const responseBody = (await response.text()).slice(0, 1000);
+    const responseBody = response.body;
     await prisma.$executeRaw`
       INSERT INTO "notification_delivery" ("id", "eventType", "status", "destination", "payload",
         "responseCode", "responseBody", "actorId", "attemptedAt", "createdAt")

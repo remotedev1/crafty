@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { breadcrumbJsonLd, serializeJsonLd } from "@/modules/seo/structured-data";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd } from "@/modules/seo/structured-data";
 
 export function StorefrontBreadcrumbs({
   items,
@@ -10,9 +11,13 @@ export function StorefrontBreadcrumbs({
   const schemaItems = [{ label: "Home", href: "/" }, ...items];
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd(schemaItems)) }}
+      <JsonLd
+        id={`breadcrumb-json-ld-${schemaItems
+          .map((item) => item.label)
+          .join("-")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")}`}
+        data={breadcrumbJsonLd(schemaItems)}
       />
       <nav
         aria-label="Breadcrumb"

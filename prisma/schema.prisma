@@ -13,6 +13,30 @@ enum UserStatus {
   SUSPENDED
 }
 
+enum ErrorSeverity {
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+enum ErrorSource {
+  SERVER
+  API
+  CLIENT
+  PAYMENT
+  BACKGROUND_JOB
+  DATABASE
+  AUTH
+}
+
+enum ErrorStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  IGNORED
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -159,6 +183,13 @@ enum OnlinePaymentStatus {
   REFUNDED
 }
 
+enum PaymentRefundStatus {
+  CREATED
+  PENDING
+  COMPLETED
+  FAILED
+}
+
 enum OnlineOrderEventType {
   CREATED
   PAYMENT_INITIATED
@@ -167,6 +198,8 @@ enum OnlineOrderEventType {
   PAYMENT_FAILED
   STATUS_CHANGED
   CANCELLED
+  REFUND_INITIATED
+  REFUNDED
   NOTE_ADDED
 }
 
@@ -288,6 +321,7 @@ model User {
   accounts           Account[]
   roles              UserRole[]
   auditLogs          AuditLog[]
+  errorEvents        ErrorEvent[] @relation("ErrorEventUser")
   uploadedMedia      MediaAsset[]   @relation("MediaUploadedBy")
   categoriesCreated  Category[]     @relation("CategoryCreatedBy")
   categoriesUpdated  Category[]     @relation("CategoryUpdatedBy")
@@ -329,6 +363,7 @@ model User {
   notificationDeliveries         NotificationDelivery[] @relation("NotificationDeliveryActor")
   onlineOrders                  OnlineOrder[] @relation("OnlineOrderCustomer")
   onlineOrderEvents             OnlineOrderEvent[] @relation("OnlineOrderEventActor")
+  paymentRefundsProcessed       PaymentRefund[] @relation("PaymentRefundActor")
   commerceSettingsUpdated       CommerceSettings[] @relation("CommerceSettingsUpdatedBy")
 
   @@index([status])
@@ -433,6 +468,44 @@ model RolePermission {
   @@id([roleId, permissionId])
   @@index([permissionId])
   @@map("role_permission")
+}
+
+
+model ErrorEvent {
+  id            String        @id @default(cuid())
+  correlationId String        @unique
+  fingerprint   String
+  severity      ErrorSeverity @default(ERROR)
+  source        ErrorSource
+  status        ErrorStatus   @default(OPEN)
+  name          String?
+  message       String
+  stack         String?
+  route         String?
+  method        String?
+  operation     String?
+  component     String?
+  release       String?
+  environment   String
+  userId        String?
+  sessionId     String?
+  ipAddress     String?
+  userAgent     String?
+  requestId     String?
+  metadata      Json?
+  occurrences   Int           @default(1)
+  firstSeenAt   DateTime      @default(now())
+  lastSeenAt    DateTime      @default(now())
+  resolvedAt    DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  user          User?         @relation("ErrorEventUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([fingerprint, lastSeenAt])
+  @@index([status, severity, lastSeenAt])
+  @@index([source, lastSeenAt])
+  @@index([userId, lastSeenAt])
+  @@map("error_event")
 }
 
 model AuditLog {
@@ -1298,6 +1371,7 @@ model OnlineOrder {
   sale                     Sale?               @relation(fields: [saleId], references: [id], onDelete: SetNull)
   items                    OnlineOrderItem[]
   paymentAttempts          PaymentAttempt[]
+  refunds                  PaymentRefund[]
   events                   OnlineOrderEvent[]
 
   @@index([userId, createdAt])
@@ -1347,6 +1421,31 @@ model PaymentAttempt {
   @@index([orderId, createdAt])
   @@index([providerKey, status, createdAt])
   @@map("payment_attempt")
+}
+
+model PaymentRefund {
+  id                       String              @id @default(cuid())
+  orderId                  String
+  providerKey              String
+  merchantRefundReference  String              @unique
+  providerRefundId         String?             @unique
+  status                   PaymentRefundStatus @default(CREATED)
+  amountInPaise            Int
+  reason                   String?             @db.VarChar(1000)
+  failureCode              String?
+  failureMessage           String?             @db.Text
+  providerResponse         Json?
+  actorId                  String
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+  completedAt              DateTime?
+  order                    OnlineOrder         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor                    User                @relation("PaymentRefundActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId])
+  @@index([providerKey, status, createdAt])
+  @@index([actorId, createdAt])
+  @@map("payment_refund")
 }
 
 model PaymentWebhookEvent {
@@ -1537,6 +1636,32 @@ model WebVitalMetric {
   @@map("web_vital_metric")
 }
 
+model AppSetup {
+  id               String   @id @default("default")
+  installationId   String   @unique @default(cuid())
+  setupVersion     Int      @default(1)
+  attemptId        String?
+  attemptStartedAt DateTime?
+  completedAt      DateTime?
+  completedById    String?
+  lastError        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("app_setup")
+}
+
+model BrandAsset {
+  key       String   @id
+  mimeType  String
+  data      Bytes
+  byteSize  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("brand_asset")
+}
+
 model BusinessSettings {
   id                   String   @id @default("default")
   brandName            String   @default("Crafty")
@@ -1630,4 +1755,3 @@ model MaintenanceSettings {
 
   @@map("maintenance_settings")
 }
-

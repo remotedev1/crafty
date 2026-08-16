@@ -30,7 +30,10 @@ function text(value: unknown, maximum: number): string | undefined {
 }
 
 function requiredText(value: unknown, maximum: number, name: string): string {
-  const normalized = text(value, maximum);
+  if (typeof value !== "string") throw new Error(`${name} is required.`);
+  const raw = value.trim();
+  if (raw.length > maximum) throw new Error(`${name} is too long.`);
+  const normalized = raw || undefined;
   if (!normalized) throw new Error(`${name} is required.`);
   return normalized;
 }

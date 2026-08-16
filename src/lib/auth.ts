@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { sendAuthEmail } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { ROLE_KEYS } from "@/modules/auth/permissions";
+import { EMAIL_VERIFICATION_SECURITY, PASSWORD_RESET_SECURITY } from "@/modules/auth/policy";
 
 const environment = getServerEnvironment();
 
@@ -45,6 +46,9 @@ export const auth = betterAuth({
   baseURL: environment.authUrl,
   secret: environment.authSecret,
   trustedOrigins: [environment.appUrl],
+  rateLimit: {
+    enabled: process.env.PLAYWRIGHT_TEST !== "true",
+  },
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,
@@ -52,8 +56,7 @@ export const auth = betterAuth({
     minPasswordLength: 12,
     maxPasswordLength: 128,
     requireEmailVerification: environment.requireEmailVerification,
-    revokeSessionsOnPasswordReset: true,
-    resetPasswordTokenExpiresIn: 60 * 60,
+    ...PASSWORD_RESET_SECURITY,
     sendResetPassword: async ({ user, url }) => {
       void sendAuthEmail({
         to: user.email,
@@ -78,8 +81,7 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: environment.requireEmailVerification,
     sendOnSignIn: environment.requireEmailVerification,
-    autoSignInAfterVerification: false,
-    expiresIn: 60 * 60 * 24,
+    ...EMAIL_VERIFICATION_SECURITY,
     sendVerificationEmail: async ({ user, url }) => {
       void sendAuthEmail({
         to: user.email,

@@ -13,10 +13,12 @@ export function StorefrontHeader({
   categories,
   brandName = "Crafty",
   announcementText = "Handmade in small editions · Enquiries and custom orders welcome",
+  logoUrl,
 }: Readonly<{
   categories: readonly StorefrontCategoryNode[];
   brandName?: string;
   announcementText?: string | null;
+  logoUrl?: string | null;
 }>) {
   const primary = categories.slice(0, 6);
 
@@ -62,30 +64,43 @@ export function StorefrontHeader({
             ))}
           </nav>
 
-          <StorefrontLogo brandName={brandName} />
+          <StorefrontLogo brandName={brandName} logoUrl={logoUrl} />
 
-          <div className="flex items-center justify-end gap-3 sm:gap-5">
+          <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-4">
+            {/* Desktop search form */}
             <form action="/shop" method="get" className="store-header-search hidden md:flex">
               <label htmlFor="header-search" className="sr-only">
                 Search jewellery
               </label>
-              <input id="header-search" name="q" type="search" placeholder="Search" />
+
+              <input id="header-search" name="q" type="search" placeholder="Search jewellery" />
+
               <button type="submit" aria-label="Submit search">
                 ↗
               </button>
             </form>
-            <Link href="/shop" className="store-icon-link md:hidden" aria-label="Search catalogue">
+
+            {/* Mobile search icon */}
+            <Link href="/shop" aria-label="Search catalogue" className="store-icon-link md:hidden">
               ⌕
             </Link>
+
+            {/* Desktop/tablet-only links */}
             <Link
               href="/enquiries/new?type=CUSTOMIZATION"
-              className="store-nav-link hidden xl:inline-flex"
+              className="store-nav-link hidden lg:inline-flex"
             >
               Custom
             </Link>
-            <WishlistHeaderLink />
+
+            <div className="hidden sm:block">
+              <WishlistHeaderLink />
+            </div>
+
+            {/* Keep cart visible on mobile */}
             <CartHeaderLink />
-            <Link href="/account" className="store-nav-link hidden sm:inline-flex">
+
+            <Link href="/account" className="store-nav-link hidden md:inline-flex">
               Account
             </Link>
           </div>

@@ -1,3 +1,5 @@
+export const MAX_INVENTORY_UNITS = 2_147_483_647;
+
 export const INVENTORY_MOVEMENT_TYPES = [
   "STOCK_IN",
   "STOCK_OUT",
@@ -7,7 +9,19 @@ export const INVENTORY_MOVEMENT_TYPES = [
   "RETURN_IN",
 ] as const;
 
-export type InventoryMovementTypeValue = (typeof INVENTORY_MOVEMENT_TYPES)[number];
+export const ALL_INVENTORY_MOVEMENT_TYPES = [
+  "INITIAL_STOCK",
+  "STOCK_IN",
+  "STOCK_OUT",
+  "SALE_OUT",
+  "ADJUSTMENT_IN",
+  "ADJUSTMENT_OUT",
+  "DAMAGE",
+  "RETURN_IN",
+  "SALE_RETURN_IN",
+] as const;
+
+export type InventoryMovementTypeValue = (typeof ALL_INVENTORY_MOVEMENT_TYPES)[number];
 
 export const inventoryMovementLabels: Readonly<Record<string, string>> = {
   INITIAL_STOCK: "Initial stock",

@@ -12,7 +12,7 @@ export function StorefrontFooter({ business }: Readonly<{ business?: BusinessSet
     <footer className="store-footer">
       <div className="store-container grid gap-12 py-14 md:grid-cols-[1.4fr_1fr_1fr] md:py-20">
         <div>
-          <StorefrontLogo brandName={brandName} />
+          <StorefrontLogo brandName={brandName} logoUrl={business?.logoUrl} />
           <p className="mt-5 max-w-sm text-sm leading-6 text-black/60">
             Thoughtful DIY jewellery, handmade in small runs and designed for personal expression.
           </p>

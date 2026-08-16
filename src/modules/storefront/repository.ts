@@ -638,6 +638,10 @@ export async function getStorefrontProduct(slug: string): Promise<StorefrontProd
         include: {
           color: { select: { name: true, hexCode: true } },
           material: { select: { name: true } },
+          media: {
+            orderBy: [{ position: "asc" }],
+            include: { mediaAsset: { select: mediaAssetSelect } },
+          },
         },
       },
       labels: { include: { label: true } },
@@ -675,6 +679,9 @@ export async function getStorefrontProduct(slug: string): Promise<StorefrontProd
       onHand: snapshot?.onHand ?? 0,
       reserved: snapshot?.reserved ?? 0,
       available: snapshot ? Math.max(0, snapshot.onHand - snapshot.reserved) : 0,
+      media: variant.media
+        .map((item) => mediaFrom(item, `${row.name} - ${variant.name}`))
+        .filter((item): item is StorefrontMedia => Boolean(item)),
     };
   });
 

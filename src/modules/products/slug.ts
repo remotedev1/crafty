@@ -14,5 +14,6 @@ export function normalizeSku(value: string): string {
     .trim()
     .toUpperCase()
     .replace(/\s+/g, "-")
-    .replace(/[^A-Z0-9._/-]/g, "");
+    .replace(/[^A-Z0-9._/-]/g, "")
+    .replace(/-{2,}/g, "-");
 }

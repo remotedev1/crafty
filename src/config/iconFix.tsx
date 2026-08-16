@@ -28,6 +28,7 @@ type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
 const iconMap = {
   dashboard: DashboardIcon,
+  documentation: ReportIcon,
   products: ProductIcon,
   categories: CategoryIcon,
   collections: CollectionIcon,

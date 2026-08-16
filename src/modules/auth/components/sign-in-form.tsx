@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
 import { FormStatus } from "@/modules/auth/components/form-status";
+import { AUTH_LIMITS, normalizeAuthEmail } from "@/modules/auth/policy";
+import { getPublicSignInError } from "@/modules/auth/sign-in-errors";
 
 type SignInFormProps = Readonly<{
   callbackUrl: string;
@@ -22,9 +24,7 @@ export function SignInForm({ callbackUrl }: SignInFormProps) {
     setError(null);
 
     const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "")
-      .trim()
-      .toLowerCase();
+    const email = normalizeAuthEmail(form.get("email"));
     const password = String(form.get("password") ?? "");
     const rememberMe = form.get("rememberMe") === "on";
 
@@ -36,7 +36,7 @@ export function SignInForm({ callbackUrl }: SignInFormProps) {
     });
 
     if (result.error) {
-      setError(result.error.message ?? "Unable to sign in.");
+      setError(getPublicSignInError(result.error));
       setPending(false);
       return;
     }
@@ -46,7 +46,7 @@ export function SignInForm({ callbackUrl }: SignInFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-5" aria-label="Sign in to Crafty">
       <FormStatus message={error} />
       <label className="block text-sm font-semibold">
         Email address
@@ -55,7 +55,7 @@ export function SignInForm({ callbackUrl }: SignInFormProps) {
           type="email"
           autoComplete="email"
           required
-          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal"
+          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
       </label>
       <label className="block text-sm font-semibold">
@@ -64,10 +64,10 @@ export function SignInForm({ callbackUrl }: SignInFormProps) {
           name="password"
           type="password"
           autoComplete="current-password"
-          minLength={12}
-          maxLength={128}
+          minLength={AUTH_LIMITS.passwordMin}
+          maxLength={AUTH_LIMITS.passwordMax}
           required
-          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal"
+          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
       </label>
       <div className="flex items-center justify-between gap-4 text-sm">

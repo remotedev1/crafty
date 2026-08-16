@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/container";
 import { requireSession } from "@/modules/auth/access";
 import { OrderStatus } from "@/modules/commerce/components/order-status";
-import { getOrderDetail } from "@/modules/commerce/repository";
+import { getCustomerOrderDetail } from "@/modules/commerce/repository";
 import { refreshPayment } from "@/modules/commerce/service";
 import { formatStorefrontPrice } from "@/modules/storefront/format";
 export default async function CustomerOrderPage({
@@ -11,8 +11,8 @@ export default async function CustomerOrderPage({
 }: Readonly<{ params: Promise<{ id: string }> }>) {
   const access = await requireSession("/account/orders");
   const { id } = await params;
-  let order = await getOrderDetail(id);
-  if (!order || order.userId !== access.user.id) notFound();
+  let order = await getCustomerOrderDetail(access.user.id, id);
+  if (!order) notFound();
   if (["PENDING", "CREATED"].includes(order.paymentStatus)) {
     try {
       order = (await refreshPayment(order)) ?? order;

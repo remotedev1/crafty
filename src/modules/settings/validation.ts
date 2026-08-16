@@ -43,7 +43,8 @@ function checkbox(formData: FormData, name: string): boolean {
 
 function integer(formData: FormData, name: string): number {
   const raw = formData.get(name);
-  const value = typeof raw === "string" ? Number.parseInt(raw, 10) : Number.NaN;
+  const normalized = typeof raw === "string" ? raw.trim() : "";
+  const value = /^\d+$/.test(normalized) ? Number(normalized) : Number.NaN;
   if (!Number.isInteger(value) || value < 1) {
     throw new SettingsValidationError("The settings were updated elsewhere. Reload and try again.");
   }
@@ -62,23 +63,24 @@ function optionalEmail(value: string | null, field: string): string | null {
 
 function optionalHttpsUrl(value: string | null, field: string): string | null {
   if (!value) return null;
+  if (value.startsWith("/api/brand/")) return value;
   try {
     const parsed = new URL(value);
     if (parsed.protocol !== "https:") throw new Error("https required");
     return parsed.toString();
   } catch {
     throw new SettingsValidationError("Please correct the highlighted fields.", {
-      [field]: "Enter a valid HTTPS URL.",
+      [field]: "Enter a valid HTTPS URL or a managed brand asset path.",
     });
   }
 }
 
-function normalizePhone(value: string | null): string | null {
+function normalizePhone(value: string | null, field: string): string | null {
   if (!value) return null;
   const normalized = value.replace(/[\s()-]/g, "");
   if (!/^\+?[0-9]{7,15}$/.test(normalized)) {
     throw new SettingsValidationError("Please correct the highlighted fields.", {
-      contactPhone: "Use 7–15 digits, optionally beginning with +.",
+      [field]: "Use 7-15 digits, optionally beginning with +.",
     });
   }
   return normalized;
@@ -113,8 +115,8 @@ export function parseBusinessSettings(formData: FormData): BusinessSettingsInput
     timezone: requiredText(formData, "timezone", 80),
     contactEmail: optionalEmail(text(formData, "contactEmail", 254), "contactEmail"),
     supportEmail: optionalEmail(text(formData, "supportEmail", 254), "supportEmail"),
-    contactPhone: normalizePhone(text(formData, "contactPhone", 30)),
-    whatsappNumber: normalizePhone(text(formData, "whatsappNumber", 30)),
+    contactPhone: normalizePhone(text(formData, "contactPhone", 30), "contactPhone"),
+    whatsappNumber: normalizePhone(text(formData, "whatsappNumber", 30), "whatsappNumber"),
     streetAddress: text(formData, "streetAddress", 300),
     locality: text(formData, "locality", 100),
     region: text(formData, "region", 100),

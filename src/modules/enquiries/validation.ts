@@ -1,4 +1,5 @@
 import {
+  ENQUIRY_ATTACHMENT_MAX_BYTES,
   ENQUIRY_CONTACT_PREFERENCES,
   ENQUIRY_MAX_ATTACHMENTS,
   ENQUIRY_TYPES,
@@ -45,6 +46,17 @@ function parseMoney(value: string | undefined, key: string, errors: Record<strin
   return Math.round(amount * 100);
 }
 
+function isStrictDate(raw: string, date: Date): boolean {
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const [, year, month, day] = match;
+  return (
+    date.getUTCFullYear() === Number(year) &&
+    date.getUTCMonth() + 1 === Number(month) &&
+    date.getUTCDate() === Number(day)
+  );
+}
+
 function parseAttachments(value: FormDataEntryValue | null, errors: Record<string, string>) {
   if (typeof value !== "string" || !value.trim()) return [];
   try {
@@ -55,7 +67,10 @@ function parseAttachments(value: FormDataEntryValue | null, errors: Record<strin
     }
     const attachments: EnquiryAttachmentInput[] = [];
     for (const item of parsed.slice(0, ENQUIRY_MAX_ATTACHMENTS)) {
-      if (!item || typeof item !== "object") continue;
+      if (!item || typeof item !== "object") {
+        errors.attachments = "Reference image metadata is invalid.";
+        continue;
+      }
       const record = item as Record<string, unknown>;
       if (
         typeof record.fileId !== "string" ||
@@ -63,20 +78,39 @@ function parseAttachments(value: FormDataEntryValue | null, errors: Record<strin
         typeof record.url !== "string" ||
         typeof record.filePath !== "string"
       ) {
+        errors.attachments = "Reference image metadata is incomplete.";
         continue;
       }
       const filePath = record.filePath.slice(0, 1000);
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(record.url);
+      } catch {
+        errors.attachments = "A reference image URL is invalid.";
+        continue;
+      }
+      if (parsedUrl.protocol !== "https:") {
+        errors.attachments = "Reference images must use HTTPS.";
+        continue;
+      }
       const mimeType =
         typeof record.mimeType === "string" ? record.mimeType.slice(0, 120) : undefined;
       const sizeBytes =
         typeof record.sizeBytes === "number" && Number.isSafeInteger(record.sizeBytes)
           ? record.sizeBytes
           : undefined;
-      if (!filePath.startsWith("/crafty/enquiries/")) continue;
-      if (mimeType && !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(mimeType)) {
+      if (!filePath.startsWith("/crafty/enquiries/")) {
+        errors.attachments = "Reference image path is invalid.";
         continue;
       }
-      if (sizeBytes !== undefined && (sizeBytes <= 0 || sizeBytes > 5 * 1024 * 1024)) continue;
+      if (mimeType && !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(mimeType)) {
+        errors.attachments = "Reference image type is not supported.";
+        continue;
+      }
+      if (sizeBytes !== undefined && (sizeBytes <= 0 || sizeBytes > ENQUIRY_ATTACHMENT_MAX_BYTES)) {
+        errors.attachments = "Reference image size is invalid.";
+        continue;
+      }
       attachments.push({
         fileId: record.fileId.slice(0, 200),
         name: record.name.slice(0, 240),
@@ -102,6 +136,9 @@ export function parseEnquiryFormData(formData: FormData): CreateEnquiryInput {
   const type = ENQUIRY_TYPES.includes(rawType as EnquiryTypeValue)
     ? (rawType as EnquiryTypeValue)
     : "GENERAL";
+  if (!ENQUIRY_TYPES.includes(rawType as EnquiryTypeValue)) {
+    errors.type = "Choose a valid enquiry type.";
+  }
   const customerName = requiredText(formData, "customerName", 160, "Name", errors);
   const customerEmail = text(formData, "customerEmail", 320)?.toLowerCase();
   const customerPhone = text(formData, "customerPhone", 40);
@@ -124,6 +161,9 @@ export function parseEnquiryFormData(formData: FormData): CreateEnquiryInput {
   )
     ? (preferenceRaw as EnquiryContactPreferenceValue)
     : undefined;
+  if (preferenceRaw && !contactPreference) {
+    errors.contactPreference = "Choose a valid contact preference.";
+  }
   if (contactPreference === "EMAIL" && !customerEmail) {
     errors.contactPreference = "Email is required for email contact.";
   }
@@ -141,7 +181,12 @@ export function parseEnquiryFormData(formData: FormData): CreateEnquiryInput {
   }
   const desiredRaw = text(formData, "desiredByDate", 20);
   const desiredByDate = desiredRaw ? new Date(`${desiredRaw}T12:00:00.000Z`) : undefined;
-  if (desiredRaw && (!desiredByDate || Number.isNaN(desiredByDate.getTime()))) {
+  if (
+    desiredRaw &&
+    (!desiredByDate ||
+      Number.isNaN(desiredByDate.getTime()) ||
+      !isStrictDate(desiredRaw, desiredByDate))
+  ) {
     errors.desiredByDate = "Enter a valid date.";
   }
   const website = text(formData, "website", 100);

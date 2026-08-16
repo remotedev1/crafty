@@ -74,6 +74,8 @@ export type OrderDetail = Readonly<{
   id: string;
   orderNumber: string;
   userId: string;
+  saleId: string | null;
+  version: number;
   status: string;
   paymentStatus: string;
   paymentProviderKey: string;
@@ -127,6 +129,17 @@ export type OrderDetail = Readonly<{
     newStatus: string | null;
     note: string | null;
     createdAt: Date;
+  }>[];
+  refunds: readonly Readonly<{
+    id: string;
+    merchantRefundReference: string;
+    providerRefundId: string | null;
+    status: string;
+    amountInPaise: number;
+    reason: string | null;
+    failureMessage: string | null;
+    createdAt: Date;
+    completedAt: Date | null;
   }>[];
 }>;
 

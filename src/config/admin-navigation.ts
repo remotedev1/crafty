@@ -2,6 +2,7 @@ import { PERMISSIONS, type PermissionKey } from "@/modules/auth/permissions";
 
 export type AdminIconName =
   | "dashboard"
+  | "documentation"
   | "products"
   | "categories"
   | "collections"
@@ -48,6 +49,22 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
         permission: PERMISSIONS.adminAccess,
         icon: "dashboard",
         keywords: ["home", "overview"],
+      },
+      {
+        title: "Documentation",
+        href: "/admin/documentation",
+        description: "System architecture, data model, and business workflows",
+        permission: PERMISSIONS.adminAccess,
+        icon: "documentation",
+        keywords: ["docs", "guide", "architecture", "relationships", "workflow"],
+      },
+      {
+        title: "Live tests",
+        href: "/admin/testing",
+        description: "Run demo-database business integration tests with live output",
+        permission: PERMISSIONS.adminAccess,
+        icon: "reports",
+        keywords: ["tests", "vitest", "database", "integration", "qa", "live"],
       },
     ],
   },
@@ -191,6 +208,22 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
         permission: PERMISSIONS.usersRead,
         icon: "users",
         keywords: ["customers", "staff", "roles"],
+      },
+      {
+        title: "Roles & permissions",
+        href: "/admin/roles",
+        description: "Role access and permission catalogue",
+        permission: PERMISSIONS.rolesRead,
+        icon: "users",
+        keywords: ["roles", "permissions", "access", "rbac"],
+      },
+      {
+        title: "Error black box",
+        href: "/admin/errors",
+        description: "Grouped and redacted application failures",
+        permission: PERMISSIONS.auditRead,
+        icon: "audit",
+        keywords: ["errors", "exceptions", "debugging", "correlation"],
       },
       {
         title: "Audit log",

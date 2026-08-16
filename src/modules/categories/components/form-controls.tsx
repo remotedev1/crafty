@@ -5,7 +5,11 @@ import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/cn";
 
 export function FieldError({ message }: Readonly<{ message: string | undefined }>) {
-  return message ? <p className="mt-1.5 text-xs font-semibold text-danger">{message}</p> : null;
+  return message ? (
+    <p data-field-error="true" role="alert" aria-live="polite">
+      {message}
+    </p>
+  ) : null;
 }
 
 export function SubmitButton({ label }: Readonly<{ label: string }>) {
@@ -16,7 +20,7 @@ export function SubmitButton({ label }: Readonly<{ label: string }>) {
       type="submit"
       disabled={pending}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:brightness-95",
+        "inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold sm:w-auto text-primary-foreground transition hover:brightness-95",
         "disabled:cursor-wait disabled:opacity-60",
       )}
     >

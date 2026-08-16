@@ -29,6 +29,7 @@ export type StorefrontVariant = Readonly<{
   onHand: number;
   reserved: number;
   available: number;
+  media: readonly StorefrontMedia[];
 }>;
 
 export type StorefrontProductCard = Readonly<{

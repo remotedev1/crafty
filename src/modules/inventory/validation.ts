@@ -1,7 +1,9 @@
 import {
   INVENTORY_MOVEMENT_TYPES,
+  MAX_INVENTORY_UNITS,
   type InventoryMovementTypeValue,
 } from "@/modules/inventory/constants";
+import { movementDelta } from "@/modules/inventory/policy";
 import type { InventoryMovementInput, InventorySettingsInput } from "@/modules/inventory/types";
 import { parseMoneyToPaise } from "@/modules/products/validation";
 
@@ -32,9 +34,9 @@ function optionalText(formData: FormData, key: string, maxLength: number): strin
 
 function nonNegativeInteger(value: string, field: string, label: string): number {
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 0) {
+  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > MAX_INVENTORY_UNITS) {
     throw new InventoryValidationError("Correct the highlighted inventory fields.", {
-      [field]: `${label} must be a whole number of zero or more.`,
+      [field]: `${label} must be a whole number from 0 to ${MAX_INVENTORY_UNITS}.`,
     });
   }
   return parsed;
@@ -42,23 +44,21 @@ function nonNegativeInteger(value: string, field: string, label: string): number
 
 function positiveInteger(value: string, field: string, label: string): number {
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+  if (!Number.isSafeInteger(parsed) || parsed <= 0 || parsed > MAX_INVENTORY_UNITS) {
     throw new InventoryValidationError("Correct the highlighted inventory fields.", {
-      [field]: `${label} must be a whole number greater than zero.`,
+      [field]: `${label} must be a whole number from 1 to ${MAX_INVENTORY_UNITS}.`,
     });
   }
   return parsed;
 }
 
 export function signedDelta(type: InventoryMovementTypeValue, quantity: number): number {
-  return type === "STOCK_OUT" || type === "ADJUSTMENT_OUT" || type === "DAMAGE"
-    ? -quantity
-    : quantity;
+  return movementDelta(type, quantity);
 }
 
 export function parseInventoryMovementFormData(formData: FormData): InventoryMovementInput {
   const rawType = requiredText(formData, "type");
-  if (!INVENTORY_MOVEMENT_TYPES.includes(rawType as InventoryMovementTypeValue)) {
+  if (!(INVENTORY_MOVEMENT_TYPES as readonly string[]).includes(rawType)) {
     throw new InventoryValidationError("Choose a valid inventory movement type.", {
       type: "Choose one of the available movement types.",
     });

@@ -459,10 +459,10 @@ export async function updateEnquiry(
             "priority" = ${input.priority}::"EnquiryPriority",
             "assignedToId" = ${input.assignedToId ?? null},
             "adminNotes" = ${input.adminNotes ?? null},
-            "contactedAt" = CASE WHEN ${contacted} THEN COALESCE("contactedAt", ${now}) ELSE "contactedAt" END,
-            "closedAt" = CASE WHEN ${isClosing} THEN ${now} ELSE NULL END,
+            "contactedAt" = CASE WHEN ${contacted} THEN COALESCE("contactedAt", ${now}::timestamp) ELSE "contactedAt" END,
+            "closedAt" = CASE WHEN ${isClosing} THEN ${now}::timestamp ELSE NULL::timestamp END,
             "version" = "version" + 1,
-            "updatedAt" = ${now}
+            "updatedAt" = ${now}::timestamp
         WHERE "id" = ${enquiryId}
       `);
       if (current.status !== input.status) {
@@ -471,13 +471,13 @@ export async function updateEnquiry(
             "id", "enquiryId", "type", "previousStatus", "newStatus", "note", "actorId", "createdAt"
           ) VALUES (
             ${id()}, ${enquiryId}, 'STATUS_CHANGED', ${current.status}::"EnquiryStatus",
-            ${input.status}::"EnquiryStatus", ${input.note ?? null}, ${actorId}, ${now}
+            ${input.status}::"EnquiryStatus", ${input.note ?? null}, ${actorId}, ${now}::timestamp
           )
         `);
       } else if (input.note) {
         await tx.$executeRaw(Prisma.sql`
           INSERT INTO "enquiry_event" ("id", "enquiryId", "type", "note", "actorId", "createdAt")
-          VALUES (${id()}, ${enquiryId}, 'NOTE_ADDED', ${input.note}, ${actorId}, ${now})
+          VALUES (${id()}, ${enquiryId}, 'NOTE_ADDED', ${input.note}, ${actorId}, ${now}::timestamp)
         `);
       }
       if (current.assignedToId !== (input.assignedToId ?? null)) {
@@ -485,7 +485,7 @@ export async function updateEnquiry(
           INSERT INTO "enquiry_event" ("id", "enquiryId", "type", "actorId", "metadata", "createdAt")
           VALUES (
             ${id()}, ${enquiryId}, 'ASSIGNED', ${actorId},
-            ${JSON.stringify({ assignedToId: input.assignedToId ?? null })}::jsonb, ${now}
+            ${JSON.stringify({ assignedToId: input.assignedToId ?? null })}::jsonb, ${now}::timestamp
           )
         `);
       }
@@ -501,7 +501,7 @@ export async function updateEnquiry(
               previousPriority: current.priority,
               priority: input.priority,
               internalNotesUpdated: current.adminNotes !== (input.adminNotes ?? null),
-            })}::jsonb, ${now}
+            })}::jsonb, ${now}::timestamp
           )
         `);
       }
@@ -511,7 +511,7 @@ export async function updateEnquiry(
         ) VALUES (
           ${id()}, 'UPDATE', 'enquiry', ${enquiryId},
           ${JSON.stringify({ status: input.status, priority: input.priority })}::jsonb,
-          ${actorId}, ${now}
+          ${actorId}, ${now}::timestamp
         )
       `);
     },

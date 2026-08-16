@@ -151,6 +151,14 @@ export function VariantEditor({
                 />
                 Default variant
               </label>
+              {variant.id ? (
+                <a
+                  href={`/admin/products/variants/${variant.id}/media`}
+                  className="rounded-lg border px-2.5 py-1.5 text-xs font-bold hover:bg-surface"
+                >
+                  Variant images
+                </a>
+              ) : null}
               <button
                 type="button"
                 disabled={variants.length === 1}

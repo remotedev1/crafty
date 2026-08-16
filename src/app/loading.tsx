@@ -1,10 +1,16 @@
-export default function Loading() {
+export default function CategoryLoading() {
   return (
-    <main className="grid min-h-screen place-items-center px-6">
-      <div className="text-center" role="status" aria-live="polite">
-        <div className="mx-auto size-10 animate-spin rounded-full border-4 border-border border-t-primary" />
-        <p className="mt-4 text-sm font-medium text-muted-foreground">Loading Crafty…</p>
+    <div className="space-y-6" aria-label="Loading categories">
+      <div className="h-28 animate-pulse rounded-3xl bg-surface-muted" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="h-36 animate-pulse rounded-3xl bg-surface-muted" />
+        ))}
       </div>
-    </main>
+      <div className="h-20 animate-pulse rounded-2xl bg-surface-muted" />
+      {Array.from({ length: 4 }, (_, index) => (
+        <div key={index} className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
+      ))}
+    </div>
   );
 }

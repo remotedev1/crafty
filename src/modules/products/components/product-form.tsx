@@ -34,7 +34,7 @@ type ProductFormAction = (
 ) => Promise<ProductActionState>;
 
 const inputClass =
-  "mt-2 min-h-11 w-full rounded-xl border bg-surface px-3.5 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/15";
+  "mt-2 min-h-12 w-full rounded-xl border bg-surface px-4 text-base sm:text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/15";
 const textareaClass = `${inputClass} min-h-28 resize-y py-3`;
 const sectionClass = "rounded-3xl border bg-surface p-5 shadow-card sm:p-7";
 
@@ -543,10 +543,10 @@ export function ProductForm({
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border bg-surface p-4 shadow-card">
+      <div className="sticky bottom-3 z-20 flex flex-col-reverse gap-3 rounded-2xl border bg-surface/95 p-3 shadow-card backdrop-blur sm:bottom-4 sm:flex-row sm:items-center sm:justify-end">
         <Link
           href="/admin/products"
-          className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-bold hover:bg-surface-muted"
+          className="inline-flex min-h-12 items-center justify-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted sm:min-h-11"
         >
           Cancel
         </Link>

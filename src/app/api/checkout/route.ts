@@ -1,22 +1,42 @@
 import { NextResponse } from "next/server";
+
+import { captureError } from "@/lib/black-box/server";
+import { isSameOriginMutation } from "@/lib/request-security";
 import { getCurrentAccess } from "@/modules/auth/access";
 import { getCommerceSettings } from "@/modules/commerce/repository";
 import { createCheckout } from "@/modules/commerce/service";
 import { parseCheckoutInput } from "@/modules/commerce/validation";
-import { isSameOriginMutation } from "@/lib/request-security";
+
 export async function POST(request: Request) {
-  if (!isSameOriginMutation(request))
+  if (!isSameOriginMutation(request)) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
   const access = await getCurrentAccess();
   if (!access) return NextResponse.json({ error: "Sign in before checkout." }, { status: 401 });
+
+  let providerKey = "unknown";
   try {
     const settings = await getCommerceSettings();
     const input = parseCheckoutInput(await request.json(), settings.maximumItemQuantity);
+    providerKey = input.providerKey;
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin;
     return NextResponse.json(await createCheckout(access.user.id, input, appUrl));
   } catch (error) {
+    const correlationId = await captureError({
+      error,
+      source: "PAYMENT",
+      operation: "checkout.create",
+      route: "/api/checkout",
+      method: "POST",
+      userId: access.user.id,
+      sessionId: access.sessionId,
+      ...(request.headers.get("x-request-id")
+        ? { requestId: request.headers.get("x-request-id")! }
+        : {}),
+      metadata: { provider: providerKey },
+    });
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Checkout failed." },
+      { error: "Checkout could not be started. Please retry or contact support.", correlationId },
       { status: 400 },
     );
   }

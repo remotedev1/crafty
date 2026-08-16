@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ROLE_KEYS, type PermissionKey } from "@/modules/auth/permissions";
+import { authorizePath } from "@/modules/auth/authorization/route-policy";
 
 type AccessUser = Readonly<{
   id: string;
@@ -96,6 +97,16 @@ export async function requirePermission(
 ): Promise<CurrentAccess> {
   const access = await requireSession(callbackUrl);
   if (!hasPermission(access, permission)) {
+    redirect("/forbidden");
+  }
+
+  return access;
+}
+
+export async function requireAuthorizedPath(pathname: string): Promise<CurrentAccess> {
+  const access = await requireSession(pathname);
+
+  if (!authorizePath(pathname, access.user)) {
     redirect("/forbidden");
   }
 

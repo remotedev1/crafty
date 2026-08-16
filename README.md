@@ -25,7 +25,7 @@ cp .env.example .env
 npm run docker:up
 npm run db:generate
 npm run db:deploy
-npm run db:seed
+npm run db:seed:demo
 npm run dev
 ```
 
@@ -53,8 +53,25 @@ npm run build:webpack
 npm audit
 ```
 
-See [`docs/MEDIA-SETTINGS-MAINTENANCE.md`](docs/MEDIA-SETTINGS-MAINTENANCE.md) and the other module documentation in [`docs/`](docs/).
-
 ## Online purchasing
 
-This edition includes an authenticated shopping cart, PhonePe Standard Checkout v2, stock reservations, customer order history, admin fulfilment, and a provider adapter interface for future gateways. Read `docs/ONLINE-COMMERCE-PHONEPE.md` before enabling commerce.
+This edition includes authenticated checkout, retry-safe stock reservations, PhonePe Standard Checkout v2, full cancellation/refund administration, customer order history, and admin fulfilment.
+
+For local payment testing, set `PAYMENT_DUMMY_ENABLED=1`, provide a random `PAYMENT_DUMMY_SECRET` of at least 16 characters, restart the app, then enable the dummy provider under `/admin/settings/commerce`. `PAYMENT_DUMMY_OUTCOME` accepts `COMPLETED`, `FAILED`, or `PENDING`. The dummy adapter and completion API are hard-disabled when `NODE_ENV=production`.
+
+## Database migrations
+
+The repository includes a Prisma baseline plus an incremental commerce-hardening migration. Fresh databases should use `npm run db:deploy`; production deployment no longer uses `prisma db push`.
+
+If a database already contains the pre-hardening schema from this project, back it up and baseline that existing schema once. The following deploy then applies the refund additions:
+
+```bash
+npx prisma migrate resolve --applied 20260814000000_baseline
+npm run db:deploy
+```
+
+Do not mark the baseline as applied on an empty database.
+
+## Error black box
+
+The project includes a redacted error recorder and admin investigation screen at `/admin/errors`.

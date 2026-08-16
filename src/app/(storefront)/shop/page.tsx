@@ -19,9 +19,9 @@ export async function generateMetadata({
     Array.isArray(value) ? value.length > 0 : Boolean(value),
   );
   return {
-    title: "Shop handmade jewellery",
+    title: "Shop handmade jewelry",
     description:
-      "Browse Crafty handmade jewellery by category, collection, material, colour, availability, and price.",
+      "Browse Crafty handmade jewelry by category, collection, material, colour, availability, and price.",
     alternates: { canonical: "/shop" },
     robots: { index: !filtered, follow: true },
   };
@@ -91,14 +91,15 @@ export default async function ShopPage({
         </div>
       </details>
 
-      <div className="mt-7 flex items-center justify-between gap-4">
+      <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs uppercase tracking-[0.16em] text-black/45">
           Page {result.page} of {result.pageCount}
         </p>
+
         <form
           action="/shop"
           method="get"
-          className="flex items-center gap-3 text-xs uppercase tracking-[0.14em]"
+          className="flex min-w-0 flex-wrap items-center gap-3 text-xs uppercase tracking-[0.14em]"
         >
           {Object.entries(params).map(([key, value]) =>
             key !== "sort" && key !== "page" && typeof value === "string" ? (

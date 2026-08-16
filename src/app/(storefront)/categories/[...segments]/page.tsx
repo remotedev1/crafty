@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { itemListJsonLd, serializeJsonLd } from "@/modules/seo/structured-data";
+import { itemListJsonLd } from "@/modules/seo/structured-data";
 
 import { CategoryCard } from "@/modules/storefront/components/category-card";
 import { StorefrontBreadcrumbs } from "@/modules/storefront/components/breadcrumbs";
@@ -9,6 +9,7 @@ import { StorefrontPagination } from "@/modules/storefront/components/pagination
 import { ProductGrid } from "@/modules/storefront/components/product-grid";
 import { StorefrontImage } from "@/modules/storefront/components/storefront-image";
 import {
+import { JsonLd } from "@/components/json-ld";
   parseStorefrontProductQuery,
   type StorefrontSearchParams,
 } from "@/modules/storefront/query";
@@ -71,17 +72,13 @@ export default async function CategoryPage({
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: serializeJsonLd(
-            itemListJsonLd(
-              result.category.name,
-              `/categories${result.category.path}`,
-              products.items,
-            ),
-          ),
-        }}
+      <JsonLd
+        id={`category-json-ld-${result.category.id}`}
+        data={itemListJsonLd(
+          result.category.name,
+          `/categories${result.category.path}`,
+          products.items,
+        )}
       />
       <section className="relative min-h-[28rem] overflow-hidden bg-[#e9e5df] sm:min-h-[36rem]">
         <StorefrontImage

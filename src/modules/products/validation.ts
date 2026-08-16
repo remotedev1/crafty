@@ -24,6 +24,7 @@ import type {
   ProductMediaRole,
   ProductVariantInput,
 } from "@/modules/products/types";
+import type { VariantMediaInput } from "@/modules/products/types";
 
 export class ProductValidationError extends Error {
   constructor(
@@ -161,6 +162,15 @@ function parseVariants(raw: string, errors: Record<string, string>): ProductVari
       errors.variants = `Variant ${index + 1} compare-at price cannot be below its selling price.`;
     if (costInPaise !== undefined && costInPaise < 0)
       errors.variants = `Variant ${index + 1} cost cannot be negative.`;
+    for (const [label, value] of [
+      ["weight", weightGrams],
+      ["length", lengthMm],
+      ["width", widthMm],
+      ["height", heightMm],
+    ] as const) {
+      if (value !== undefined && value < 0)
+        errors.variants = `Variant ${index + 1} ${label} cannot be negative.`;
+    }
 
     seenSkus.add(sku);
     if (barcode) seenBarcodes.add(barcode);
@@ -395,4 +405,60 @@ export function parseProductFormData(formData: FormData): ProductInput {
     variants,
     ...(version !== undefined ? { version } : {}),
   };
+}
+
+export function parseVariantMediaFormData(formData: FormData): VariantMediaInput[] {
+  const raw = formData.get("variantMediaJson");
+  let values: unknown;
+  try {
+    values = JSON.parse(typeof raw === "string" ? raw : "[]") as unknown;
+  } catch {
+    throw new ProductValidationError("Variant media data is invalid.", {
+      media: "Reload and try again.",
+    });
+  }
+  if (!Array.isArray(values)) {
+    throw new ProductValidationError("Variant media data is invalid.");
+  }
+  return values.slice(0, PRODUCT_MAX_MEDIA).map((value, position) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new ProductValidationError(`Variant image ${position + 1} is invalid.`);
+    }
+    const item = value as Record<string, unknown>;
+    const fileId = typeof item.fileId === "string" ? item.fileId.trim() : "";
+    const name = typeof item.name === "string" ? item.name.trim() : "";
+    const url = typeof item.url === "string" ? item.url.trim() : "";
+    const filePath = typeof item.filePath === "string" ? item.filePath.trim() : "";
+    if (!fileId || !name || !url || !filePath) {
+      throw new ProductValidationError(`Variant image ${position + 1} is incomplete.`);
+    }
+    const altText = typeof item.altText === "string" ? item.altText.trim() : "";
+    const width = Number(item.width);
+    const height = Number(item.height);
+    const sizeBytes = Number(item.sizeBytes);
+    if (item.width !== undefined && Number.isSafeInteger(width) && width < 0) {
+      throw new ProductValidationError(`Variant image ${position + 1} width cannot be negative.`);
+    }
+    if (item.height !== undefined && Number.isSafeInteger(height) && height < 0) {
+      throw new ProductValidationError(`Variant image ${position + 1} height cannot be negative.`);
+    }
+    if (item.sizeBytes !== undefined && Number.isSafeInteger(sizeBytes) && sizeBytes < 0) {
+      throw new ProductValidationError(`Variant image ${position + 1} size cannot be negative.`);
+    }
+    return {
+      fileId,
+      name,
+      url,
+      filePath,
+      position,
+      ...(altText ? { altText } : {}),
+      ...(typeof item.thumbnailUrl === "string" && item.thumbnailUrl
+        ? { thumbnailUrl: item.thumbnailUrl }
+        : {}),
+      ...(typeof item.mimeType === "string" && item.mimeType ? { mimeType: item.mimeType } : {}),
+      ...(Number.isSafeInteger(width) ? { width } : {}),
+      ...(Number.isSafeInteger(height) ? { height } : {}),
+      ...(Number.isSafeInteger(sizeBytes) ? { sizeBytes } : {}),
+    };
+  });
 }

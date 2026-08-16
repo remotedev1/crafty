@@ -1,19 +1,33 @@
 type Bucket = { count: number; resetAt: number };
-const buckets = new Map<string, Bucket>();
+export type AnalyticsRateLimitStore = Map<string, Bucket>;
+
+const globalForRateLimit = globalThis as typeof globalThis & {
+  __craftyAnalyticsRateLimitBuckets?: AnalyticsRateLimitStore;
+};
+
+const buckets = globalForRateLimit.__craftyAnalyticsRateLimitBuckets ?? new Map<string, Bucket>();
+globalForRateLimit.__craftyAnalyticsRateLimitBuckets = buckets;
 
 export function consumeAnalyticsRateLimit(
   key: string,
-  input: Readonly<{ limit: number; windowMs: number }>,
+  input: Readonly<{ limit: number; windowMs: number; store?: AnalyticsRateLimitStore }>,
 ): boolean {
+  if (!Number.isSafeInteger(input.limit) || input.limit < 1) {
+    throw new Error("Analytics rate limit must be a positive integer.");
+  }
+  if (!Number.isSafeInteger(input.windowMs) || input.windowMs < 1) {
+    throw new Error("Analytics rate-limit window must be a positive integer.");
+  }
   const now = Date.now();
-  if (buckets.size > 2000) {
-    for (const [bucketKey, bucket] of buckets) {
-      if (bucket.resetAt <= now) buckets.delete(bucketKey);
+  const store = input.store ?? buckets;
+  if (store.size > 2000) {
+    for (const [bucketKey, bucket] of store) {
+      if (bucket.resetAt <= now) store.delete(bucketKey);
     }
   }
-  const current = buckets.get(key);
+  const current = store.get(key);
   if (!current || current.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + input.windowMs });
+    store.set(key, { count: 1, resetAt: now + input.windowMs });
     return true;
   }
   if (current.count >= input.limit) return false;

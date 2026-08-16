@@ -32,6 +32,8 @@ import { createProductSlug, normalizeSku } from "@/modules/products/slug";
 import type { ProductMediaInput, ProductVariantInput } from "@/modules/products/types";
 import { parseMoneyToPaise } from "@/modules/products/validation";
 
+const POSTGRES_INT_MAX = 2_147_483_647;
+
 const PRODUCT_LEVEL_HEADERS = PRODUCT_IMPORT_HEADERS.filter(
   (header) =>
     !header.startsWith("variant_") && !["price", "compare_at_price", "cost"].includes(header),
@@ -81,8 +83,10 @@ function booleanValue(input: string, label: string, errors: string[]): boolean {
 function integerValue(input: string, label: string, errors: string[]): number | undefined {
   if (!input) return undefined;
   const parsed = Number(input);
-  if (!Number.isSafeInteger(parsed) || parsed < 0) {
-    errors.push(`${label} must be a non-negative whole number.`);
+  if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > POSTGRES_INT_MAX) {
+    errors.push(
+      `${label} must be a non-negative whole number no greater than ${POSTGRES_INT_MAX.toLocaleString("en-US")}.`,
+    );
     return undefined;
   }
   return parsed;

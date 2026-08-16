@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import { TrackProductView } from "@/modules/analytics/components/track-product-view";
 import { siteConfig } from "@/config/site";
 import { getCurrentAccess } from "@/modules/auth/access";
-import { productJsonLd, serializeJsonLd } from "@/modules/seo/structured-data";
+import { JsonLd } from "@/components/json-ld";
+import { productJsonLd } from "@/modules/seo/structured-data";
 import { ProductReviews } from "@/modules/reviews/components/product-reviews";
 import { ReviewStars } from "@/modules/reviews/components/stars";
 import { getCustomerReviewForProduct, getPublicReviewData } from "@/modules/reviews/repository";
@@ -76,10 +77,7 @@ export default async function ProductPage({
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-      />
+      <JsonLd id={`product-json-ld-${product.id}`} data={jsonLd} />
       <RecordRecentlyViewed product={product} />
       <TrackProductView productId={product.id} />
       <div className="store-container py-7 sm:py-10">

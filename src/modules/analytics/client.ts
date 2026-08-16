@@ -16,6 +16,21 @@ type Attribution = Readonly<{
   utmCampaign?: string;
 }>;
 
+const blockedAnalyticsPrefixes = [
+  "/admin",
+  "/api",
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password",
+] as const;
+
+function isStorefrontAnalyticsPath(pathname: string): boolean {
+  return !blockedAnalyticsPrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
 function privacyOptOut(): boolean {
   const navigatorWithGpc = navigator as Navigator & { globalPrivacyControl?: boolean };
   return navigator.doNotTrack === "1" || navigatorWithGpc.globalPrivacyControl === true;
@@ -94,6 +109,7 @@ export function trackAnalyticsEvent(
   }> = {},
 ): void {
   if (typeof window === "undefined" || privacyOptOut()) return;
+  if (!isStorefrontAnalyticsPath(window.location.pathname)) return;
   const sessionId = analyticsSessionId();
   if (!sessionId) return;
   const attribution = currentAttribution();
@@ -118,6 +134,7 @@ export function trackWebVital(
   }>,
 ): void {
   if (typeof window === "undefined" || privacyOptOut()) return;
+  if (!isStorefrontAnalyticsPath(window.location.pathname)) return;
   const sessionId = analyticsSessionId();
   if (!sessionId) return;
   transmit("/api/analytics/vitals", {

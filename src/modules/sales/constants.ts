@@ -1,3 +1,6 @@
+export const MAX_SALE_UNITS = 2_147_483_647;
+export const MAX_SALE_MONEY_IN_PAISE = 2_147_483_647;
+
 export const SALE_PAGE_SIZE = 20;
 
 export const SALE_STATUSES = [

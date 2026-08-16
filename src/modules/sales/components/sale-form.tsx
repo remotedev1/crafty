@@ -14,7 +14,7 @@ import { initialSaleActionState } from "@/modules/sales/state";
 import type { SellableVariant } from "@/modules/sales/types";
 
 const input =
-  "mt-2 min-h-11 w-full rounded-xl border bg-surface px-3.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
+  "mt-2 min-h-12 w-full rounded-xl border bg-surface px-4 text-base sm:text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 function rupees(paise: number) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);

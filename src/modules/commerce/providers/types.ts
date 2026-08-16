@@ -23,6 +23,20 @@ export type PaymentStatusResult = Readonly<{
   raw: unknown;
 }>;
 
+export type RefundPaymentInput = Readonly<{
+  merchantRefundReference: string;
+  originalMerchantReference: string;
+  amountInPaise: number;
+  reason: string | null;
+}>;
+
+export type RefundPaymentResult = Readonly<{
+  providerRefundId: string | null;
+  state: "PENDING" | "COMPLETED" | "FAILED";
+  amountInPaise: number | null;
+  raw: unknown;
+}>;
+
 export type VerifiedWebhook = Readonly<{
   eventType: string;
   merchantReference: string;
@@ -38,5 +52,7 @@ export interface PaymentProviderAdapter {
   isConfigured(): boolean;
   createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult>;
   getPaymentStatus(merchantReference: string): Promise<PaymentStatusResult>;
+  refundPayment(input: RefundPaymentInput): Promise<RefundPaymentResult>;
+  getRefundStatus(merchantRefundReference: string): Promise<RefundPaymentResult>;
   verifyWebhook(request: Request, rawBody: string): Promise<VerifiedWebhook>;
 }

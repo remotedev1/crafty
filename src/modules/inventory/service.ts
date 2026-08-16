@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
+import {
+  HIGH_CONTENTION_TRANSACTION_OPTIONS,
+  runSerializableTransaction,
+} from "@/lib/serializable-transaction";
+import { assessMovement } from "@/modules/inventory/policy";
 import type { InventoryMovementInput, InventorySettingsInput } from "@/modules/inventory/types";
-import { signedDelta } from "@/modules/inventory/validation";
 
 type LockedItem = {
   id: string;
@@ -33,27 +36,13 @@ export class InventoryConflictError extends Error {
   }
 }
 
-function isRetryable(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034";
-}
-
 async function serializable<T>(
   operation: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      return await prisma.$transaction(operation, {
-        maxWait: 5_000,
-        timeout: 15_000,
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
-    } catch (error) {
-      lastError = error;
-      if (!isRetryable(error) || attempt === 2) throw error;
-    }
-  }
-  throw lastError;
+  return runSerializableTransaction(operation, {
+    ...HIGH_CONTENTION_TRANSACTION_OPTIONS,
+    retryUniqueConstraint: true,
+  });
 }
 
 async function lockItem(tx: Prisma.TransactionClient, variantId: string): Promise<LockedItem> {
@@ -92,9 +81,10 @@ export async function recordInventoryMovement(
       if (existing[0]) return existing[0].id;
     }
     const item = await lockItem(tx, variantId);
-    const quantityDelta = signedDelta(input.type, input.quantity);
-    const balanceAfter = item.onHand + quantityDelta;
-    if (balanceAfter < item.reserved) {
+    let movement;
+    try {
+      movement = assessMovement(item.onHand, item.reserved, input.type, input.quantity);
+    } catch {
       throw new InventoryConflictError(
         item.reserved
           ? `This movement would reduce stock below ${item.reserved} reserved units.`
@@ -102,6 +92,7 @@ export async function recordInventoryMovement(
         { quantity: `The largest permitted reduction is ${item.onHand - item.reserved} units.` },
       );
     }
+    const { quantityDelta, balanceAfter } = movement;
 
     const movementId = randomUUID();
     const occurredAt = new Date();

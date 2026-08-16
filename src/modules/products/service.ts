@@ -6,6 +6,7 @@ import type {
   ProductMediaInput,
   ProductVariantInput,
 } from "@/modules/products/types";
+import type { VariantMediaInput } from "@/modules/products/types";
 
 export class ProductNotFoundError extends Error {
   constructor() {
@@ -626,5 +627,43 @@ export async function restoreProduct(id: string, actorId: string): Promise<void>
         metadata: { name: product.name, variants: variants.length },
       },
     });
+  });
+}
+
+export async function updateVariantMedia(
+  variantId: string,
+  media: readonly VariantMediaInput[],
+  actorId: string,
+): Promise<{ productId: string; slug: string }> {
+  return prisma.$transaction(async (tx) => {
+    const variant = await tx.productVariant.findFirst({
+      where: { id: variantId, deletedAt: null },
+      select: { productId: true, product: { select: { slug: true } } },
+    });
+    if (!variant) throw new ProductNotFoundError();
+    const rows: Array<{ mediaAssetId: string; position: number; altText: string | null }> = [];
+    for (const item of media) {
+      rows.push({
+        mediaAssetId: await upsertMediaAsset(tx, item, actorId),
+        position: item.position,
+        altText: item.altText ?? null,
+      });
+    }
+    await tx.productVariantMedia.deleteMany({ where: { variantId } });
+    if (rows.length) {
+      await tx.productVariantMedia.createMany({
+        data: rows.map((row) => ({ variantId, ...row })),
+      });
+    }
+    await tx.auditLog.create({
+      data: {
+        action: "UPDATE",
+        entity: "ProductVariantMedia",
+        entityId: variantId,
+        userId: actorId,
+        metadata: { mediaCount: rows.length, fallback: "PRODUCT_GALLERY" },
+      },
+    });
+    return { productId: variant.productId, slug: variant.product.slug };
   });
 }

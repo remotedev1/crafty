@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from "react";
 
 import { authClient } from "@/lib/auth-client";
-import { FormStatus } from "@/modules/auth/components/form-status";
+import { ForgotPasswordFormStatus } from "@/modules/auth/components/forgot-password-form-status";
+import { getPublicForgotPasswordResult } from "@/modules/auth/forgot-password-errors";
+import { normalizeAuthEmail, validatePasswordResetRequest } from "@/modules/auth/policy";
 
 export function ForgotPasswordForm() {
   const [message, setMessage] = useState<string | null>(null);
@@ -12,47 +14,69 @@ export function ForgotPasswordForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const email = normalizeAuthEmail(form.get("email"));
+    const validationError = validatePasswordResetRequest(email);
+
     setError(null);
     setMessage(null);
 
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "")
-      .trim()
-      .toLowerCase();
-    const result = await authClient.requestPasswordReset({
-      email,
-      redirectTo: "/reset-password",
-    });
-
-    if (result.error) {
-      setError(result.error.message ?? "Unable to process the request.");
-    } else {
-      setMessage("If that address is registered, a password reset link has been sent.");
-      event.currentTarget.reset();
+    if (validationError) {
+      setError(validationError);
+      return;
     }
 
-    setPending(false);
+    setPending(true);
+
+    try {
+      const result = await authClient.requestPasswordReset({
+        email,
+        redirectTo: "/reset-password",
+      });
+      const publicResult = getPublicForgotPasswordResult(result.error);
+
+      if (publicResult.tone === "error") {
+        setError(publicResult.message);
+        return;
+      }
+
+      setMessage(publicResult.message);
+      formElement.reset();
+    } catch {
+      setError("Unable to process password reset right now. Try again shortly.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <FormStatus message={error} />
-      <FormStatus message={message} tone="success" />
-      <label className="block text-sm font-semibold">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <ForgotPasswordFormStatus error={error} message={message} />
+
+      <label className="block text-sm font-semibold" htmlFor="forgot-password-email">
         Email address
         <input
+          id="forgot-password-email"
           name="email"
           type="email"
+          inputMode="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
           required
-          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal"
+          aria-describedby="forgot-password-email-help"
+          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
       </label>
+      <p id="forgot-password-email-help" className="text-xs leading-5 text-muted-foreground">
+        For privacy, Crafty shows the same confirmation whether or not the address is registered.
+      </p>
+
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? "Sending…" : "Send reset link"}
       </button>

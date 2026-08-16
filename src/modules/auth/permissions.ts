@@ -42,6 +42,8 @@ export const PERMISSIONS = {
   maintenanceManage: "maintenance.manage",
   settingsManage: "settings.manage",
   auditRead: "audit.read",
+  errorsManage: "errors.manage",
+  errorsPurge: "errors.purge",
 } as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -99,7 +101,9 @@ export const permissionDefinitions = [
   [PERMISSIONS.notificationsManage, "Manage notification webhooks and delivery preferences"],
   [PERMISSIONS.maintenanceManage, "Manage public catalogue availability and maintenance windows"],
   [PERMISSIONS.settingsManage, "Manage business and application settings"],
-  [PERMISSIONS.auditRead, "View audit logs"],
+  [PERMISSIONS.auditRead, "View audit logs and error events"],
+  [PERMISSIONS.errorsManage, "Update error investigation status"],
+  [PERMISSIONS.errorsPurge, "Permanently purge old error events"],
 ] as const;
 
 export const roleDefinitions = [
@@ -155,6 +159,7 @@ export const roleDefinitions = [
       PERMISSIONS.maintenanceManage,
       PERMISSIONS.settingsManage,
       PERMISSIONS.auditRead,
+      PERMISSIONS.errorsManage,
     ],
   },
   {

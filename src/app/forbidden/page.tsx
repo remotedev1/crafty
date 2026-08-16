@@ -5,7 +5,7 @@ import { Logo } from "@/components/logo";
 
 export default function ForbiddenPage() {
   return (
-    <main>
+    <main data-testid="forbidden-page">
       <Container className="grid min-h-screen place-items-center py-12">
         <section className="w-full max-w-xl rounded-3xl border bg-surface p-8 text-center">
           <div className="flex justify-center">

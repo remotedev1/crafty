@@ -1,9 +1,10 @@
 type FormStatusProps = Readonly<{
+  id?: string;
   message: string | null;
   tone?: "error" | "success" | "info";
 }>;
 
-export function FormStatus({ message, tone = "error" }: FormStatusProps) {
+export function FormStatus({ id, message, tone = "error" }: FormStatusProps) {
   if (!message) {
     return null;
   }
@@ -16,7 +17,12 @@ export function FormStatus({ message, tone = "error" }: FormStatusProps) {
         : "border-red-200 bg-red-50 text-red-800";
 
   return (
-    <p role="status" className={`rounded-xl border px-3 py-2 text-sm ${className}`}>
+    <p
+      id={id}
+      role={tone === "error" ? "alert" : "status"}
+      aria-live={tone === "error" ? "assertive" : "polite"}
+      className={`rounded-xl border px-3 py-2 text-sm ${className}`}
+    >
       {message}
     </p>
   );

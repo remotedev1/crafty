@@ -27,7 +27,7 @@ type CategoryFormAction = (
 ) => Promise<CategoryActionState>;
 
 const inputClass =
-  "mt-2 min-h-11 w-full rounded-xl border bg-surface px-3.5 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/15";
+  "mt-2 min-h-12 w-full rounded-xl border bg-surface px-4 text-base sm:text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/15";
 const textareaClass = `${inputClass} min-h-28 resize-y py-3`;
 
 export function CategoryForm({

@@ -2,7 +2,11 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
 import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
-import { updateOnlineOrderStatusAction } from "@/modules/commerce/actions";
+import {
+  cancelOnlineOrderAction,
+  refundOnlineOrderAction,
+  updateOnlineOrderStatusAction,
+} from "@/modules/commerce/actions";
 import { OrderStatus } from "@/modules/commerce/components/order-status";
 import { getOrderDetail } from "@/modules/commerce/repository";
 import { formatCurrency } from "@/lib/format";
@@ -21,6 +25,20 @@ export default async function AdminOrderDetailPage({
         : order.status === "SHIPPED"
           ? "DELIVERED"
           : null;
+  const canCancel =
+    ["PENDING_PAYMENT", "PAYMENT_PENDING", "PAYMENT_FAILED"].includes(order.status) &&
+    !["COMPLETED", "REFUND_PENDING", "REFUNDED"].includes(order.paymentStatus);
+  const canRefund =
+    ["COMPLETED", "REFUND_PENDING"].includes(order.paymentStatus) &&
+    [
+      "CONFIRMED",
+      "PROCESSING",
+      "SHIPPED",
+      "DELIVERED",
+      "PAYMENT_FAILED",
+      "CANCELLED",
+      "EXPIRED",
+    ].includes(order.status);
   return (
     <div className="space-y-8">
       <PageHeader
@@ -109,6 +127,28 @@ export default async function AdminOrderDetailPage({
               </button>
             </form>
           ) : null}
+          {canCancel ? (
+            <OrderMoneyAction
+              action={cancelOnlineOrderAction}
+              orderId={order.id}
+              title="Cancel order"
+              description="Release reserved stock and close this unpaid order."
+              button="Cancel unpaid order"
+            />
+          ) : null}
+          {canRefund ? (
+            <OrderMoneyAction
+              action={refundOnlineOrderAction}
+              orderId={order.id}
+              title={order.paymentStatus === "REFUND_PENDING" ? "Reconcile refund" : "Refund order"}
+              description="Issue a full provider refund and restock all returned items. This action is idempotent."
+              button={
+                order.paymentStatus === "REFUND_PENDING"
+                  ? "Check refund status"
+                  : "Refund and restock"
+              }
+            />
+          ) : null}
           <div className="rounded-2xl border bg-surface p-5">
             <h2 className="font-semibold">Event history</h2>
             <div className="mt-4 space-y-4">
@@ -126,5 +166,40 @@ export default async function AdminOrderDetailPage({
         </aside>
       </div>
     </div>
+  );
+}
+
+function OrderMoneyAction({
+  action,
+  orderId,
+  title,
+  description,
+  button,
+}: Readonly<{
+  action: (formData: FormData) => Promise<void>;
+  orderId: string;
+  title: string;
+  description: string;
+  button: string;
+}>) {
+  return (
+    <form action={action} className="rounded-2xl border border-rose-200 bg-surface p-5">
+      <input type="hidden" name="orderId" value={orderId} />
+      <h2 className="font-semibold">{title}</h2>
+      <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+      <textarea
+        name="note"
+        maxLength={1000}
+        placeholder="Reason or internal note"
+        className="mt-4 min-h-24 w-full rounded-xl border bg-background p-3 text-sm"
+      />
+      <label className="mt-4 flex items-start gap-2 text-sm">
+        <input type="checkbox" name="confirm" required className="mt-1" />
+        <span>I understand this changes payment and inventory records.</span>
+      </label>
+      <button className="mt-4 min-h-11 w-full rounded-xl bg-rose-700 px-4 text-sm font-bold text-white">
+        {button}
+      </button>
+    </form>
   );
 }

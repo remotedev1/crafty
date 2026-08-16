@@ -153,21 +153,23 @@ export async function listAdminOrders(
   `);
 }
 
-export async function getOrderDetail(id: string): Promise<OrderDetail | null> {
+async function getOrderDetailScoped(id: string, userId?: string): Promise<OrderDetail | null> {
   const rows = await prisma.$queryRaw<
-    Array<Omit<OrderDetail, "items" | "attempts" | "events">>
+    Array<Omit<OrderDetail, "items" | "attempts" | "events" | "refunds">>
   >(Prisma.sql`
-    SELECT "id", "orderNumber", "userId", "status"::text, "paymentStatus"::text,
+    SELECT "id", "orderNumber", "userId", "saleId", "version", "status"::text, "paymentStatus"::text,
       "paymentProviderKey", "currencyCode", "customerName", "customerEmail", "customerPhone",
       "shippingLine1", "shippingLine2", "shippingLocality", "shippingRegion",
       "shippingPostalCode", "shippingCountryCode", "subtotalInPaise", "discountInPaise",
       "shippingInPaise", "taxInPaise", "totalInPaise", "reservationExpiresAt", "notes",
       "confirmedAt", "cancelledAt", "createdAt"
-    FROM "online_order" WHERE "id" = ${id} LIMIT 1
+    FROM "online_order"
+    WHERE "id" = ${id} ${userId ? Prisma.sql`AND "userId" = ${userId}` : Prisma.empty}
+    LIMIT 1
   `);
   const order = rows[0];
   if (!order) return null;
-  const [items, attempts, events] = await Promise.all([
+  const [items, attempts, events, refunds] = await Promise.all([
     prisma.$queryRaw<OrderDetail["items"]>(Prisma.sql`
       SELECT "id", "variantId", "quantity", "unitPriceInPaise", "lineTotalInPaise",
         "skuSnapshot", "productNameSnapshot", "variantNameSnapshot", "imageUrlSnapshot"
@@ -182,8 +184,24 @@ export async function getOrderDetail(id: string): Promise<OrderDetail | null> {
       SELECT "id", "type"::text, "previousStatus"::text, "newStatus"::text, "note", "createdAt"
       FROM "online_order_event" WHERE "orderId" = ${id} ORDER BY "createdAt" DESC
     `),
+    prisma.$queryRaw<OrderDetail["refunds"]>(Prisma.sql`
+      SELECT "id", "merchantRefundReference", "providerRefundId", "status"::text,
+        "amountInPaise", "reason", "failureMessage", "createdAt", "completedAt"
+      FROM "payment_refund" WHERE "orderId" = ${id} ORDER BY "createdAt" DESC
+    `),
   ]);
-  return { ...order, items, attempts, events };
+  return { ...order, items, attempts, events, refunds };
+}
+
+export async function getOrderDetail(id: string): Promise<OrderDetail | null> {
+  return getOrderDetailScoped(id);
+}
+
+export async function getCustomerOrderDetail(
+  userId: string,
+  id: string,
+): Promise<OrderDetail | null> {
+  return getOrderDetailScoped(id, userId);
 }
 
 export async function findOrderByNumber(orderNumber: string): Promise<OrderDetail | null> {

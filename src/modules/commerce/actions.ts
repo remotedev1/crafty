@@ -5,7 +5,12 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
-import { updateFulfilmentStatus } from "@/modules/commerce/service";
+import { listPaymentProviders } from "@/modules/commerce/providers";
+import {
+  cancelOnlineOrder,
+  refundOnlineOrder,
+  updateFulfilmentStatus,
+} from "@/modules/commerce/service";
 
 function integer(formData: FormData, name: string, minimum: number, maximum: number) {
   const value = Number(formData.get(name));
@@ -29,10 +34,15 @@ export async function updateCommerceSettingsAction(formData: FormData) {
   const reservationMinutes = integer(formData, "reservationMinutes", 5, 60);
   const maximumItemQuantity = integer(formData, "maximumItemQuantity", 1, 50);
   const onlineStoreEnabled = formData.get("onlineStoreEnabled") === "on";
-  const phonePeEnabled = formData.get("phonePeEnabled") === "on";
+  const enabledProviders = listPaymentProviders()
+    .filter((provider) => formData.get(`${provider.key}Enabled`) === "on")
+    .map((provider) => provider.key);
+  const defaultProviderKey = enabledProviders.includes("phonepe")
+    ? "phonepe"
+    : (enabledProviders[0] ?? "phonepe");
   const updated = await prisma.$executeRaw(Prisma.sql`
     UPDATE "commerce_settings" SET "onlineStoreEnabled" = ${onlineStoreEnabled},
-      "enabledProviders" = ${phonePeEnabled ? ["phonepe"] : []}::text[], "defaultProviderKey" = 'phonepe',
+      "enabledProviders" = ${enabledProviders}::text[], "defaultProviderKey" = ${defaultProviderKey},
       "flatShippingInPaise" = ${flatShippingInPaise}, "freeShippingThresholdPaise" = ${freeShippingThresholdPaise},
       "taxRateBps" = ${taxRateBps}, "reservationMinutes" = ${reservationMinutes},
       "maximumItemQuantity" = ${maximumItemQuantity}, "updatedById" = ${access.user.id},
@@ -55,6 +65,33 @@ export async function updateOnlineOrderStatusAction(formData: FormData) {
   if (!orderId || !["PROCESSING", "SHIPPED", "DELIVERED"].includes(status))
     throw new Error("Invalid order update.");
   await updateFulfilmentStatus(orderId, status, access.user.id, note);
+  revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath("/admin/orders");
+}
+
+function orderMutation(formData: FormData) {
+  const orderId = String(formData.get("orderId") ?? "");
+  const note =
+    String(formData.get("note") ?? "")
+      .trim()
+      .slice(0, 1000) || null;
+  if (!orderId) throw new Error("Invalid order update.");
+  if (formData.get("confirm") !== "on") throw new Error("Confirm this order action first.");
+  return { orderId, note };
+}
+
+export async function cancelOnlineOrderAction(formData: FormData) {
+  const access = await requirePermission(PERMISSIONS.ordersManage, "/admin/orders");
+  const { orderId, note } = orderMutation(formData);
+  await cancelOnlineOrder(orderId, access.user.id, note);
+  revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath("/admin/orders");
+}
+
+export async function refundOnlineOrderAction(formData: FormData) {
+  const access = await requirePermission(PERMISSIONS.ordersManage, "/admin/orders");
+  const { orderId, note } = orderMutation(formData);
+  await refundOnlineOrder(orderId, access.user.id, note);
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin/orders");
 }

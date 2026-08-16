@@ -53,7 +53,7 @@ export default async function PhonePeReturnPage({
       <p className="mx-auto mt-6 max-w-xl leading-7 text-black/60">
         {paid
           ? "We have reserved your jewellery and will prepare it for dispatch."
-          : "PhonePe confirmation can occasionally take a moment. Your account order page can safely check the status again."}
+          : "Payment confirmation can occasionally take a moment. Your account order page can safely check the status again."}
       </p>
       <div className="mt-9 flex flex-wrap justify-center gap-3">
         <Link href={`/account/orders/${order.id}`} className="store-button store-button-dark">

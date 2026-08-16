@@ -8,7 +8,8 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 function positiveInteger(value: string | undefined, fallback: number): number {
-  const parsed = Number.parseInt(value ?? "", 10);
+  if (!value || !/^\d+$/.test(value)) return fallback;
+  const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
@@ -25,6 +26,8 @@ export function parseStorefrontProductQuery(
   const availabilityValue = first(params.availability);
   const minimumPrice = parseRupeesToPaise(first(params.minPrice));
   const maximumPrice = parseRupeesToPaise(first(params.maxPrice));
+  const hasValidPriceRange =
+    minimumPrice === undefined || maximumPrice === undefined || minimumPrice <= maximumPrice;
   const sort = ["newest", "oldest", "name", "featured"].includes(sortValue ?? "")
     ? (sortValue as NonNullable<StorefrontProductQuery["sort"]>)
     : "newest";
@@ -39,8 +42,12 @@ export function parseStorefrontProductQuery(
     ...(materialValue ? { materialSlug: materialValue } : {}),
     ...(colorValue ? { colorSlug: colorValue } : {}),
     ...(availability ? { availability } : {}),
-    ...(minimumPrice !== undefined ? { minimumPriceInPaise: minimumPrice } : {}),
-    ...(maximumPrice !== undefined ? { maximumPriceInPaise: maximumPrice } : {}),
+    ...(hasValidPriceRange && minimumPrice !== undefined
+      ? { minimumPriceInPaise: minimumPrice }
+      : {}),
+    ...(hasValidPriceRange && maximumPrice !== undefined
+      ? { maximumPriceInPaise: maximumPrice }
+      : {}),
     sort,
     page: positiveInteger(first(params.page), 1),
     pageSize: 24,

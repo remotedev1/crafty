@@ -1,5 +1,8 @@
+import { requirePermission } from "@/modules/auth/access";
+import { PERMISSIONS } from "@/modules/auth/permissions";
 import { MasterDataEditorPage } from "@/modules/master-data/components/editor-page";
 
-export default function Page() {
+export default async function Page() {
+  await requirePermission(PERMISSIONS.colorsManage, "/admin/colors/new");
   return <MasterDataEditorPage kind="color" />;
 }

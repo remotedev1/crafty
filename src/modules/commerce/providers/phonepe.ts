@@ -1,15 +1,20 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-
 import { normalizeWebhookAuthorization } from "@/modules/commerce/validation";
+import {
+  createPhonePeAuthorization,
+  normalizePaymentState,
+  verifyPhonePeAuthorization,
+} from "@/modules/commerce/payment-policy";
 import type {
   CreatePaymentInput,
   CreatePaymentResult,
   PaymentProviderAdapter,
   PaymentStatusResult,
+  RefundPaymentInput,
+  RefundPaymentResult,
   VerifiedWebhook,
 } from "@/modules/commerce/providers/types";
 
-type TokenCache = { token: string; expiresAtSeconds: number } | null;
+type TokenCache = { token: string; tokenType: string; expiresAtSeconds: number } | null;
 let tokenCache: TokenCache = null;
 
 function environment() {
@@ -33,6 +38,10 @@ function environment() {
       mode === "production"
         ? "https://api.phonepe.com/apis/pg/checkout/v2/order"
         : "https://api-preprod.phonepe.com/apis/pg-sandbox/checkout/v2/order",
+    refundBaseUrl:
+      mode === "production"
+        ? "https://api.phonepe.com/apis/pg/payments/v2/refund"
+        : "https://api-preprod.phonepe.com/apis/pg-sandbox/payments/v2/refund",
   } as const;
 }
 
@@ -40,11 +49,13 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
 
-function mapState(value: unknown): "PENDING" | "COMPLETED" | "FAILED" {
-  const state = String(value ?? "").toUpperCase();
-  if (state === "COMPLETED") return "COMPLETED";
-  if (state === "FAILED") return "FAILED";
-  return "PENDING";
+function phonePeError(payload: Record<string, unknown>): string {
+  const code = payload.code ?? payload.errorCode ?? payload.error_code;
+  const message = payload.message ?? payload.error_description ?? payload.error;
+  return (
+    [code, message].filter(Boolean).map(String).join(" - ") ||
+    "PhonePe returned no diagnostic message"
+  );
 }
 
 async function parseJson(response: Response): Promise<unknown> {
@@ -62,7 +73,8 @@ async function getAccessToken(): Promise<string> {
     throw new Error("PhonePe credentials are not configured.");
   }
   const now = Math.floor(Date.now() / 1000);
-  if (tokenCache && tokenCache.expiresAtSeconds - 60 > now) return tokenCache.token;
+  if (tokenCache && tokenCache.expiresAtSeconds - 300 > now)
+    return `${tokenCache.tokenType} ${tokenCache.token}`;
 
   const body = new URLSearchParams({
     client_id: config.clientId,
@@ -79,11 +91,12 @@ async function getAccessToken(): Promise<string> {
   });
   const payload = asRecord(await parseJson(response));
   if (!response.ok || typeof payload.access_token !== "string") {
-    throw new Error(`PhonePe authorization failed (${response.status}).`);
+    throw new Error(`PhonePe authorization failed (${response.status}): ${phonePeError(payload)}`);
   }
   const expiresAtSeconds = Number(payload.expires_at) || now + 300;
-  tokenCache = { token: payload.access_token, expiresAtSeconds };
-  return tokenCache.token;
+  const tokenType = typeof payload.token_type === "string" ? payload.token_type : "O-Bearer";
+  tokenCache = { token: payload.access_token, tokenType, expiresAtSeconds };
+  return `${tokenType} ${tokenCache.token}`;
 }
 
 export const phonePeProvider: PaymentProviderAdapter = {
@@ -100,7 +113,7 @@ export const phonePeProvider: PaymentProviderAdapter = {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: `O-Bearer ${token}`,
+        authorization: token,
       },
       body: JSON.stringify({
         merchantOrderId: input.merchantReference,
@@ -123,11 +136,13 @@ export const phonePeProvider: PaymentProviderAdapter = {
     const raw = await parseJson(response);
     const payload = asRecord(raw);
     if (!response.ok || typeof payload.redirectUrl !== "string") {
-      throw new Error(`PhonePe payment creation failed (${response.status}).`);
+      throw new Error(
+        `PhonePe payment creation failed (${response.status}): ${phonePeError(payload)}`,
+      );
     }
     return {
       providerOrderId: typeof payload.orderId === "string" ? payload.orderId : null,
-      state: mapState(payload.state),
+      state: normalizePaymentState(payload.state),
       redirectUrl: payload.redirectUrl,
       expiresAt: Number.isFinite(Number(payload.expireAt))
         ? new Date(Number(payload.expireAt))
@@ -140,16 +155,78 @@ export const phonePeProvider: PaymentProviderAdapter = {
     const token = await getAccessToken();
     const url = `${config.statusBaseUrl}/${encodeURIComponent(merchantReference)}/status?details=false&errorContext=true`;
     const response = await fetch(url, {
-      headers: { "content-type": "application/json", authorization: `O-Bearer ${token}` },
+      headers: { "content-type": "application/json", authorization: token },
       cache: "no-store",
       signal: AbortSignal.timeout(12_000),
     });
     const raw = await parseJson(response);
     const payload = asRecord(raw);
-    if (!response.ok) throw new Error(`PhonePe status check failed (${response.status}).`);
+    if (!response.ok)
+      throw new Error(`PhonePe status check failed (${response.status}): ${phonePeError(payload)}`);
     return {
       providerOrderId: typeof payload.orderId === "string" ? payload.orderId : null,
-      state: mapState(payload.state),
+      state: normalizePaymentState(payload.state),
+      amountInPaise: Number.isFinite(Number(payload.amount)) ? Number(payload.amount) : null,
+      raw,
+    };
+  },
+  async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentResult> {
+    const config = environment();
+    const token = await getAccessToken();
+    const response = await fetch(config.refundBaseUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: token },
+      body: JSON.stringify({
+        merchantRefundId: input.merchantRefundReference,
+        originalMerchantOrderId: input.originalMerchantReference,
+        amount: input.amountInPaise,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const raw = await parseJson(response);
+    const payload = asRecord(raw);
+    if (!response.ok) {
+      throw new Error(`PhonePe refund failed (${response.status}): ${phonePeError(payload)}`);
+    }
+    return {
+      providerRefundId:
+        typeof payload.refundId === "string"
+          ? payload.refundId
+          : typeof payload.merchantRefundId === "string"
+            ? payload.merchantRefundId
+            : null,
+      state: normalizePaymentState(payload.state),
+      amountInPaise: Number.isFinite(Number(payload.amount)) ? Number(payload.amount) : null,
+      raw,
+    };
+  },
+  async getRefundStatus(merchantRefundReference: string): Promise<RefundPaymentResult> {
+    const config = environment();
+    const token = await getAccessToken();
+    const response = await fetch(
+      `${config.refundBaseUrl}/${encodeURIComponent(merchantRefundReference)}/status`,
+      {
+        headers: { "content-type": "application/json", authorization: token },
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
+      },
+    );
+    const raw = await parseJson(response);
+    const payload = asRecord(raw);
+    if (!response.ok) {
+      throw new Error(
+        `PhonePe refund status failed (${response.status}): ${phonePeError(payload)}`,
+      );
+    }
+    return {
+      providerRefundId:
+        typeof payload.refundId === "string"
+          ? payload.refundId
+          : typeof payload.merchantRefundId === "string"
+            ? payload.merchantRefundId
+            : null,
+      state: normalizePaymentState(payload.state),
       amountInPaise: Number.isFinite(Number(payload.amount)) ? Number(payload.amount) : null,
       raw,
     };
@@ -159,16 +236,9 @@ export const phonePeProvider: PaymentProviderAdapter = {
     if (!config.webhookUsername || !config.webhookPassword) {
       throw new Error("PhonePe webhook credentials are not configured.");
     }
-    const expected = createHash("sha256")
-      .update(`${config.webhookUsername}:${config.webhookPassword}`)
-      .digest("hex");
+    const expected = createPhonePeAuthorization(config.webhookUsername, config.webhookPassword);
     const received = normalizeWebhookAuthorization(request.headers.get("authorization"));
-    const expectedBuffer = Buffer.from(expected);
-    const receivedBuffer = Buffer.from(received);
-    if (
-      expectedBuffer.length !== receivedBuffer.length ||
-      !timingSafeEqual(expectedBuffer, receivedBuffer)
-    ) {
+    if (!verifyPhonePeAuthorization(expected, received)) {
       throw new Error("Invalid PhonePe webhook authorization.");
     }
     const raw = JSON.parse(rawBody) as unknown;
@@ -179,7 +249,7 @@ export const phonePeProvider: PaymentProviderAdapter = {
     return {
       eventType: String(root.event ?? "unknown"),
       merchantReference,
-      state: mapState(payload.state),
+      state: normalizePaymentState(payload.state),
       amountInPaise: Number.isFinite(Number(payload.amount)) ? Number(payload.amount) : null,
       providerOrderId: typeof payload.orderId === "string" ? payload.orderId : null,
       raw,
