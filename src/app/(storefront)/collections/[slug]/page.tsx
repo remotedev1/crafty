@@ -7,8 +7,8 @@ import { StorefrontBreadcrumbs } from "@/modules/storefront/components/breadcrum
 import { StorefrontPagination } from "@/modules/storefront/components/pagination";
 import { ProductGrid } from "@/modules/storefront/components/product-grid";
 import { StorefrontImage } from "@/modules/storefront/components/storefront-image";
-import {
 import { JsonLd } from "@/components/json-ld";
+import {
   parseStorefrontProductQuery,
   type StorefrontSearchParams,
 } from "@/modules/storefront/query";
