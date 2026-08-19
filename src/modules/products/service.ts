@@ -7,6 +7,7 @@ import type {
   ProductVariantInput,
 } from "@/modules/products/types";
 import type { VariantMediaInput } from "@/modules/products/types";
+import { missingPublishabilityFields } from "@/modules/products/publish-policy";
 
 export class ProductNotFoundError extends Error {
   constructor() {
@@ -154,16 +155,19 @@ async function assertReferences(tx: Prisma.TransactionClient, input: ProductInpu
 
 function assertPublishable(input: ProductInput) {
   if (input.status !== "PUBLISHED" && input.status !== "SCHEDULED") return;
+  const missing = missingPublishabilityFields({
+    primaryCategoryId: input.primaryCategoryId,
+    shortDescription: input.shortDescription,
+    hasCoverMedia: input.media.some((media) => media.role === "COVER"),
+  });
+  if (!missing.length) return;
   const errors: Record<string, string> = {};
-  if (!input.primaryCategoryId)
+  if (missing.includes("primaryCategoryId"))
     errors.primaryCategoryId = "Published products need a primary category.";
-  if (!input.shortDescription)
+  if (missing.includes("shortDescription"))
     errors.shortDescription = "Published products need a short description.";
-  if (!input.media.some((media) => media.role === "COVER"))
-    errors.media = "Published products need a cover image.";
-  if (Object.keys(errors).length) {
-    throw new ProductConflictError("Complete the required publishing information.", errors);
-  }
+  if (missing.includes("media")) errors.media = "Published products need a cover image.";
+  throw new ProductConflictError("Complete the required publishing information.", errors);
 }
 
 async function upsertMediaAsset(
@@ -588,7 +592,7 @@ export async function restoreProduct(id: string, actorId: string): Promise<void>
     if (!product) throw new ProductNotFoundError();
     if (!product.deletedAt) return;
     const variants = await tx.productVariant.findMany({
-      where: { productId: id },
+      where: { productId: id, deletedAt: product.deletedAt },
       select: { id: true, statusBeforeArchive: true },
     });
     await tx.product.update({

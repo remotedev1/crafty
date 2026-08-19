@@ -1,5 +1,6 @@
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { HIGH_CONTENTION_TRANSACTION_OPTIONS, runSerializableTransaction } from "@/lib/serializable-transaction";
 import { joinCategoryPath } from "@/modules/categories/slug";
 import type { CategoryInput, MediaAssetInput } from "@/modules/categories/types";
 
@@ -173,20 +174,25 @@ export async function updateCategory(
   input: CategoryInput,
   actorId: string,
 ): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    const current = await tx.category.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        name: true,
-        path: true,
-        depth: true,
-        parentId: true,
-        sortOrder: true,
-        version: true,
-        deletedAt: true,
-      },
-    });
+  await runSerializableTransaction(async (tx) => {
+    const currentRows = await tx.$queryRaw<
+      {
+        id: string;
+        name: string;
+        path: string;
+        depth: number;
+        parentId: string | null;
+        sortOrder: number;
+        version: number;
+        deletedAt: Date | null;
+      }[]
+    >(Prisma.sql`
+      SELECT "id", "name", "path", "depth", "parentId", "sortOrder", "version", "deletedAt"
+      FROM "category"
+      WHERE "id" = ${id}
+      FOR UPDATE
+    `);
+    const current = currentRows[0];
 
     if (!current) throw new CategoryNotFoundError();
     if (current.deletedAt) {
@@ -201,11 +207,15 @@ export async function updateCategory(
     const parent = await getParent(tx, input.parentId, current.path);
     const parentId = parent?.id ?? null;
     const nextPath = joinCategoryPath(parent?.path ?? null, input.slug);
-    const descendants = await tx.category.findMany({
-      where: { path: { startsWith: `${current.path}/` } },
-      select: { id: true, path: true, depth: true },
-      orderBy: { depth: "asc" },
-    });
+    const descendants = await tx.$queryRaw<
+      { id: string; path: string; depth: number; version: number }[]
+    >(Prisma.sql`
+      SELECT "id", "path", "depth", "version"
+      FROM "category"
+      WHERE "path" LIKE ${`${current.path}/%`}
+      ORDER BY "depth" ASC, "id" ASC
+      FOR UPDATE
+    `);
     const subtreeIds = [current.id, ...descendants.map((category) => category.id)];
 
     await assertPathAvailable(tx, nextPath, subtreeIds);
@@ -271,8 +281,8 @@ export async function updateCategory(
     if (nextPath !== current.path) {
       const depthDelta = (parent ? parent.depth + 1 : 0) - current.depth;
       for (const descendant of descendants) {
-        await tx.category.update({
-          where: { id: descendant.id },
+        const descendantUpdated = await tx.category.updateMany({
+          where: { id: descendant.id, version: descendant.version },
           data: {
             path: `${nextPath}${descendant.path.slice(current.path.length)}`,
             depth: descendant.depth + depthDelta,
@@ -280,6 +290,11 @@ export async function updateCategory(
             updatedById: actorId,
           },
         });
+        if (descendantUpdated.count !== 1) {
+          throw new CategoryConflictError(
+            "The category branch changed while it was being moved. Reload and retry.",
+          );
+        }
       }
     }
 
@@ -298,6 +313,9 @@ export async function updateCategory(
         },
       },
     });
+  }, {
+    ...HIGH_CONTENTION_TRANSACTION_OPTIONS,
+    operationName: "category-hierarchy-update",
   });
 }
 

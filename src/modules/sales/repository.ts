@@ -262,7 +262,7 @@ export async function getSalesReport(from?: string, to?: string): Promise<SalesR
     >(Prisma.sql`
       SELECT
         COUNT(*)::bigint AS "completedSales",
-        COALESCE((SELECT SUM(si."fulfilledQuantity")
+        COALESCE((SELECT SUM(GREATEST(si."fulfilledQuantity" - si."returnedQuantity", 0))
           FROM "sale_item" si JOIN "sale" sx ON sx."id" = si."saleId"
           WHERE sx."completedAt" >= ${range.fromDate} AND sx."completedAt" < ${toExclusive}
             AND sx."status" IN ('COMPLETED', 'PARTIALLY_RETURNED', 'RETURNED')), 0)::bigint AS "unitsSold",
@@ -292,7 +292,7 @@ export async function getSalesReport(from?: string, to?: string): Promise<SalesR
           AND s."status" IN ('COMPLETED', 'PARTIALLY_RETURNED', 'RETURNED')
         GROUP BY s."completedAt"::date
       ), units_by_day AS (
-        SELECT s."completedAt"::date AS day, COALESCE(SUM(si."fulfilledQuantity"), 0)::bigint AS units
+        SELECT s."completedAt"::date AS day, COALESCE(SUM(GREATEST(si."fulfilledQuantity" - si."returnedQuantity", 0)), 0)::bigint AS units
         FROM "sale" s JOIN "sale_item" si ON si."saleId" = s."id"
         WHERE s."completedAt" >= ${range.fromDate} AND s."completedAt" < ${toExclusive}
           AND s."status" IN ('COMPLETED', 'PARTIALLY_RETURNED', 'RETURNED')
@@ -316,7 +316,7 @@ export async function getSalesReport(from?: string, to?: string): Promise<SalesR
       Array<{ productName: string; sku: string; units: bigint; grossInPaise: bigint }>
     >(Prisma.sql`
       SELECT si."productNameSnapshot" AS "productName", si."skuSnapshot" AS "sku",
-             SUM(si."fulfilledQuantity")::bigint AS "units",
+             SUM(GREATEST(si."fulfilledQuantity" - si."returnedQuantity", 0))::bigint AS "units",
              SUM(si."lineTotalInPaise")::bigint AS "grossInPaise"
       FROM "sale_item" si JOIN "sale" s ON s."id" = si."saleId"
       WHERE s."completedAt" >= ${range.fromDate} AND s."completedAt" < ${toExclusive}

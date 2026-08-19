@@ -72,6 +72,43 @@ services:
     stop_grace_period: 30s
     networks: [backend]
 
+  reservation-expirer:
+    image: node:22-alpine
+    restart: unless-stopped
+    env_file:
+      - ${CRAFTY_ENV_FILE:-.env.production}
+    depends_on:
+      app:
+        condition: service_healthy
+    command:
+      - node
+      - -e
+      - |
+        const secret = process.env.COMMERCE_CRON_SECRET?.trim();
+        if (!secret) throw new Error("COMMERCE_CRON_SECRET is required for the reservation-expirer service.");
+        const configuredSeconds = Number(process.env.COMMERCE_EXPIRY_INTERVAL_SECONDS || 60);
+        const seconds = Number.isFinite(configuredSeconds) ? Math.max(15, configuredSeconds) : 60;
+        let stopping = false;
+        process.on("SIGTERM", () => { stopping = true; });
+        process.on("SIGINT", () => { stopping = true; });
+        const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        async function sweep() {
+          const response = await fetch("http://app:3000/api/commerce/expire-reservations", {
+            method: "POST",
+            headers: { authorization: `Bearer $${secret}` },
+          });
+          if (!response.ok) throw new Error(`Reservation expiry sweep failed: HTTP $${response.status}`);
+          const body = await response.json();
+          console.log(`[reservation-expirer] expired=$${body.expired ?? 0}`);
+        }
+        (async () => {
+          while (!stopping) {
+            try { await sweep(); } catch (error) { console.error("[reservation-expirer]", error); }
+            if (!stopping) await sleep(seconds * 1000);
+          }
+        })();
+    networks: [backend]
+
 volumes:
   crafty_postgres_data:
 

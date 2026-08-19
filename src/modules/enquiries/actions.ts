@@ -32,7 +32,7 @@ export async function submitEnquiryAction(
 ): Promise<EnquiryActionState> {
   const headerList = await headers();
   const ipAddress = requestIp(headerList);
-  if (!consumeEnquiryRateLimit(`submit:${ipAddress}`, { limit: 6, windowMs: 15 * 60 * 1000 })) {
+  if (!(await consumeEnquiryRateLimit(`submit:${ipAddress}`, { limit: 6, windowMs: 15 * 60 * 1000 }))) {
     return {
       status: "error",
       message: "Too many requests were submitted. Please wait a few minutes and try again.",

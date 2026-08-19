@@ -30,6 +30,7 @@ export const POLICY_REGISTRY = {
     "/account/security/sessions": { authenticated: true },
 
     "/admin": { permission: PERMISSIONS.adminAccess },
+    "/admin/[...path]": { permission: PERMISSIONS.adminAccess },
     "/admin/documentation": { permission: PERMISSIONS.adminAccess },
     "/admin/audit": { permission: PERMISSIONS.auditRead },
 
@@ -106,6 +107,7 @@ export const POLICY_REGISTRY = {
     "/admin/tags/new": { permission: PERMISSIONS.tagsManage },
     "/admin/tags/[id]/edit": { permission: PERMISSIONS.tagsManage },
 
+    "/admin/testing": { permission: PERMISSIONS.adminAccess },
     "/admin/users": { permission: PERMISSIONS.usersRead },
   },
   actions: {

@@ -22,9 +22,21 @@ function isDynamicSegment(segment: string) {
   return /^\[[^/]+\]$/.test(segment);
 }
 
+function isCatchAllSegment(segment: string) {
+  return /^\[\.\.\.[^/]+\]$/.test(segment);
+}
+
 export function matchesRoutePattern(pattern: string, pathname: string): boolean {
   const patternParts = routeSegments(pattern);
   const pathParts = routeSegments(pathname);
+
+  // Catch-all page files are registered so physical-page integrity checks can
+  // verify their local guard, but they must never authorize arbitrary unknown
+  // protected routes. Runtime unknown /admin/** paths therefore still fail closed.
+  if (patternParts.some(isCatchAllSegment)) {
+    return patternParts.length === pathParts.length &&
+      patternParts.every((part, index) => part === pathParts[index]);
+  }
 
   if (patternParts.length !== pathParts.length) return false;
 

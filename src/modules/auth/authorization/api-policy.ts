@@ -35,6 +35,8 @@ export const API_POLICY_REGISTRY = {
   },
   "GET /api/admin/reports/sales.csv": { kind: "PERMISSION", permission: PERMISSIONS.reportsRead },
   "GET /api/admin/session": { kind: "PERMISSION", permission: PERMISSIONS.adminAccess },
+  "GET /api/admin/test-runner": { kind: "PERMISSION", permission: PERMISSIONS.adminAccess },
+  "POST /api/admin/test-runner": { kind: "PERMISSION", permission: PERMISSIONS.adminAccess },
 
   "POST /api/analytics/events": { kind: "OPTIONAL_AUTH" },
   "POST /api/analytics/vitals": { kind: "OPTIONAL_AUTH" },
@@ -67,7 +69,6 @@ export const API_POLICY_REGISTRY = {
   "POST /api/storefront/cart/resolve": { kind: "PUBLIC" },
   "POST /api/wishlist/merge": { kind: "AUTHENTICATED" },
   "POST /api/wishlist/resolve": { kind: "PUBLIC" },
-  "GET /api/wishlist": { kind: "OPTIONAL_AUTH" },
   "POST /api/wishlist": { kind: "AUTHENTICATED" },
   "POST /api/wishlist/share": { kind: "AUTHENTICATED" },
 } as const satisfies Record<string, ApiAccess>;

@@ -27,11 +27,11 @@ export const HIGH_CONTENTION_TRANSACTION_OPTIONS: SerializableRetryOptions = {
   // normal profile conservative, but give stock/checkout/sales bursts enough
   // attempts and jitter to converge instead of surfacing transient conflicts.
   maxAttempts: 20,
-  maxWaitMs: 3_000,
-  timeoutMs: 10_000,
+  maxWaitMs: 15_000,
+  timeoutMs: 15_000,
   baseDelayMs: 50,
   maxDelayMs: 2_000,
-  maxRetryDurationMs: 45_000,
+  maxRetryDurationMs: 55_000,
 };
 
 function asRecord(
@@ -250,9 +250,7 @@ export async function runSerializableTransaction<T>(
       const result = await prisma.$transaction(
         operation,
         {
-          isolationLevel:
-            Prisma.TransactionIsolationLevel
-              .Serializable,
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
 
           maxWait: maxWaitMs,
           timeout: timeoutMs,

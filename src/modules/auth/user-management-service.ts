@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { runAuthSerializable } from "@/modules/auth/transaction-retry";
 import { ROLE_KEYS } from "@/modules/auth/permissions";
+import { getCurrentGovernanceActor } from "@/modules/auth/governance-actor";
 import {
   assertActiveSuperAdminWillRemain,
   assertCanChangeStatus,
@@ -75,10 +76,11 @@ export async function changeManagedUserStatus(
   nextStatus: ManagedUserStatus,
 ) {
   return runAuthSerializable(async (tx) => {
+    const currentActor = await getCurrentGovernanceActor(tx, actor.id);
     const target = await getTargetForGovernance(tx, targetUserId);
     if (!target) throw new Error("USER_NOT_FOUND");
 
-    assertCanChangeStatus(actor, target, nextStatus);
+    assertCanChangeStatus(currentActor, target, nextStatus);
 
     if (
       target.roles.includes(ROLE_KEYS.superAdmin) &&
@@ -107,7 +109,7 @@ export async function changeManagedUserStatus(
         action: "UPDATE",
         entity: "user",
         entityId: target.id,
-        userId: actor.id,
+        userId: currentActor.id,
         metadata: {
           operation: "status_changed",
           from: target.status,
@@ -118,7 +120,7 @@ export async function changeManagedUserStatus(
 
     if (revoked.count > 0) {
       await recordSessionRevocation(tx, {
-        actorId: actor.id,
+        actorId: currentActor.id,
         targetUserId: target.id,
         revokedCount: revoked.count,
         reason: "user_status_changed",
@@ -135,6 +137,7 @@ export async function assignManagedUserRole(
   roleId: string,
 ) {
   return runAuthSerializable(async (tx) => {
+    const currentActor = await getCurrentGovernanceActor(tx, actor.id);
     const [target, role] = await Promise.all([
       getTargetForGovernance(tx, targetUserId),
       tx.role.findUnique({
@@ -146,7 +149,7 @@ export async function assignManagedUserRole(
     if (!target) throw new Error("USER_NOT_FOUND");
     if (!role) throw new Error("ROLE_NOT_FOUND");
 
-    assertCanMutateRole(actor, target, role.key, "assign");
+    assertCanMutateRole(currentActor, target, role.key, "assign");
 
     const alreadyAssigned = target.roles.includes(role.key);
     if (alreadyAssigned) {
@@ -157,7 +160,7 @@ export async function assignManagedUserRole(
       data: {
         userId: target.id,
         roleId: role.id,
-        assignedBy: actor.id,
+        assignedBy: currentActor.id,
       },
     });
 
@@ -170,7 +173,7 @@ export async function assignManagedUserRole(
         action: "ROLE_ASSIGNED",
         entity: "user",
         entityId: target.id,
-        userId: actor.id,
+        userId: currentActor.id,
         metadata: {
           roleId: role.id,
           roleKey: role.key,
@@ -180,7 +183,7 @@ export async function assignManagedUserRole(
 
     if (revoked.count > 0) {
       await recordSessionRevocation(tx, {
-        actorId: actor.id,
+        actorId: currentActor.id,
         targetUserId: target.id,
         revokedCount: revoked.count,
         reason: "role_assigned",
@@ -197,6 +200,7 @@ export async function removeManagedUserRole(
   roleId: string,
 ) {
   return runAuthSerializable(async (tx) => {
+    const currentActor = await getCurrentGovernanceActor(tx, actor.id);
     const [target, role] = await Promise.all([
       getTargetForGovernance(tx, targetUserId),
       tx.role.findUnique({
@@ -208,7 +212,7 @@ export async function removeManagedUserRole(
     if (!target) throw new Error("USER_NOT_FOUND");
     if (!role) throw new Error("ROLE_NOT_FOUND");
 
-    assertCanMutateRole(actor, target, role.key, "remove");
+    assertCanMutateRole(currentActor, target, role.key, "remove");
 
     if (!target.roles.includes(role.key)) {
       return { changed: false, revokedSessions: 0, roleName: role.name };
@@ -237,7 +241,7 @@ export async function removeManagedUserRole(
         action: "UPDATE",
         entity: "user",
         entityId: target.id,
-        userId: actor.id,
+        userId: currentActor.id,
         metadata: {
           operation: "role_removed",
           roleId: role.id,
@@ -248,7 +252,7 @@ export async function removeManagedUserRole(
 
     if (revoked.count > 0) {
       await recordSessionRevocation(tx, {
-        actorId: actor.id,
+        actorId: currentActor.id,
         targetUserId: target.id,
         revokedCount: revoked.count,
         reason: "role_removed",

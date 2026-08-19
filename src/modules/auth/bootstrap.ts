@@ -11,6 +11,10 @@ export async function ensureAuthorizationCatalogue() {
   }
 
   for (const definition of roleDefinitions) {
+    const existingRole = await prisma.role.findUnique({
+      where: { key: definition.key },
+      select: { id: true },
+    });
     const role = await prisma.role.upsert({
       where: { key: definition.key },
       update: {
@@ -31,8 +35,7 @@ export async function ensureAuthorizationCatalogue() {
       select: { id: true },
     });
 
-    await prisma.rolePermission.deleteMany({ where: { roleId: role.id } });
-    if (permissions.length) {
+    if (!existingRole && permissions.length) {
       await prisma.rolePermission.createMany({
         data: permissions.map(({ id }) => ({ roleId: role.id, permissionId: id })),
         skipDuplicates: true,

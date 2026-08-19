@@ -924,6 +924,208 @@ async function seedOrders(
   }
 }
 
+
+async function repairDemoCommerceIntegrity() {
+  // The demo database is intentionally reusable across test runs. Older Crafty
+  // seed revisions produced a few records that pre-date today's final integrity
+  // invariants, so normalize those legacy demo rows idempotently.
+  await prisma.$executeRawUnsafe(`
+    WITH normalized AS (
+      SELECT "id",
+        GREATEST("discountInPaise", 0) AS discount_value,
+        GREATEST("taxInPaise", 0) AS tax_value,
+        GREATEST("paidInPaise", "refundedInPaise", 0) AS paid_value,
+        GREATEST("refundedInPaise", 0) AS refunded_value,
+        GREATEST(
+          "totalInPaise",
+          "paidInPaise",
+          "refundedInPaise",
+          "taxInPaise",
+          0
+        ) AS total_value
+      FROM "sale"
+      WHERE "subtotalInPaise" < 0
+         OR "discountInPaise" < 0
+         OR "taxInPaise" < 0
+         OR "totalInPaise" < 0
+         OR "paidInPaise" < 0
+         OR "refundedInPaise" < 0
+         OR "discountInPaise" > "subtotalInPaise"
+         OR "totalInPaise" <> "subtotalInPaise" - "discountInPaise" + "taxInPaise"
+         OR "paidInPaise" > "totalInPaise"
+         OR "refundedInPaise" > "paidInPaise"
+    )
+    UPDATE "sale" s
+    SET "discountInPaise" = n.discount_value,
+        "taxInPaise" = n.tax_value,
+        "paidInPaise" = n.paid_value,
+        "refundedInPaise" = LEAST(n.refunded_value, n.paid_value),
+        "totalInPaise" = n.total_value,
+        "subtotalInPaise" = n.total_value + n.discount_value - n.tax_value,
+        "updatedAt" = NOW(),
+        "version" = "version" + 1
+    FROM normalized n
+    WHERE s."id" = n."id"
+  `);
+
+  // Repair only finalized legacy orders that are missing their sale link. This
+  // catches old demo rows regardless of their historic order-number format while
+  // leaving already coherent customer/test orders untouched.
+  const finalized = await prisma.onlineOrder.findMany({
+    where: {
+      saleId: null,
+      status: { in: ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "REFUNDED"] },
+    },
+    include: { items: true },
+    orderBy: { createdAt: "asc" },
+  });
+
+  for (const order of finalized) {
+    const refunded = order.status === "REFUNDED";
+    const saleSubtotal = order.totalInPaise + order.discountInPaise - order.taxInPaise;
+    const sale = await prisma.sale.upsert({
+      where: { saleNumber: order.orderNumber },
+      update: {
+        status: refunded ? "RETURNED" : "COMPLETED",
+        channel: "WEBSITE",
+        paymentStatus: refunded ? "REFUNDED" : "PAID",
+        paymentMethod: order.paymentProviderKey === "phonepe" ? "PHONEPE" : "OTHER",
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        customerPhone: order.customerPhone,
+        subtotalInPaise: saleSubtotal,
+        discountInPaise: order.discountInPaise,
+        taxInPaise: order.taxInPaise,
+        totalInPaise: order.totalInPaise,
+        paidInPaise: order.totalInPaise,
+        refundedInPaise: refunded ? order.totalInPaise : 0,
+        completedAt: order.confirmedAt ?? order.createdAt,
+        updatedById: order.userId,
+        completedById: order.userId,
+      },
+      create: {
+        saleNumber: order.orderNumber,
+        status: refunded ? "RETURNED" : "COMPLETED",
+        channel: "WEBSITE",
+        paymentStatus: refunded ? "REFUNDED" : "PAID",
+        paymentMethod: order.paymentProviderKey === "phonepe" ? "PHONEPE" : "OTHER",
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        customerPhone: order.customerPhone,
+        subtotalInPaise: saleSubtotal,
+        discountInPaise: order.discountInPaise,
+        taxInPaise: order.taxInPaise,
+        totalInPaise: order.totalInPaise,
+        paidInPaise: order.totalInPaise,
+        refundedInPaise: refunded ? order.totalInPaise : 0,
+        completedAt: order.confirmedAt ?? order.createdAt,
+        createdById: order.userId,
+        updatedById: order.userId,
+        completedById: order.userId,
+      },
+    });
+
+    await prisma.onlineOrder.update({
+      where: { id: order.id },
+      data: { saleId: sale.id },
+    });
+
+    for (const line of order.items) {
+      const inventory = await prisma.inventoryItem.findUnique({
+        where: { variantId: line.variantId },
+      });
+      if (!inventory) {
+        throw new Error(`Finalized order ${order.orderNumber} has no inventory item.`);
+      }
+
+      const saleItem = await prisma.saleItem.upsert({
+        where: { saleId_variantId: { saleId: sale.id, variantId: line.variantId } },
+        update: {
+          quantity: line.quantity,
+          reservedQuantity: 0,
+          fulfilledQuantity: line.quantity,
+          returnedQuantity: refunded ? line.quantity : 0,
+          unitPriceInPaise: line.unitPriceInPaise,
+          discountInPaise: 0,
+          taxInPaise: 0,
+          lineTotalInPaise: line.lineTotalInPaise,
+          skuSnapshot: line.skuSnapshot,
+          productNameSnapshot: line.productNameSnapshot,
+          variantNameSnapshot: line.variantNameSnapshot,
+        },
+        create: {
+          saleId: sale.id,
+          variantId: line.variantId,
+          quantity: line.quantity,
+          reservedQuantity: 0,
+          fulfilledQuantity: line.quantity,
+          returnedQuantity: refunded ? line.quantity : 0,
+          unitPriceInPaise: line.unitPriceInPaise,
+          discountInPaise: 0,
+          taxInPaise: 0,
+          lineTotalInPaise: line.lineTotalInPaise,
+          skuSnapshot: line.skuSnapshot,
+          productNameSnapshot: line.productNameSnapshot,
+          variantNameSnapshot: line.variantNameSnapshot,
+        },
+      });
+
+      // These are historical backfill rows. Do not mutate today's inventory
+      // balance while reconstructing history; make the movement arithmetic end at
+      // the currently persisted balance instead.
+      await prisma.inventoryMovement.upsert({
+        where: { idempotencyKey: `online-order-stock:${order.id}:${line.variantId}` },
+        update: {
+          type: "SALE_OUT",
+          quantityDelta: -line.quantity,
+          balanceBefore: inventory.onHand + line.quantity,
+          balanceAfter: inventory.onHand,
+          reference: order.orderNumber,
+          actorId: order.userId,
+        },
+        create: {
+          inventoryItemId: inventory.id,
+          type: "SALE_OUT",
+          quantityDelta: -line.quantity,
+          balanceBefore: inventory.onHand + line.quantity,
+          balanceAfter: inventory.onHand,
+          reference: order.orderNumber,
+          idempotencyKey: `online-order-stock:${order.id}:${line.variantId}`,
+          actorId: order.userId,
+          occurredAt: order.confirmedAt ?? order.createdAt,
+        },
+      });
+
+      await prisma.inventoryReservationMovement.upsert({
+        where: { idempotencyKey: `online-order-consume:${order.id}:${line.variantId}` },
+        update: {
+          type: "CONSUME",
+          quantityDelta: -line.quantity,
+          reservedBefore: line.quantity,
+          reservedAfter: 0,
+          saleId: sale.id,
+          saleItemId: saleItem.id,
+          reference: order.orderNumber,
+          actorId: order.userId,
+        },
+        create: {
+          inventoryItemId: inventory.id,
+          type: "CONSUME",
+          quantityDelta: -line.quantity,
+          reservedBefore: line.quantity,
+          reservedAfter: 0,
+          saleId: sale.id,
+          saleItemId: saleItem.id,
+          reference: order.orderNumber,
+          idempotencyKey: `online-order-consume:${order.id}:${line.variantId}`,
+          actorId: order.userId,
+          occurredAt: order.confirmedAt ?? order.createdAt,
+        },
+      });
+    }
+  }
+}
+
 async function main() {
   console.log("Crafty complete demonstration seed");
   await seedAuthorization();
@@ -967,6 +1169,7 @@ async function main() {
   await seedInventory(items, inventory.id);
   await seedCustomerFlow(userMap, items, admin.id);
   await seedOrders(userMap, items);
+  await repairDemoCommerceIntegrity();
   console.table({
     users: await prisma.user.count(),
     products: await prisma.product.count(),

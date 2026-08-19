@@ -1755,3 +1755,13 @@ model MaintenanceSettings {
 
   @@map("maintenance_settings")
 }
+
+model AbuseRateLimit {
+  keyHash   String   @id
+  count     Int
+  resetAt   DateTime
+  updatedAt DateTime
+
+  @@index([resetAt])
+  @@map("abuse_rate_limit")
+}

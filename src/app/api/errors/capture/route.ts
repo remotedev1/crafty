@@ -12,6 +12,21 @@ function bounded(value: unknown, max: number): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
 }
 
+function safeClientMetadata(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const input = value as Record<string, unknown>;
+  const output: Record<string, unknown> = {};
+  const filename = bounded(input.filename, 500);
+  if (filename) output.filename = filename;
+  for (const key of ["line", "column"] as const) {
+    const numeric = input[key];
+    if (typeof numeric === "number" && Number.isSafeInteger(numeric) && numeric >= 0) {
+      output[key] = numeric;
+    }
+  }
+  return Object.keys(output).length ? output : undefined;
+}
+
 export async function POST(request: Request) {
   if (!isSameOriginMutation(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   try {
@@ -36,7 +51,7 @@ export async function POST(request: Request) {
     const component = bounded(body.component, 300);
     const userAgent = bounded(request.headers.get("user-agent"), 500);
     const requestId = bounded(request.headers.get("x-request-id"), 200);
-    const metadata = typeof body.metadata === "object" && body.metadata ? body.metadata as Record<string, unknown> : undefined;
+    const metadata = safeClientMetadata(body.metadata);
     const correlationId = await captureError({
       error,
       source: "CLIENT",

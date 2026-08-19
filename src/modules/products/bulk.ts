@@ -1,6 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { adjustPriceByPercent } from "@/modules/products/pricing";
+import { isPublishableShape } from "@/modules/products/publish-policy";
 
 export type BulkProductOperation =
   | Readonly<{ type: "SET_STATUS"; status: "DRAFT" | "PUBLISHED" | "HIDDEN" }>
@@ -62,6 +63,7 @@ export async function bulkUpdateProducts(
               status: true,
               statusBeforeArchive: true,
               deletedAt: true,
+              isDefault: true,
             },
           },
         },
@@ -79,7 +81,11 @@ export async function bulkUpdateProducts(
         if (operation.status === "PUBLISHED") {
           const invalid = active.filter(
             (product) =>
-              !product.primaryCategoryId || !product.shortDescription || !product.media.length,
+              !isPublishableShape({
+                primaryCategoryId: product.primaryCategoryId,
+                shortDescription: product.shortDescription,
+                hasCoverMedia: product.media.length > 0,
+              }),
           );
           if (invalid.length)
             throw new BulkProductError(
@@ -159,7 +165,6 @@ export async function bulkUpdateProducts(
               data: {
                 statusBeforeArchive: variant.status === "ARCHIVED" ? "ACTIVE" : variant.status,
                 status: "ARCHIVED",
-                isDefault: false,
                 deletedAt: now,
                 version: { increment: 1 },
               },
@@ -181,7 +186,12 @@ export async function bulkUpdateProducts(
               version: { increment: 1 },
             },
           });
-          for (const variant of product.variants) {
+          for (const variant of product.variants.filter(
+            (item) =>
+              item.deletedAt &&
+              product.deletedAt &&
+              item.deletedAt.getTime() === product.deletedAt.getTime(),
+          )) {
             await tx.productVariant.update({
               where: { id: variant.id },
               data: {
@@ -195,12 +205,6 @@ export async function bulkUpdateProducts(
               },
             });
           }
-          const firstVariant = product.variants[0];
-          if (firstVariant)
-            await tx.productVariant.update({
-              where: { id: firstVariant.id },
-              data: { isDefault: true },
-            });
         }
       }
 

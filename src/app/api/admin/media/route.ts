@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { isSameOriginMutation } from "@/lib/request-security";
 import { getCurrentAccess, hasPermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
-import { imageKitRequest, safeMediaFolder } from "@/modules/media/imagekit";
+import { getAuthoritativeImageKitAsset, imageKitRequest, safeMediaFolder } from "@/modules/media/imagekit";
 import type { ImageKitAsset } from "@/modules/media/types";
 
 export const dynamic = "force-dynamic";
@@ -122,25 +122,34 @@ export async function POST(request: Request) {
   if (!fileId || !name || !url || !filePath)
     return Response.json({ message: "Incomplete asset metadata." }, { status: 400 });
   const endpoint = getPublicEnvironment().imageKitUrlEndpoint;
-  if (endpoint && new URL(url).host !== new URL(endpoint).host)
-    return Response.json(
-      { message: "Asset URL is not from the configured ImageKit account." },
-      { status: 400 },
-    );
-  const thumbnailUrl = string(body.thumbnailUrl) ?? null;
-  const mimeType = string(body.mime) ?? null;
-  const width = number(body.width) ?? null;
-  const height = number(body.height) ?? null;
-  const sizeBytes = number(body.size) ?? null;
-  const tags = Array.isArray(body.tags)
-    ? body.tags.filter((tag): tag is string => typeof tag === "string")
-    : [];
+  try {
+    if (endpoint && new URL(url).host !== new URL(endpoint).host) {
+      return Response.json(
+        { message: "Asset URL is not from the configured ImageKit account." },
+        { status: 400 },
+      );
+    }
+  } catch {
+    return Response.json({ message: "Asset URL is invalid." }, { status: 400 });
+  }
+  let remote;
+  try {
+    remote = await getAuthoritativeImageKitAsset(fileId);
+  } catch {
+    return Response.json({ message: "Asset could not be verified with ImageKit." }, { status: 400 });
+  }
+  const thumbnailUrl = remote.thumbnailUrl ?? null;
+  const mimeType = remote.mimeType ?? null;
+  const width = remote.width ?? null;
+  const height = remote.height ?? null;
+  const sizeBytes = remote.sizeBytes ?? null;
+  const tags = [...remote.tags];
   const asset = await prisma.mediaAsset.upsert({
     where: { fileId },
     update: {
-      name,
-      url,
-      filePath,
+      name: remote.name,
+      url: remote.url,
+      filePath: remote.filePath,
       thumbnailUrl,
       mimeType,
       width,
@@ -150,9 +159,9 @@ export async function POST(request: Request) {
     },
     create: {
       fileId,
-      name,
-      url,
-      filePath,
+      name: remote.name,
+      url: remote.url,
+      filePath: remote.filePath,
       thumbnailUrl,
       mimeType,
       width,
@@ -169,7 +178,7 @@ export async function POST(request: Request) {
       entity: "media-asset",
       entityId: asset.id,
       userId: auth.access.user.id,
-      metadata: { fileId, filePath },
+      metadata: { fileId, filePath: remote.filePath },
     },
   });
   return Response.json({ asset }, { status: 201 });

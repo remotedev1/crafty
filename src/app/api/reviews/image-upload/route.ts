@@ -30,10 +30,10 @@ export async function POST(request: Request) {
   if (!access)
     return NextResponse.json({ error: "Sign in before uploading review images." }, { status: 401 });
   if (
-    !consumeEnquiryRateLimit(`review-upload:${access.user.id}:${clientIp(request)}`, {
+    !(await consumeEnquiryRateLimit(`review-upload:${access.user.id}:${clientIp(request)}`, {
       limit: REVIEW_MAX_IMAGES * 5,
       windowMs: 15 * 60 * 1000,
-    })
+    }))
   ) {
     return NextResponse.json({ error: "Upload limit reached. Try again later." }, { status: 429 });
   }

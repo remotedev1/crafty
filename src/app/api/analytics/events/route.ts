@@ -1,6 +1,6 @@
 import { getCurrentAccess } from "@/modules/auth/access";
 import { ANALYTICS_MAX_BODY_BYTES } from "@/modules/analytics/constants";
-import { consumeAnalyticsRateLimit } from "@/modules/analytics/rate-limit";
+import { analyticsRateLimitIdentity, consumeSharedAnalyticsRateLimit } from "@/modules/analytics/rate-limit";
 import { recordAnalyticsEvent } from "@/modules/analytics/repository";
 import { isLikelyBot, parseAnalyticsEvent } from "@/modules/analytics/validation";
 import { isSameOriginMutation } from "@/lib/request-security";
@@ -22,10 +22,13 @@ export async function POST(request: Request) {
       return new Response(null, { status: 413 });
     }
     const input = parseAnalyticsEvent(JSON.parse(raw) as unknown);
-    if (!consumeAnalyticsRateLimit(`event:${input.sessionId}`, { limit: 180, windowMs: 60_000 })) {
-      return new Response(null, { status: 429 });
-    }
     const access = await getCurrentAccess();
+    const identity = analyticsRateLimitIdentity(request, access?.user.id, input.sessionId);
+    const [identityAllowed, globalAllowed] = await Promise.all([
+      consumeSharedAnalyticsRateLimit(`event:${identity}`, { limit: 180, windowMs: 60_000 }),
+      consumeSharedAnalyticsRateLimit("event:global", { limit: 5_000, windowMs: 60_000 }),
+    ]);
+    if (!identityAllowed || !globalAllowed) return new Response(null, { status: 429 });
     await recordAnalyticsEvent(input, access?.user.id);
   } catch (error) {
     console.error("Unable to record analytics event", error);

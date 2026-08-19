@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/db";
 import { HIGH_CONTENTION_TRANSACTION_OPTIONS, runSerializableTransaction } from "@/lib/serializable-transaction";
 import { assessMovement } from "@/modules/inventory/policy";
 import type { InventoryMovementInput, InventorySettingsInput } from "@/modules/inventory/types";
@@ -43,6 +44,20 @@ async function serializable<T>(
   });
 }
 
+async function inventoryMovementTransaction<T>(
+  operation: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  // Stock movements already serialize on the inventory row with FOR UPDATE.
+  // READ COMMITTED avoids serialization-abort storms for many independent
+  // stock-ins/checkouts competing for one hot SKU while preserving exact
+  // idempotency and balance checks under the row lock.
+  return prisma.$transaction(operation, {
+    isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+    maxWait: 55_000,
+    timeout: 55_000,
+  });
+}
+
 async function lockItem(tx: Prisma.TransactionClient, variantId: string): Promise<LockedItem> {
   const [item] = await tx.$queryRaw<LockedItem[]>(Prisma.sql`
     SELECT
@@ -69,7 +84,11 @@ export async function recordInventoryMovement(
   input: InventoryMovementInput,
   actorId: string,
 ): Promise<string> {
-  return serializable(async (tx) => {
+  return inventoryMovementTransaction(async (tx) => {
+    // Lock first so concurrent calls for this SKU line up behind one current
+    // database state. Once the lock is acquired, an idempotency lookup sees
+    // any movement committed by the previous waiter.
+    const item = await lockItem(tx, variantId);
     if (input.idempotencyKey) {
       const existing = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
         SELECT "id" FROM "inventory_movement"
@@ -78,7 +97,6 @@ export async function recordInventoryMovement(
       `);
       if (existing[0]) return existing[0].id;
     }
-    const item = await lockItem(tx, variantId);
     let movement;
     try {
       movement = assessMovement(item.onHand, item.reserved, input.type, input.quantity);

@@ -1,5 +1,6 @@
 import { runAuthSerializable } from "@/modules/auth/transaction-retry";
 import { PERMISSIONS, type PermissionKey } from "@/modules/auth/permissions";
+import { getCurrentGovernanceActor } from "@/modules/auth/governance-actor";
 import {
   assertCanManageRole,
   assertCanonicalPermissionKeys,
@@ -36,6 +37,7 @@ export async function replaceManagedRolePermissions(
   const uniqueKeys = [...new Set(requestedPermissionKeys)] as PermissionKey[];
 
   return runAuthSerializable(async (tx) => {
+    const currentActor = await getCurrentGovernanceActor(tx, actor.id);
     const role = await tx.role.findUnique({
       where: { id: roleId },
       select: {
@@ -54,7 +56,7 @@ export async function replaceManagedRolePermissions(
 
     if (!role) throw new Error("ROLE_NOT_FOUND");
 
-    assertCanManageRole(actor, role);
+    assertCanManageRole(currentActor, role);
 
     const permissionRows = await tx.permission.findMany({
       where: { key: { in: uniqueKeys } },
@@ -111,7 +113,7 @@ export async function replaceManagedRolePermissions(
         action: "UPDATE",
         entity: "role",
         entityId: role.id,
-        userId: actor.id,
+        userId: currentActor.id,
         metadata: {
           operation: "permissions_replaced",
           roleKey: role.key,
@@ -129,7 +131,7 @@ export async function replaceManagedRolePermissions(
           action: "SESSION_REVOKED",
           entity: "role",
           entityId: role.id,
-          userId: actor.id,
+          userId: currentActor.id,
           metadata: {
             reason: "role_permissions_changed",
             affectedUsers: affectedUserIds.length,

@@ -19,6 +19,8 @@ type ServerEnvironment = Readonly<{
   pgQueryTimeoutMs: number;
   pgStatementTimeoutMs: number;
   pgApplicationName: string;
+  commerceCronSecret?: string;
+  commerceReservationSweepIntervalSeconds: number;
 }>;
 
 type PublicEnvironment = Readonly<{
@@ -87,6 +89,7 @@ export function getServerEnvironment(): ServerEnvironment {
   const emailWebhookSecret = optionalValue(process.env.AUTH_EMAIL_WEBHOOK_SECRET);
   const imageKitPublicKey = optionalValue(process.env.IMAGEKIT_PUBLIC_KEY);
   const imageKitPrivateKey = optionalValue(process.env.IMAGEKIT_PRIVATE_KEY);
+  const commerceCronSecret = optionalValue(process.env.COMMERCE_CRON_SECRET);
 
   if (Boolean(googleClientId) !== Boolean(googleClientSecret)) {
     throw new Error("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured together");
@@ -131,11 +134,21 @@ export function getServerEnvironment(): ServerEnvironment {
     { min: 1_000, max: 300_000 },
   );
   const pgApplicationName = optionalValue(process.env.PG_APPLICATION_NAME) ?? "crafty-web";
+  const commerceReservationSweepIntervalSeconds = parseInteger(
+    "COMMERCE_RESERVATION_SWEEP_INTERVAL_SECONDS",
+    process.env.COMMERCE_RESERVATION_SWEEP_INTERVAL_SECONDS,
+    60,
+    { min: 15, max: 3600 },
+  );
 
   if (process.env.NODE_ENV === "production" && requireEmailVerification && !emailWebhookUrl) {
     throw new Error(
       "AUTH_EMAIL_WEBHOOK_URL is required in production when email verification is enabled",
     );
+  }
+
+  if (process.env.NODE_ENV === "production" && !commerceCronSecret) {
+    throw new Error("COMMERCE_CRON_SECRET is required in production");
   }
 
   return {
@@ -153,6 +166,8 @@ export function getServerEnvironment(): ServerEnvironment {
     pgQueryTimeoutMs,
     pgStatementTimeoutMs,
     pgApplicationName,
+    commerceReservationSweepIntervalSeconds,
+    ...(commerceCronSecret ? { commerceCronSecret } : {}),
     ...(googleClientId ? { googleClientId } : {}),
     ...(googleClientSecret ? { googleClientSecret } : {}),
     ...(emailWebhookUrl ? { emailWebhookUrl } : {}),

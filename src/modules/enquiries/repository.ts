@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
 import { getPublicEnvironment } from "@/config/env";
+import { verifyImageKitAsset } from "@/modules/media/imagekit";
 import { prisma } from "@/lib/db";
 import {
   ENQUIRY_PAGE_SIZE,
@@ -64,7 +65,7 @@ export async function getPublicEnquiryContext(
     LEFT JOIN "product_variant" pv ON pv."productId" = p."id"
       AND pv."deletedAt" IS NULL AND pv."status" = 'ACTIVE'
     WHERE p."id" = ${productId.trim()} AND p."deletedAt" IS NULL
-      AND p."status" = 'PUBLISHED'
+      AND ((p."status" = 'PUBLISHED' AND (p."publishedAt" IS NULL OR p."publishedAt" <= NOW())) OR (p."status" = 'SCHEDULED' AND p."scheduledAt" <= NOW()))
     ORDER BY pv."position", pv."createdAt"
   `);
   const first = rows[0];
@@ -98,7 +99,7 @@ async function validateProductSelection(
         AND pv."id" = ${input.variantId ?? null}
         AND pv."deletedAt" IS NULL AND pv."status" = 'ACTIVE'
       WHERE p."id" = ${input.productId} AND p."deletedAt" IS NULL
-        AND p."status" = 'PUBLISHED'
+        AND ((p."status" = 'PUBLISHED' AND (p."publishedAt" IS NULL OR p."publishedAt" <= NOW())) OR (p."status" = 'SCHEDULED' AND p."scheduledAt" <= NOW()))
       LIMIT 1
     `,
   );
@@ -129,6 +130,11 @@ export async function createEnquiry(
   context: Readonly<{ userId?: string; ipAddress?: string; userAgent?: string }>,
 ): Promise<Readonly<{ referenceNo: string; trackingToken: string }>> {
   validateAttachmentOrigins(input);
+  const verifiedAttachments = await Promise.all(
+    input.attachments.map((attachment) =>
+      verifyImageKitAsset(attachment.fileId, { pathPrefix: "/crafty/enquiries/", requiredTag: "enquiry" }),
+    ),
+  );
   return prisma.$transaction(
     async (tx) => {
       await validateProductSelection(tx, input);
@@ -155,7 +161,7 @@ export async function createEnquiry(
           ${input.desiredByDate ?? null}, 1, ${now}, ${now}
         )
       `);
-      for (const attachment of input.attachments) {
+      for (const attachment of verifiedAttachments) {
         await tx.$executeRaw(Prisma.sql`
           INSERT INTO "enquiry_attachment" (
             "id", "enquiryId", "fileId", "name", "url", "thumbnailUrl", "filePath",

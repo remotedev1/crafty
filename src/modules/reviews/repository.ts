@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
 import { getPublicEnvironment } from "@/config/env";
+import { verifyImageKitAsset } from "@/modules/media/imagekit";
 import { prisma } from "@/lib/db";
 import {
   PUBLIC_REVIEW_PAGE_SIZE,
@@ -30,8 +31,13 @@ function validateImageOrigins(input: ReviewFormInput): void {
   if (!endpoint) throw new Error("Review image uploads are not configured.");
   const expectedHost = new URL(endpoint).host.toLowerCase();
   for (const image of input.images) {
-    const host = new URL(image.url).host.toLowerCase();
-    if (host !== expectedHost)
+    let url: URL;
+    try {
+      url = new URL(image.url);
+    } catch {
+      throw new Error("A review image URL is invalid.");
+    }
+    if (url.protocol !== "https:" || url.host.toLowerCase() !== expectedHost)
       throw new Error("A review image is not from the configured ImageKit account.");
   }
 }
@@ -102,6 +108,12 @@ export async function saveCustomerReview(
   user: Readonly<{ id: string; email: string }>,
 ): Promise<Readonly<{ reviewId: string; created: boolean }>> {
   validateImageOrigins(input);
+  const verifiedImages = await Promise.all(
+    input.images.map((image) =>
+      verifyImageKitAsset(image.fileId, { pathPrefix: "/crafty/reviews/", requiredTag: "review" }),
+    ),
+  );
+  const verifiedInput: ReviewFormInput = { ...input, images: verifiedImages };
   return prisma.$transaction(
     async (tx) => {
       await publicProduct(tx, input.productId);
@@ -129,7 +141,7 @@ export async function saveCustomerReview(
           WHERE "id" = ${existing.id} AND "version" = ${existing.version}
         `);
         if (updated !== 1) throw new Error("The review could not be updated safely.");
-        await replaceImages(tx, existing.id, input.images, now);
+        await replaceImages(tx, existing.id, verifiedInput.images, now);
         await tx.$executeRaw(Prisma.sql`
           INSERT INTO "review_moderation_event" (
             "id", "reviewId", "type", "previousStatus", "newStatus", "note", "actorId", "createdAt"
@@ -156,7 +168,7 @@ export async function saveCustomerReview(
           ${input.title}, ${input.body}, 'PENDING', ${verifiedPurchase}, 1, ${now}, ${now}
         )
       `);
-      await replaceImages(tx, reviewId, input.images, now);
+      await replaceImages(tx, reviewId, verifiedInput.images, now);
       await tx.$executeRaw(Prisma.sql`
         INSERT INTO "review_moderation_event" (
           "id", "reviewId", "type", "newStatus", "note", "actorId", "createdAt"

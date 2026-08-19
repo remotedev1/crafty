@@ -75,3 +75,12 @@ Do not mark the baseline as applied on an empty database.
 ## Error black box
 
 The project includes a redacted error recorder and admin investigation screen at `/admin/errors`.
+
+## Reservation expiry in production
+
+The production Compose example includes a `reservation-expirer` service that calls the protected
+`POST /api/commerce/expire-reservations` endpoint on a recurring interval. Configure
+`COMMERCE_CRON_SECRET` to a long random value shared only with that scheduler.
+`COMMERCE_EXPIRY_INTERVAL_SECONDS` defaults to 60 seconds and is clamped to a minimum of 15 seconds.
+The worker waits for the application readiness check before it starts and keeps retrying future sweeps
+after transient failures.

@@ -29,10 +29,10 @@ export async function POST(request: Request) {
   }
   const ip = clientIp(request);
   if (
-    !consumeEnquiryRateLimit(`upload:${ip}`, {
+    !(await consumeEnquiryRateLimit(`upload:${ip}`, {
       limit: ENQUIRY_MAX_ATTACHMENTS * 4,
       windowMs: 15 * 60 * 1000,
-    })
+    }))
   ) {
     return NextResponse.json({ error: "Upload limit reached. Try again later." }, { status: 429 });
   }

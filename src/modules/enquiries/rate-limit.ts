@@ -1,25 +1,43 @@
-type Bucket = { count: number; resetAt: number };
+import { createHash } from "node:crypto";
 
-const buckets = new Map<string, Bucket>();
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/db";
 
-export function consumeEnquiryRateLimit(
-  key: string,
-  input: Readonly<{ limit: number; windowMs: number }>,
-): boolean {
-  const now = Date.now();
-  if (buckets.size > 1000) clearExpiredEnquiryRateLimits(now);
-  const current = buckets.get(key);
-  if (!current || current.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + input.windowMs });
-    return true;
+function assertRateLimitInput(input: Readonly<{ limit: number; windowMs: number }>) {
+  if (!Number.isSafeInteger(input.limit) || input.limit < 1) {
+    throw new Error("Enquiry rate limit must be a positive integer.");
   }
-  if (current.count >= input.limit) return false;
-  current.count += 1;
-  return true;
+  if (!Number.isSafeInteger(input.windowMs) || input.windowMs < 1) {
+    throw new Error("Enquiry rate-limit window must be a positive integer.");
+  }
 }
 
-export function clearExpiredEnquiryRateLimits(now = Date.now()): void {
-  for (const [key, bucket] of buckets) {
-    if (bucket.resetAt <= now) buckets.delete(key);
-  }
+function hashRateLimitKey(key: string): string {
+  return createHash("sha256").update(key).digest("hex");
+}
+
+export async function consumeEnquiryRateLimit(
+  key: string,
+  input: Readonly<{ limit: number; windowMs: number }>,
+): Promise<boolean> {
+  assertRateLimitInput(input);
+  const keyHash = hashRateLimitKey(key);
+  const rows = await prisma.$queryRaw<Array<{ count: number }>>(Prisma.sql`
+    INSERT INTO "abuse_rate_limit" ("keyHash", "count", "resetAt", "updatedAt")
+    VALUES (${keyHash}, 1, NOW() + (${input.windowMs} * INTERVAL '1 millisecond'), NOW())
+    ON CONFLICT ("keyHash") DO UPDATE SET
+      "count" = CASE
+        WHEN "abuse_rate_limit"."resetAt" <= NOW() THEN 1
+        ELSE LEAST("abuse_rate_limit"."count" + 1, ${input.limit + 1})
+      END,
+      "resetAt" = CASE
+        WHEN "abuse_rate_limit"."resetAt" <= NOW() THEN EXCLUDED."resetAt"
+        ELSE "abuse_rate_limit"."resetAt"
+      END,
+      "updatedAt" = NOW()
+    RETURNING "count"
+  `);
+  const count = rows[0]?.count;
+  if (typeof count !== "number") throw new Error("Unable to evaluate enquiry rate limit.");
+  return count <= input.limit;
 }
