@@ -5,7 +5,8 @@ const globalForRateLimit = globalThis as typeof globalThis & {
   __craftyAnalyticsRateLimitBuckets?: AnalyticsRateLimitStore;
 };
 
-const buckets = globalForRateLimit.__craftyAnalyticsRateLimitBuckets ?? new Map<string, Bucket>();
+const buckets =
+  globalForRateLimit.__craftyAnalyticsRateLimitBuckets ?? new Map<string, Bucket>();
 globalForRateLimit.__craftyAnalyticsRateLimitBuckets = buckets;
 
 export function consumeAnalyticsRateLimit(

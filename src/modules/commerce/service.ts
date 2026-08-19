@@ -2,10 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import {
-  HIGH_CONTENTION_TRANSACTION_OPTIONS,
-  runSerializableTransaction,
-} from "@/lib/serializable-transaction";
+import { HIGH_CONTENTION_TRANSACTION_OPTIONS, runSerializableTransaction } from "@/lib/serializable-transaction";
 import { getPaymentProvider } from "@/modules/commerce/providers";
 import {
   canCancelOnlineOrder,
@@ -20,8 +17,13 @@ import { calculateOrderAmounts } from "@/modules/commerce/validation";
 
 type Transaction = Prisma.TransactionClient;
 
-async function serializableCommerce<T>(operation: (tx: Transaction) => Promise<T>): Promise<T> {
-  return runSerializableTransaction(operation, HIGH_CONTENTION_TRANSACTION_OPTIONS);
+async function serializableCommerce<T>(
+  operation: (tx: Transaction) => Promise<T>,
+): Promise<T> {
+  return runSerializableTransaction(operation, {
+    ...HIGH_CONTENTION_TRANSACTION_OPTIONS,
+    operationName: "commerce",
+  });
 }
 
 function orderNumber(sequence: number, now = new Date()) {
@@ -29,8 +31,8 @@ function orderNumber(sequence: number, now = new Date()) {
   return `ORD-${date}-${String(sequence).padStart(6, "0")}`;
 }
 
-async function nextSequence(tx: Transaction, key: string): Promise<number> {
-  const rows = await tx.$queryRaw<{ value: number }[]>(Prisma.sql`
+async function nextSequence(key: string): Promise<number> {
+  const rows = await prisma.$queryRaw<{ value: number }[]>(Prisma.sql`
     INSERT INTO "document_sequence" ("key", "value", "updatedAt")
     VALUES (${key}, 1, NOW())
     ON CONFLICT ("key") DO UPDATE SET "value" = "document_sequence"."value" + 1, "updatedAt" = NOW()
@@ -142,12 +144,19 @@ export async function createCheckout(
     throw new Error("The payment provider requires an order total of at least ₹1.");
   const id = randomUUID();
   const reservationExpiresAt = new Date(Date.now() + settings.reservationMinutes * 60_000);
+
+  // Allocate the human-readable order number outside the SERIALIZABLE inventory/order transaction.
+  // PostgreSQL performs this sequence-row increment atomically; keeping it outside avoids making
+  // otherwise independent checkouts contend on the same document_sequence row. Gaps are acceptable
+  // if a later checkout step fails or loses an idempotency race.
+  const sequence = await nextSequence("online_order");
+  const number = orderNumber(sequence);
+
   try {
-    await serializableCommerce(async (tx) => {
-      const sequence = await nextSequence(tx, "online_order");
-      const number = orderNumber(sequence);
-      await reserveInventory(tx, id, number, input.lines, userId);
-      await tx.$executeRaw(Prisma.sql`
+    await serializableCommerce(
+      async (tx) => {
+        await reserveInventory(tx, id, number, input.lines, userId);
+        await tx.$executeRaw(Prisma.sql`
         INSERT INTO "online_order" (
           "id", "orderNumber", "checkoutKey", "userId", "status", "paymentStatus",
           "paymentProviderKey", "currencyCode", "customerName", "customerEmail", "customerPhone",
@@ -163,8 +172,8 @@ export async function createCheckout(
           ${amounts.taxInPaise}, ${amounts.totalInPaise}, ${reservationExpiresAt}, ${input.notes}, NOW(), NOW(), 1
         )
         `);
-      for (const line of cart.lines) {
-        await tx.$executeRaw(Prisma.sql`
+        for (const line of cart.lines) {
+          await tx.$executeRaw(Prisma.sql`
           INSERT INTO "online_order_item" (
             "id", "orderId", "variantId", "quantity", "unitPriceInPaise", "lineTotalInPaise",
             "skuSnapshot", "productNameSnapshot", "variantNameSnapshot", "imageUrlSnapshot", "createdAt"
@@ -173,12 +182,12 @@ export async function createCheckout(
             ${line.lineTotalInPaise}, ${line.sku}, ${line.productName}, ${line.variantName}, ${line.imageUrl}, NOW()
           )
           `);
-      }
-      await tx.$executeRaw(Prisma.sql`
+        }
+        await tx.$executeRaw(Prisma.sql`
         INSERT INTO "online_order_event" ("id", "orderId", "type", "newStatus", "actorId", "createdAt")
         VALUES (${randomUUID()}, ${id}, 'CREATED'::"OnlineOrderEventType", 'PENDING_PAYMENT'::"OnlineOrderStatus", ${userId}, NOW())
         `);
-      await tx.$executeRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
           INSERT INTO "payment_attempt" (
             "id", "orderId", "providerKey", "merchantReference", "status",
             "amountInPaise", "createdAt", "updatedAt"
@@ -187,7 +196,8 @@ export async function createCheckout(
             'CREATED'::"OnlinePaymentStatus", ${amounts.totalInPaise}, NOW(), NOW()
           )
         `);
-    });
+      },
+    );
   } catch (error) {
     const raced = await prisma.$queryRaw<{ id: string; userId: string }[]>(Prisma.sql`
       SELECT "id", "userId" FROM "online_order" WHERE "checkoutKey" = ${input.checkoutKey} LIMIT 1
@@ -316,27 +326,29 @@ async function resumeCheckout(
 async function markPaymentFailed(merchantReference: string, message: string) {
   const order = await findByMerchantReference(merchantReference);
   if (!order || ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"].includes(order.status)) return;
-  await serializableCommerce(async (tx) => {
-    const locked = await tx.$queryRaw<{ status: string }[]>(Prisma.sql`
+  await serializableCommerce(
+    async (tx) => {
+      const locked = await tx.$queryRaw<{ status: string }[]>(Prisma.sql`
         SELECT "status"::text FROM "online_order" WHERE "id" = ${order.id} FOR UPDATE
       `);
-    if (!locked[0] || !["PENDING_PAYMENT", "PAYMENT_PENDING"].includes(locked[0].status)) return;
-    await releaseReservations(tx, order, order.userId, `Payment failed for ${order.orderNumber}`);
-    await tx.$executeRaw(Prisma.sql`
+      if (!locked[0] || !["PENDING_PAYMENT", "PAYMENT_PENDING"].includes(locked[0].status)) return;
+      await releaseReservations(tx, order, order.userId, `Payment failed for ${order.orderNumber}`);
+      await tx.$executeRaw(Prisma.sql`
       UPDATE "online_order" SET "status" = 'PAYMENT_FAILED'::"OnlineOrderStatus",
         "paymentStatus" = 'FAILED'::"OnlinePaymentStatus", "updatedAt" = NOW(), "version" = "version" + 1
       WHERE "id" = ${order.id}
     `);
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
       UPDATE "payment_attempt" SET "status" = 'FAILED'::"OnlinePaymentStatus", "failureMessage" = ${message}, "updatedAt" = NOW()
       WHERE "merchantReference" = ${merchantReference}
     `);
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
       INSERT INTO "online_order_event" ("id", "orderId", "type", "previousStatus", "newStatus", "note", "createdAt")
       VALUES (${randomUUID()}, ${order.id}, 'PAYMENT_FAILED'::"OnlineOrderEventType",
         ${locked[0].status}::"OnlineOrderStatus", 'PAYMENT_FAILED'::"OnlineOrderStatus", ${message}, NOW())
     `);
-  });
+    },
+  );
 }
 
 async function findByMerchantReference(merchantReference: string): Promise<OrderDetail | null> {
@@ -355,26 +367,27 @@ export async function finalizePaidOrder(
   if (!order) throw new Error("Order was not found.");
   if (["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "REFUNDED"].includes(order.status))
     return order;
-  await serializableCommerce(async (tx) => {
-    const locked = await tx.$queryRaw<{ status: string; paymentStatus: string }[]>(Prisma.sql`
+  await serializableCommerce(
+    async (tx) => {
+      const locked = await tx.$queryRaw<{ status: string; paymentStatus: string }[]>(Prisma.sql`
       SELECT "status"::text, "paymentStatus"::text FROM "online_order" WHERE "id" = ${order.id} FOR UPDATE
     `);
-    if (
-      !locked[0] ||
-      ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "REFUNDED"].includes(locked[0].status)
-    )
-      return;
-    if (["PAYMENT_FAILED", "CANCELLED", "EXPIRED"].includes(locked[0].status)) {
-      await tx.$executeRaw(Prisma.sql`
+      if (
+        !locked[0] ||
+        ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "REFUNDED"].includes(locked[0].status)
+      )
+        return;
+      if (["PAYMENT_FAILED", "CANCELLED", "EXPIRED"].includes(locked[0].status)) {
+        await tx.$executeRaw(Prisma.sql`
           UPDATE "online_order" SET "paymentStatus" = 'COMPLETED'::"OnlinePaymentStatus",
             "updatedAt" = NOW(), "version" = "version" + 1 WHERE "id" = ${order.id}
         `);
-      await tx.$executeRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
           UPDATE "payment_attempt" SET "providerOrderId" = COALESCE(${providerOrderId}, "providerOrderId"),
             "status" = 'COMPLETED'::"OnlinePaymentStatus", "providerResponse" = ${JSON.stringify(raw)}::jsonb,
             "updatedAt" = NOW() WHERE "merchantReference" = ${merchantReference}
         `);
-      await tx.$executeRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
           INSERT INTO "online_order_event" (
             "id", "orderId", "type", "previousStatus", "newStatus", "note", "createdAt"
           ) VALUES (
@@ -383,14 +396,14 @@ export async function finalizePaidOrder(
             'Payment completed after the order closed; refund is required.', NOW()
           )
         `);
-      return;
-    }
-    if (!["PENDING_PAYMENT", "PAYMENT_PENDING"].includes(locked[0].status)) {
-      throw new Error("The order cannot be confirmed from its current state.");
-    }
-    const saleId = randomUUID();
-    const salePaymentMethod = order.paymentProviderKey === "phonepe" ? "PHONEPE" : "OTHER";
-    await tx.$executeRaw(Prisma.sql`
+        return;
+      }
+      if (!["PENDING_PAYMENT", "PAYMENT_PENDING"].includes(locked[0].status)) {
+        throw new Error("The order cannot be confirmed from its current state.");
+      }
+      const saleId = randomUUID();
+      const salePaymentMethod = order.paymentProviderKey === "phonepe" ? "PHONEPE" : "OTHER";
+      await tx.$executeRaw(Prisma.sql`
       INSERT INTO "sale" (
         "id", "saleNumber", "status", "channel", "paymentStatus", "paymentMethod",
         "customerName", "customerEmail", "customerPhone", "subtotalInPaise", "discountInPaise",
@@ -404,23 +417,23 @@ export async function finalizePaidOrder(
         ${order.userId}, ${order.userId}, NOW(), NOW()
       )
     `);
-    for (const line of order.items) {
-      const inventoryRows = await tx.$queryRaw<
-        { id: string; onHand: number; reserved: number }[]
-      >(Prisma.sql`
+      for (const line of order.items) {
+        const inventoryRows = await tx.$queryRaw<
+          { id: string; onHand: number; reserved: number }[]
+        >(Prisma.sql`
         SELECT "id", "onHand", "reserved" FROM "inventory_item"
         WHERE "variantId" = ${line.variantId} FOR UPDATE
       `);
-      const inventory = inventoryRows[0];
-      if (!inventory || inventory.onHand < line.quantity || inventory.reserved < line.quantity) {
-        throw new Error("Reserved inventory is inconsistent; manual review is required.");
-      }
-      await tx.$executeRaw(Prisma.sql`
+        const inventory = inventoryRows[0];
+        if (!inventory || inventory.onHand < line.quantity || inventory.reserved < line.quantity) {
+          throw new Error("Reserved inventory is inconsistent; manual review is required.");
+        }
+        await tx.$executeRaw(Prisma.sql`
         UPDATE "inventory_item" SET "onHand" = "onHand" - ${line.quantity},
           "reserved" = "reserved" - ${line.quantity}, "lastMovementAt" = NOW(),
           "version" = "version" + 1, "updatedAt" = NOW() WHERE "id" = ${inventory.id}
       `);
-      await tx.$executeRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
         INSERT INTO "inventory_movement" (
           "id", "inventoryItemId", "type", "quantityDelta", "balanceBefore", "balanceAfter",
           "reference", "idempotencyKey", "actorId", "occurredAt", "createdAt"
@@ -430,7 +443,7 @@ export async function finalizePaidOrder(
           ${`online-order-stock:${order.id}:${line.variantId}`}, ${order.userId}, NOW(), NOW()
         ) ON CONFLICT ("idempotencyKey") DO NOTHING
       `);
-      await tx.$executeRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
         INSERT INTO "inventory_reservation_movement" (
           "id", "inventoryItemId", "type", "quantityDelta", "reservedBefore", "reservedAfter",
           "reference", "idempotencyKey", "actorId", "occurredAt", "createdAt"
@@ -440,7 +453,7 @@ export async function finalizePaidOrder(
           ${`online-order-consume:${order.id}:${line.variantId}`}, ${order.userId}, NOW(), NOW()
         ) ON CONFLICT ("idempotencyKey") DO NOTHING
       `);
-      await tx.$executeRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
         INSERT INTO "sale_item" (
           "id", "saleId", "variantId", "quantity", "reservedQuantity", "fulfilledQuantity",
           "returnedQuantity", "unitPriceInPaise", "discountInPaise", "taxInPaise", "lineTotalInPaise",
@@ -451,23 +464,24 @@ export async function finalizePaidOrder(
           ${line.productNameSnapshot}, ${line.variantNameSnapshot}, NOW(), NOW()
         )
       `);
-    }
-    await tx.$executeRaw(Prisma.sql`
+      }
+      await tx.$executeRaw(Prisma.sql`
       UPDATE "online_order" SET "saleId" = ${saleId}, "status" = 'CONFIRMED'::"OnlineOrderStatus",
         "paymentStatus" = 'COMPLETED'::"OnlinePaymentStatus", "confirmedAt" = NOW(),
         "updatedAt" = NOW(), "version" = "version" + 1 WHERE "id" = ${order.id}
     `);
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
       UPDATE "payment_attempt" SET "providerOrderId" = COALESCE(${providerOrderId}, "providerOrderId"),
         "status" = 'COMPLETED'::"OnlinePaymentStatus", "providerResponse" = ${JSON.stringify(raw)}::jsonb,
         "updatedAt" = NOW() WHERE "merchantReference" = ${merchantReference}
     `);
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
       INSERT INTO "online_order_event" ("id", "orderId", "type", "previousStatus", "newStatus", "createdAt")
       VALUES (${randomUUID()}, ${order.id}, 'PAYMENT_COMPLETED'::"OnlineOrderEventType",
         ${order.status}::"OnlineOrderStatus", 'CONFIRMED'::"OnlineOrderStatus", NOW())
     `);
-  });
+    },
+  );
   return getOrderDetail(order.id);
 }
 
@@ -560,35 +574,36 @@ export async function cancelOnlineOrder(
 ): Promise<OrderDetail> {
   const order = await getOrderDetail(orderId);
   if (!order) throw new Error("Order not found.");
-  await serializableCommerce(async (tx) => {
-    const locked = await tx.$queryRaw<{ status: string; paymentStatus: string }[]>(Prisma.sql`
+  await serializableCommerce(
+    async (tx) => {
+      const locked = await tx.$queryRaw<{ status: string; paymentStatus: string }[]>(Prisma.sql`
         SELECT "status"::text, "paymentStatus"::text
         FROM "online_order" WHERE "id" = ${orderId} FOR UPDATE
       `);
-    const current = locked[0];
-    if (!current) throw new Error("Order not found.");
-    if (current.status === "CANCELLED") return;
-    if (!canCancelOnlineOrder(current.status, current.paymentStatus)) {
-      if (["COMPLETED", "REFUND_PENDING"].includes(current.paymentStatus)) {
-        throw new Error("A paid order must be refunded instead of cancelled.");
+      const current = locked[0];
+      if (!current) throw new Error("Order not found.");
+      if (current.status === "CANCELLED") return;
+      if (!canCancelOnlineOrder(current.status, current.paymentStatus)) {
+        if (["COMPLETED", "REFUND_PENDING"].includes(current.paymentStatus)) {
+          throw new Error("A paid order must be refunded instead of cancelled.");
+        }
+        throw new Error("This order can no longer be cancelled.");
       }
-      throw new Error("This order can no longer be cancelled.");
-    }
-    if (["PENDING_PAYMENT", "PAYMENT_PENDING"].includes(current.status)) {
-      await releaseReservations(tx, order, actorId, `Order cancelled: ${order.orderNumber}`);
-    }
-    await tx.$executeRaw(Prisma.sql`
+      if (["PENDING_PAYMENT", "PAYMENT_PENDING"].includes(current.status)) {
+        await releaseReservations(tx, order, actorId, `Order cancelled: ${order.orderNumber}`);
+      }
+      await tx.$executeRaw(Prisma.sql`
         UPDATE "online_order" SET "status" = 'CANCELLED'::"OnlineOrderStatus",
           "paymentStatus" = 'FAILED'::"OnlinePaymentStatus", "cancelledAt" = NOW(),
           "updatedAt" = NOW(), "version" = "version" + 1 WHERE "id" = ${orderId}
       `);
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
         UPDATE "payment_attempt" SET "status" = 'FAILED'::"OnlinePaymentStatus",
           "failureMessage" = COALESCE("failureMessage", 'Order cancelled by an administrator.'),
           "updatedAt" = NOW()
         WHERE "orderId" = ${orderId} AND "status" <> 'COMPLETED'::"OnlinePaymentStatus"
       `);
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
         INSERT INTO "online_order_event" (
           "id", "orderId", "type", "previousStatus", "newStatus", "note", "actorId", "createdAt"
         ) VALUES (
@@ -597,7 +612,8 @@ export async function cancelOnlineOrder(
           ${note}, ${actorId}, NOW()
         )
       `);
-  });
+    },
+  );
   const updated = await getOrderDetail(orderId);
   if (!updated) throw new Error("Order not found.");
   return updated;
@@ -629,37 +645,38 @@ async function finalizeRefund(
   actorId: string,
   note: string | null,
 ) {
-  await serializableCommerce(async (tx) => {
-    const locked = await tx.$queryRaw<
-      {
-        status: string;
-        paymentStatus: string;
-        saleId: string | null;
-      }[]
-    >(Prisma.sql`
+  await serializableCommerce(
+    async (tx) => {
+      const locked = await tx.$queryRaw<
+        {
+          status: string;
+          paymentStatus: string;
+          saleId: string | null;
+        }[]
+      >(Prisma.sql`
         SELECT "status"::text, "paymentStatus"::text, "saleId"
         FROM "online_order" WHERE "id" = ${order.id} FOR UPDATE
       `);
-    const current = locked[0];
-    if (!current) throw new Error("Order not found.");
-    if (current.status === "REFUNDED") return;
-    if (!canRefundOnlineOrder(current.status, current.paymentStatus)) {
-      throw new Error("The order is not eligible for a refund.");
-    }
+      const current = locked[0];
+      if (!current) throw new Error("Order not found.");
+      if (current.status === "REFUNDED") return;
+      if (!canRefundOnlineOrder(current.status, current.paymentStatus)) {
+        throw new Error("The order is not eligible for a refund.");
+      }
 
-    if (current.saleId) {
-      const saleItems = await tx.$queryRaw<
-        {
-          saleItemId: string;
-          variantId: string;
-          quantity: number;
-          returnedQuantity: number;
-          unitPriceInPaise: number;
-          lineTotalInPaise: number;
-          inventoryItemId: string;
-          onHand: number;
-        }[]
-      >(Prisma.sql`
+      if (current.saleId) {
+        const saleItems = await tx.$queryRaw<
+          {
+            saleItemId: string;
+            variantId: string;
+            quantity: number;
+            returnedQuantity: number;
+            unitPriceInPaise: number;
+            lineTotalInPaise: number;
+            inventoryItemId: string;
+            onHand: number;
+          }[]
+        >(Prisma.sql`
           SELECT si."id" AS "saleItemId", si."variantId", si."quantity",
             si."returnedQuantity", si."unitPriceInPaise", si."lineTotalInPaise",
             ii."id" AS "inventoryItemId", ii."onHand"
@@ -668,12 +685,12 @@ async function finalizeRefund(
           WHERE si."saleId" = ${current.saleId}
           ORDER BY si."variantId" FOR UPDATE OF si, ii
         `);
-      const remaining = saleItems
-        .map((item) => ({ ...item, returnQuantity: item.quantity - item.returnedQuantity }))
-        .filter((item) => item.returnQuantity > 0);
-      if (remaining.length) {
-        const returnId = randomUUID();
-        await tx.$executeRaw(Prisma.sql`
+        const remaining = saleItems
+          .map((item) => ({ ...item, returnQuantity: item.quantity - item.returnedQuantity }))
+          .filter((item) => item.returnQuantity > 0);
+        if (remaining.length) {
+          const returnId = randomUUID();
+          await tx.$executeRaw(Prisma.sql`
             INSERT INTO "sale_return" (
               "id", "returnNumber", "saleId", "status", "refundInPaise", "reason",
               "notes", "processedById", "processedAt", "createdAt"
@@ -683,16 +700,16 @@ async function finalizeRefund(
               ${note}, ${actorId}, NOW(), NOW()
             )
           `);
-        for (const item of remaining) {
-          const lineRefund = Math.round(
-            (item.lineTotalInPaise * item.returnQuantity) / item.quantity,
-          );
-          await tx.$executeRaw(Prisma.sql`
+          for (const item of remaining) {
+            const lineRefund = Math.round(
+              (item.lineTotalInPaise * item.returnQuantity) / item.quantity,
+            );
+            await tx.$executeRaw(Prisma.sql`
               UPDATE "inventory_item" SET "onHand" = "onHand" + ${item.returnQuantity},
                 "lastMovementAt" = NOW(), "version" = "version" + 1, "updatedAt" = NOW()
               WHERE "id" = ${item.inventoryItemId}
             `);
-          await tx.$executeRaw(Prisma.sql`
+            await tx.$executeRaw(Prisma.sql`
               INSERT INTO "inventory_movement" (
                 "id", "inventoryItemId", "type", "quantityDelta", "balanceBefore", "balanceAfter",
                 "reference", "idempotencyKey", "actorId", "occurredAt", "createdAt"
@@ -703,11 +720,11 @@ async function finalizeRefund(
                 ${actorId}, NOW(), NOW()
               )
             `);
-          await tx.$executeRaw(Prisma.sql`
+            await tx.$executeRaw(Prisma.sql`
               UPDATE "sale_item" SET "returnedQuantity" = "returnedQuantity" + ${item.returnQuantity},
                 "updatedAt" = NOW() WHERE "id" = ${item.saleItemId}
             `);
-          await tx.$executeRaw(Prisma.sql`
+            await tx.$executeRaw(Prisma.sql`
               INSERT INTO "sale_return_item" (
                 "id", "returnId", "saleItemId", "quantity", "restockQuantity",
                 "damagedQuantity", "unitRefundInPaise", "lineRefundInPaise", "createdAt"
@@ -716,28 +733,28 @@ async function finalizeRefund(
                 ${item.returnQuantity}, 0, ${item.unitPriceInPaise}, ${lineRefund}, NOW()
               )
             `);
+          }
         }
-      }
-      await tx.$executeRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
           UPDATE "sale" SET "status" = 'RETURNED'::"SaleStatus",
             "paymentStatus" = 'REFUNDED'::"SalePaymentStatus",
             "refundedInPaise" = "paidInPaise", "updatedById" = ${actorId},
             "updatedAt" = NOW(), "version" = "version" + 1 WHERE "id" = ${current.saleId}
         `);
-    }
+      }
 
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
         UPDATE "payment_refund" SET "providerRefundId" = COALESCE(${providerRefundId}, "providerRefundId"),
           "status" = 'COMPLETED'::"PaymentRefundStatus", "providerResponse" = ${JSON.stringify(raw)}::jsonb,
           "failureCode" = NULL, "failureMessage" = NULL, "completedAt" = NOW(), "updatedAt" = NOW()
         WHERE "id" = ${refund.id}
       `);
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
         UPDATE "online_order" SET "status" = 'REFUNDED'::"OnlineOrderStatus",
           "paymentStatus" = 'REFUNDED'::"OnlinePaymentStatus", "cancelledAt" = COALESCE("cancelledAt", NOW()),
           "updatedAt" = NOW(), "version" = "version" + 1 WHERE "id" = ${order.id}
       `);
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
         INSERT INTO "online_order_event" (
           "id", "orderId", "type", "previousStatus", "newStatus", "note", "metadata", "actorId", "createdAt"
         ) VALUES (
@@ -747,7 +764,8 @@ async function finalizeRefund(
           ${actorId}, NOW()
         )
       `);
-  });
+    },
+  );
 }
 
 export async function refundOnlineOrder(
@@ -768,9 +786,7 @@ export async function refundOnlineOrder(
 
   let refundableInPaise = order.totalInPaise;
   if (order.saleId) {
-    const saleRows = await prisma.$queryRaw<
-      Array<{ paidInPaise: number; refundedInPaise: number }>
-    >(Prisma.sql`
+    const saleRows = await prisma.$queryRaw<Array<{ paidInPaise: number; refundedInPaise: number }>>(Prisma.sql`
       SELECT "paidInPaise", "refundedInPaise" FROM "sale" WHERE "id" = ${order.saleId} LIMIT 1
     `);
     const sale = saleRows[0];
@@ -784,16 +800,17 @@ export async function refundOnlineOrder(
   if (!refund) {
     const refundId = randomUUID();
     const merchantRefundReference = `RF-${order.orderNumber}`;
-    await serializableCommerce(async (tx) => {
-      const locked = await tx.$queryRaw<{ status: string; paymentStatus: string }[]>(Prisma.sql`
+    await serializableCommerce(
+      async (tx) => {
+        const locked = await tx.$queryRaw<{ status: string; paymentStatus: string }[]>(Prisma.sql`
           SELECT "status"::text, "paymentStatus"::text
           FROM "online_order" WHERE "id" = ${orderId} FOR UPDATE
         `);
-      const current = locked[0];
-      if (!current || !canRefundOnlineOrder(current.status, current.paymentStatus)) {
-        throw new Error("The order is not eligible for a refund.");
-      }
-      const inserted = await tx.$executeRaw(Prisma.sql`
+        const current = locked[0];
+        if (!current || !canRefundOnlineOrder(current.status, current.paymentStatus)) {
+          throw new Error("The order is not eligible for a refund.");
+        }
+        const inserted = await tx.$executeRaw(Prisma.sql`
           INSERT INTO "payment_refund" (
             "id", "orderId", "providerKey", "merchantRefundReference", "status",
             "amountInPaise", "reason", "actorId", "createdAt", "updatedAt"
@@ -802,12 +819,12 @@ export async function refundOnlineOrder(
             'CREATED'::"PaymentRefundStatus", ${refundableInPaise}, ${note}, ${actorId}, NOW(), NOW()
           ) ON CONFLICT ("orderId") DO NOTHING
         `);
-      if (inserted === 0) return;
-      await tx.$executeRaw(Prisma.sql`
+        if (inserted === 0) return;
+        await tx.$executeRaw(Prisma.sql`
           UPDATE "online_order" SET "paymentStatus" = 'REFUND_PENDING'::"OnlinePaymentStatus",
             "updatedAt" = NOW(), "version" = "version" + 1 WHERE "id" = ${orderId}
         `);
-      await tx.$executeRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
           INSERT INTO "online_order_event" (
             "id", "orderId", "type", "previousStatus", "newStatus", "note", "actorId", "createdAt"
           ) VALUES (
@@ -816,7 +833,8 @@ export async function refundOnlineOrder(
             ${note}, ${actorId}, NOW()
           )
         `);
-    });
+      },
+    );
     refund = await getRefund(orderId);
   }
   if (!refund) throw new Error("The refund record could not be created.");
@@ -913,28 +931,30 @@ export async function expireReservations() {
   for (const row of rows) {
     const order = await getOrderDetail(row.id);
     if (!order) continue;
-    await serializableCommerce(async (tx) => {
-      const locked = await tx.$queryRaw<
-        {
-          status: string;
-          reservationExpiresAt: Date;
-        }[]
-      >(Prisma.sql`
+    await serializableCommerce(
+      async (tx) => {
+        const locked = await tx.$queryRaw<
+          {
+            status: string;
+            reservationExpiresAt: Date;
+          }[]
+        >(Prisma.sql`
           SELECT "status"::text, "reservationExpiresAt"
           FROM "online_order" WHERE "id" = ${order.id} FOR UPDATE
         `);
-      if (
-        !locked[0] ||
-        !["PENDING_PAYMENT", "PAYMENT_PENDING"].includes(locked[0].status) ||
-        locked[0].reservationExpiresAt.getTime() >= Date.now()
-      )
-        return;
-      await releaseReservations(tx, order, null, `Reservation expired for ${order.orderNumber}`);
-      await tx.$executeRaw(Prisma.sql`
+        if (
+          !locked[0] ||
+          !["PENDING_PAYMENT", "PAYMENT_PENDING"].includes(locked[0].status) ||
+          locked[0].reservationExpiresAt.getTime() >= Date.now()
+        )
+          return;
+        await releaseReservations(tx, order, null, `Reservation expired for ${order.orderNumber}`);
+        await tx.$executeRaw(Prisma.sql`
         UPDATE "online_order" SET "status" = 'EXPIRED'::"OnlineOrderStatus", "paymentStatus" = 'FAILED'::"OnlinePaymentStatus",
           "updatedAt" = NOW(), "version" = "version" + 1 WHERE "id" = ${order.id}
       `);
-    });
+      },
+    );
   }
   return rows.length;
 }
@@ -953,27 +973,29 @@ export async function updateFulfilmentStatus(
     SHIPPED: ["DELIVERED"],
   };
   if (!allowed[order.status]?.includes(status)) throw new Error("Invalid order status transition.");
-  await serializableCommerce(async (tx) => {
-    const locked = await tx.$queryRaw<{ status: string; paymentStatus: string }[]>(Prisma.sql`
+  await serializableCommerce(
+    async (tx) => {
+      const locked = await tx.$queryRaw<{ status: string; paymentStatus: string }[]>(Prisma.sql`
         SELECT "status"::text, "paymentStatus"::text
         FROM "online_order" WHERE "id" = ${orderId} FOR UPDATE
       `);
-    const current = locked[0];
-    if (
-      !current ||
-      current.paymentStatus !== "COMPLETED" ||
-      !allowed[current.status]?.includes(status)
-    ) {
-      throw new Error("Invalid order status transition.");
-    }
-    await tx.$executeRaw(Prisma.sql`
+      const current = locked[0];
+      if (
+        !current ||
+        current.paymentStatus !== "COMPLETED" ||
+        !allowed[current.status]?.includes(status)
+      ) {
+        throw new Error("Invalid order status transition.");
+      }
+      await tx.$executeRaw(Prisma.sql`
         UPDATE "online_order" SET "status" = ${status}::"OnlineOrderStatus", "updatedAt" = NOW(), "version" = "version" + 1
         WHERE "id" = ${orderId}
       `);
-    await tx.$executeRaw(Prisma.sql`
+      await tx.$executeRaw(Prisma.sql`
         INSERT INTO "online_order_event" ("id", "orderId", "type", "previousStatus", "newStatus", "note", "actorId", "createdAt")
         VALUES (${randomUUID()}, ${orderId}, 'STATUS_CHANGED'::"OnlineOrderEventType", ${current.status}::"OnlineOrderStatus",
           ${status}::"OnlineOrderStatus", ${note}, ${actorId}, NOW())
       `);
-  });
+      },
+    );
 }

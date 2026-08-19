@@ -15,23 +15,19 @@ describe("account security model", () => {
   });
 
   it("reports active and verified state without exposing roles", () => {
-    expect(
-      getSecurityStatus({
-        email: "customer@example.com",
-        emailVerified: true,
-        status: "ACTIVE",
-      }),
-    ).toEqual({ account: "Active", email: "Verified" });
+    expect(getSecurityStatus({
+      email: "customer@example.com",
+      emailVerified: true,
+      status: "ACTIVE",
+    })).toEqual({ account: "Active", email: "Verified" });
   });
 
   it("reports pending verification", () => {
-    expect(
-      getSecurityStatus({
-        email: "customer@example.com",
-        emailVerified: false,
-        status: "ACTIVE",
-      }).email,
-    ).toBe("Verification pending");
+    expect(getSecurityStatus({
+      email: "customer@example.com",
+      emailVerified: false,
+      status: "ACTIVE",
+    }).email).toBe("Verification pending");
   });
 
   it("masks the signed-in email in security summary", () => {

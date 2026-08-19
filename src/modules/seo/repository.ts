@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { Prisma } from "@/generated/prisma/client";
 import { siteConfig } from "@/config/site";
 import { prisma } from "@/lib/db";
@@ -39,7 +41,7 @@ function normalizeSocialProfiles(value: unknown): readonly string[] {
     : [];
 }
 
-export async function getSeoSettings(): Promise<SeoSiteSettings> {
+const readSeoSettings = cache(async (): Promise<SeoSiteSettings> => {
   const rows = await prisma.$queryRaw<SettingsRow[]>(Prisma.sql`
     SELECT
       "organizationName", "legalName", "organizationType", "description", "logoUrl",
@@ -53,6 +55,10 @@ export async function getSeoSettings(): Promise<SeoSiteSettings> {
   const row = rows[0];
   if (!row) return fallbackSettings;
   return { ...row, socialProfiles: normalizeSocialProfiles(row.socialProfiles) };
+});
+
+export async function getSeoSettings(): Promise<SeoSiteSettings> {
+  return readSeoSettings();
 }
 
 export async function getSafeSeoSettings(): Promise<SeoSiteSettings> {

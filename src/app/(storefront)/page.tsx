@@ -21,6 +21,7 @@ export default async function StorefrontHomePage() {
           src={heroCollection?.banner?.url ?? "/storefront/hero-jewellery.svg"}
           alt={heroCollection?.banner?.alt ?? "Crafty handmade jewellery editorial"}
           transformWidth={1900}
+          transformHeight={1200}
           loading="eager"
           fetchPriority="high"
           className="absolute inset-0 size-full object-cover"

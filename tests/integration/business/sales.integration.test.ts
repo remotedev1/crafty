@@ -181,19 +181,17 @@ integration("sales reservation and completion database integration", () => {
 
     await completeSale(saleId, 2, fixture.actorId);
 
-    const [sale, item, inventory, reservationMovements, stockMovements, audits] = await Promise.all(
-      [
-        prisma.sale.findUniqueOrThrow({ where: { id: saleId } }),
-        prisma.saleItem.findFirstOrThrow({ where: { saleId } }),
-        prisma.inventoryItem.findUniqueOrThrow({ where: { id: fixture.inventoryItemId } }),
-        prisma.inventoryReservationMovement.findMany({
-          where: { saleId },
-          orderBy: { occurredAt: "asc" },
-        }),
-        prisma.inventoryMovement.findMany({ where: { inventoryItemId: fixture.inventoryItemId } }),
-        prisma.auditLog.findMany({ where: { entity: "sale", entityId: saleId } }),
-      ],
-    );
+    const [sale, item, inventory, reservationMovements, stockMovements, audits] = await Promise.all([
+      prisma.sale.findUniqueOrThrow({ where: { id: saleId } }),
+      prisma.saleItem.findFirstOrThrow({ where: { saleId } }),
+      prisma.inventoryItem.findUniqueOrThrow({ where: { id: fixture.inventoryItemId } }),
+      prisma.inventoryReservationMovement.findMany({
+        where: { saleId },
+        orderBy: { occurredAt: "asc" },
+      }),
+      prisma.inventoryMovement.findMany({ where: { inventoryItemId: fixture.inventoryItemId } }),
+      prisma.auditLog.findMany({ where: { entity: "sale", entityId: saleId } }),
+    ]);
 
     expect(sale.status).toBe("COMPLETED");
     expect(sale.version).toBe(3);
@@ -248,11 +246,7 @@ integration("sales reservation and completion database integration", () => {
     expect(inventory.onHand).toBe(8);
     expect(inventory.reserved).toBe(0);
     expect(reservations.map((movement) => movement.type)).toEqual(["RESERVE", "RELEASE"]);
-    expect(reservations[1]).toMatchObject({
-      quantityDelta: -3,
-      reservedBefore: 3,
-      reservedAfter: 0,
-    });
+    expect(reservations[1]).toMatchObject({ quantityDelta: -3, reservedBefore: 3, reservedAfter: 0 });
     expect(stockMovements).toHaveLength(0);
   });
 
@@ -307,9 +301,7 @@ integration("sales reservation and completion database integration", () => {
     const saleId = await createDraftSale(fixture, { quantity: 2 });
     await reserveSale(saleId, 1, fixture.actorId);
 
-    await expect(completeSale(saleId, 1, fixture.actorId)).rejects.toBeInstanceOf(
-      SaleConflictError,
-    );
+    await expect(completeSale(saleId, 1, fixture.actorId)).rejects.toBeInstanceOf(SaleConflictError);
     await expect(cancelSale(saleId, 1, fixture.actorId)).rejects.toBeInstanceOf(SaleConflictError);
 
     const [sale, inventory, movements] = await Promise.all([
@@ -329,9 +321,7 @@ integration("sales reservation and completion database integration", () => {
     const saleId = await createDraftSale(fixture, { quantity: 2 });
     await completeSale(saleId, 1, fixture.actorId);
 
-    await expect(completeSale(saleId, 2, fixture.actorId)).rejects.toBeInstanceOf(
-      SaleConflictError,
-    );
+    await expect(completeSale(saleId, 2, fixture.actorId)).rejects.toBeInstanceOf(SaleConflictError);
     await expect(cancelSale(saleId, 2, fixture.actorId)).rejects.toBeInstanceOf(SaleConflictError);
 
     const [inventory, stockMovements] = await Promise.all([

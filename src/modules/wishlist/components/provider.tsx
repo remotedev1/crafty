@@ -77,30 +77,39 @@ export function WishlistProvider({ children }: Readonly<{ children: ReactNode }>
       if (!cancelled) setProductIds(guestIds);
     });
 
-    void (async () => {
-      try {
-        const server = await readJson(await fetch("/api/wishlist", { cache: "no-store" }));
-        if (cancelled) return;
-        if (server.authenticated && guestIds.length) {
-          const merged = await readJson(
-            await fetch("/api/wishlist/merge", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ productIds: guestIds }),
-            }),
-          );
+    const syncServerWishlist = () => {
+      void (async () => {
+        try {
+          const server = await readJson(await fetch("/api/wishlist", { cache: "no-store" }));
           if (cancelled) return;
-          applySnapshot(merged);
-          localStorage.removeItem(WISHLIST_STORAGE_KEY);
-        } else {
-          applySnapshot(server.authenticated ? server : { ...server, productIds: guestIds });
+          if (server.authenticated && guestIds.length) {
+            const merged = await readJson(
+              await fetch("/api/wishlist/merge", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ productIds: guestIds }),
+              }),
+            );
+            if (cancelled) return;
+            applySnapshot(merged);
+            localStorage.removeItem(WISHLIST_STORAGE_KEY);
+          } else {
+            applySnapshot(server.authenticated ? server : { ...server, productIds: guestIds });
+          }
+        } catch {
+          if (!cancelled) setAuthenticated(false);
+        } finally {
+          if (!cancelled) setLoading(false);
         }
-      } catch {
-        if (!cancelled) setAuthenticated(false);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
+      })();
+    };
+
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const idleId = idleWindow.requestIdleCallback?.(syncServerWishlist, { timeout: 400 });
+    const timeoutId = idleId === undefined ? window.setTimeout(syncServerWishlist, 75) : null;
 
     const onStorage = (event: StorageEvent) => {
       if (event.key === WISHLIST_STORAGE_KEY && !authenticatedRef.current) {
@@ -110,6 +119,8 @@ export function WishlistProvider({ children }: Readonly<{ children: ReactNode }>
     window.addEventListener("storage", onStorage);
     return () => {
       cancelled = true;
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId);
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
       window.removeEventListener("storage", onStorage);
     };
   }, [applySnapshot, setProductIds]);

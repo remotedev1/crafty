@@ -100,12 +100,7 @@ export async function completeInitialSetup(formData: FormData) {
         await tx.brandAsset.upsert({
           where: { key: "logo" },
           update: { mimeType: logo.mimeType, data: logo.data, byteSize: logo.byteSize },
-          create: {
-            key: "logo",
-            mimeType: logo.mimeType,
-            data: logo.data,
-            byteSize: logo.byteSize,
-          },
+          create: { key: "logo", mimeType: logo.mimeType, data: logo.data, byteSize: logo.byteSize },
         });
       }
 
@@ -170,25 +165,13 @@ export async function completeInitialSetup(formData: FormData) {
         },
       });
 
-      await tx.notificationSettings.upsert({
-        where: { id: "default" },
-        update: {},
-        create: { id: "default" },
-      });
+      await tx.notificationSettings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
       await tx.maintenanceSettings.upsert({
         where: { id: "default" },
         update: { publicCatalogEnabled: input.publicCatalogEnabled, updatedById: admin!.id },
-        create: {
-          id: "default",
-          publicCatalogEnabled: input.publicCatalogEnabled,
-          updatedById: admin!.id,
-        },
+        create: { id: "default", publicCatalogEnabled: input.publicCatalogEnabled, updatedById: admin!.id },
       });
-      await tx.commerceSettings.upsert({
-        where: { id: "default" },
-        update: {},
-        create: { id: "default", updatedById: admin!.id },
-      });
+      await tx.commerceSettings.upsert({ where: { id: "default" }, update: {}, create: { id: "default", updatedById: admin!.id } });
 
       await tx.auditLog.create({
         data: {

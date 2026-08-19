@@ -21,7 +21,9 @@ describe("role governance", () => {
         { id: "actor", roles: [ROLE_KEYS.superAdmin] },
         { id: "role", key: ROLE_KEYS.superAdmin, isSystem: true },
       ),
-    ).toThrowError(expect.objectContaining({ code: "PROTECTED_SUPER_ADMIN_ROLE" }));
+    ).toThrowError(
+      expect.objectContaining({ code: "PROTECTED_SUPER_ADMIN_ROLE" }),
+    );
   });
 
   it("allows only a Super Admin to modify other system roles", () => {
@@ -46,9 +48,9 @@ describe("role governance", () => {
   });
 
   it("rejects permission keys outside the canonical catalogue", () => {
-    expect(() => assertCanonicalPermissionKeys(["roles.read", "made.up"], canonical)).toThrowError(
-      expect.objectContaining({ code: "INVALID_PERMISSION" }),
-    );
+    expect(() =>
+      assertCanonicalPermissionKeys(["roles.read", "made.up"], canonical),
+    ).toThrowError(expect.objectContaining({ code: "INVALID_PERMISSION" }));
 
     expect(() =>
       assertCanonicalPermissionKeys(["roles.read", "roles.manage"], canonical),

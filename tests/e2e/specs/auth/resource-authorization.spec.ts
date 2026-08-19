@@ -8,19 +8,15 @@ async function signInCustomer(page: Page, callbackUrl = "/account") {
   await page.getByLabel("Email address").fill(customerEmail);
   await page.getByLabel("Password").fill(customerPassword);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`${callbackUrl.replaceAll("/", "\\/")}(?:\\?|$)`), {
-    timeout: 20_000,
-  });
+  await expect(page).toHaveURL(
+    new RegExp(`${callbackUrl.replaceAll("/", "\\/")}(?:\\?|$)`),
+    { timeout: 30_000 },
+  );
 }
 
 test.describe("resource authorization regression", () => {
   test("anonymous users cannot open customer-owned resource pages", async ({ page }) => {
-    for (const route of [
-      "/account/orders",
-      "/account/reviews",
-      "/account/requests",
-      "/account/security/sessions",
-    ]) {
+    for (const route of ["/account/orders", "/account/reviews", "/account/requests", "/account/security/sessions"]) {
       await page.goto(route);
       await expect(page).toHaveURL(/\/sign-in\?callbackUrl=/, { timeout: 15_000 });
     }
@@ -33,8 +29,8 @@ test.describe("resource authorization regression", () => {
 
   test("a fabricated customer order id does not expose order data", async ({ page }) => {
     await signInCustomer(page);
-    const response = await page.goto("/account/orders/not-a-real-order-id");
-    expect(response?.status()).toBe(404);
+    await page.goto("/account/orders/not-a-real-order-id");
+    await expect(page.getByText("This page is not in the collection.")).toBeVisible();
     await expect(page.getByText(/delivery address/i)).toHaveCount(0);
   });
 

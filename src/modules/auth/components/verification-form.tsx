@@ -22,15 +22,9 @@ export function VerificationForm({ email }: VerificationFormProps) {
     const form = new FormData(event.currentTarget);
     const normalizedEmail = normalizeVerificationEmail(form.get("email"));
     const validationError = validateVerificationEmail(normalizedEmail);
-    if (validationError) {
-      setError(validationError);
-      setMessage(null);
-      return;
-    }
+    if (validationError) { setError(validationError); setMessage(null); return; }
 
-    setPending(true);
-    setMessage(null);
-    setError(null);
+    setPending(true); setMessage(null); setError(null);
     try {
       const result = await authClient.sendVerificationEmail({
         email: normalizedEmail,
@@ -41,46 +35,21 @@ export function VerificationForm({ email }: VerificationFormProps) {
       else setError(publicResult.message);
     } catch {
       setError(getPublicVerificationResendResult({ status: 500 }).message);
-    } finally {
-      setPending(false);
-    }
+    } finally { setPending(false); }
   }
 
   return (
-    <form
-      aria-label="Resend verification email"
-      aria-busy={pending}
-      noValidate
-      onSubmit={resend}
-      className="space-y-5"
-    >
+    <form aria-label="Resend verification email" aria-busy={pending} noValidate onSubmit={resend} className="space-y-5">
       <FormStatus message={message} tone="success" />
       <FormStatus message={error} />
       <label className="block text-sm font-semibold">
         Email address
-        <input
-          name="email"
-          type="email"
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          autoComplete="email"
-          defaultValue={email}
-          required
-          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-        />
+        <input name="email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="email" defaultValue={email} required className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" />
       </label>
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-xl border bg-surface px-4 py-3 text-sm font-bold transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="w-full rounded-xl border bg-surface px-4 py-3 text-sm font-bold transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
         {pending ? "Sending…" : "Resend verification email"}
       </button>
-      <p className="text-xs leading-5 text-muted-foreground">
-        Verification links expire after 24 hours. Requesting another link does not reveal whether an
-        address belongs to a Crafty account.
-      </p>
+      <p className="text-xs leading-5 text-muted-foreground">Verification links expire after 24 hours. Requesting another link does not reveal whether an address belongs to a Crafty account.</p>
     </form>
   );
 }

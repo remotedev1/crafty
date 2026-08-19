@@ -1,7 +1,4 @@
-import {
-  MAX_INVENTORY_UNITS,
-  type InventoryMovementTypeValue,
-} from "@/modules/inventory/constants";
+import { MAX_INVENTORY_UNITS, type InventoryMovementTypeValue } from "@/modules/inventory/constants";
 
 export type InventoryStatus = "OUT" | "LOW" | "HEALTHY";
 
@@ -47,9 +44,7 @@ export function inventoryStatus(
 
 export function movementDelta(type: InventoryMovementTypeValue, quantity: number): number {
   if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > MAX_INVENTORY_UNITS) {
-    throw new InventoryBalanceError(
-      `Movement quantity must be a whole number between 1 and ${MAX_INVENTORY_UNITS}.`,
-    );
+    throw new InventoryBalanceError(`Movement quantity must be a whole number between 1 and ${MAX_INVENTORY_UNITS}.`);
   }
   return type === "STOCK_OUT" ||
     type === "ADJUSTMENT_OUT" ||
@@ -77,9 +72,7 @@ export function assessMovement(
   const quantityDelta = movementDelta(type, quantity);
   const balanceAfter = onHand + quantityDelta;
   if (balanceAfter > MAX_INVENTORY_UNITS) {
-    throw new InventoryBalanceError(
-      `Movement would exceed the maximum inventory balance of ${MAX_INVENTORY_UNITS}.`,
-    );
+    throw new InventoryBalanceError(`Movement would exceed the maximum inventory balance of ${MAX_INVENTORY_UNITS}.`);
   }
   if (balanceAfter < reserved) {
     throw new InventoryBalanceError(

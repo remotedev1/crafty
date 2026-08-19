@@ -1,6 +1,10 @@
 import Link from "next/link";
 
-import { BellIcon, ChevronDownIcon, MenuIcon } from "@/components/icons";
+import {
+  BellIcon,
+  ChevronDownIcon,
+  MenuIcon,
+} from "@/components/icons";
 
 import type { AdminNavigationGroup } from "@/config/admin-navigation";
 import { SignOutButton } from "@/modules/auth/components/sign-out-button";
@@ -12,6 +16,7 @@ import { ThemeToggle } from "./theme-toggle";
 export function AdminHeader({
   navigation,
   user,
+  mobileOpen,
   onMenuOpen,
 }: Readonly<{
   navigation: readonly AdminNavigationGroup[];
@@ -20,6 +25,7 @@ export function AdminHeader({
     email: string;
     roles: readonly string[];
   }>;
+  mobileOpen: boolean;
   onMenuOpen: () => void;
 }>) {
   const initials = user.name
@@ -55,7 +61,8 @@ export function AdminHeader({
           onClick={onMenuOpen}
           className="admin-icon-button lg:hidden"
           aria-controls="admin-sidebar"
-          aria-label="Open navigation"
+          aria-expanded={mobileOpen}
+          aria-label={mobileOpen ? "Navigation open" : "Open navigation"}
         >
           <MenuIcon />
         </button>
@@ -76,16 +83,21 @@ export function AdminHeader({
             <summary className="admin-icon-button cursor-pointer list-none">
               <BellIcon />
 
-              <span className="sr-only">Notifications</span>
+              <span className="sr-only">
+                Notifications
+              </span>
             </summary>
 
             <div className="admin-popover right-0 w-[min(22rem,calc(100vw-2rem))]">
               <div className="border-b px-4 py-3">
-                <p className="text-sm font-bold">Notifications</p>
+                <p className="text-sm font-bold">
+                  Notifications
+                </p>
               </div>
 
               <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                No new notifications. Low-stock and import alerts arrive in a later milestone.
+                No new notifications. Low-stock and import
+                alerts arrive in a later milestone.
               </p>
             </div>
           </details>
@@ -113,10 +125,13 @@ export function AdminHeader({
               </span>
 
               <span className="hidden max-w-36 text-left xl:block">
-                <span className="block truncate text-sm font-bold">{user.name}</span>
+                <span className="block truncate text-sm font-bold">
+                  {user.name}
+                </span>
 
                 <span className="block truncate text-xs text-muted-foreground">
-                  {user.roles[0]?.replaceAll("_", " ") ?? "Account"}
+                  {user.roles[0]?.replaceAll("_", " ") ??
+                    "Account"}
                 </span>
               </span>
 
@@ -125,17 +140,27 @@ export function AdminHeader({
 
             <div className="admin-popover right-0 w-[min(18rem,calc(100vw-1.5rem))]">
               <div className="border-b px-4 py-3">
-                <p className="truncate text-sm font-bold">{user.name}</p>
+                <p className="truncate text-sm font-bold">
+                  {user.name}
+                </p>
 
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">{user.email}</p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {user.email}
+                </p>
               </div>
 
               <div className="p-2">
-                <Link href="/account" className="admin-popover-link">
+                <Link
+                  href="/account"
+                  className="admin-popover-link"
+                >
                   Account and sessions
                 </Link>
 
-                <Link href="/" className="admin-popover-link">
+                <Link
+                  href="/"
+                  className="admin-popover-link"
+                >
                   View public website
                 </Link>
 

@@ -104,22 +104,14 @@ async function settled<T>(operation: Promise<T>) {
 afterEach(async () => {
   for (const fixture of fixtures.splice(0).reverse()) {
     if (fixture.saleIds.length) {
-      await prisma.saleReturnItem.deleteMany({
-        where: { saleReturn: { saleId: { in: fixture.saleIds } } },
-      });
+      await prisma.saleReturnItem.deleteMany({ where: { saleReturn: { saleId: { in: fixture.saleIds } } } });
       await prisma.saleReturn.deleteMany({ where: { saleId: { in: fixture.saleIds } } });
-      await prisma.inventoryReservationMovement.deleteMany({
-        where: { saleId: { in: fixture.saleIds } },
-      });
+      await prisma.inventoryReservationMovement.deleteMany({ where: { saleId: { in: fixture.saleIds } } });
       await prisma.saleItem.deleteMany({ where: { saleId: { in: fixture.saleIds } } });
       await prisma.sale.deleteMany({ where: { id: { in: fixture.saleIds } } });
     }
-    await prisma.inventoryMovement.deleteMany({
-      where: { inventoryItemId: fixture.inventoryItemId },
-    });
-    await prisma.inventoryReservationMovement.deleteMany({
-      where: { inventoryItemId: fixture.inventoryItemId },
-    });
+    await prisma.inventoryMovement.deleteMany({ where: { inventoryItemId: fixture.inventoryItemId } });
+    await prisma.inventoryReservationMovement.deleteMany({ where: { inventoryItemId: fixture.inventoryItemId } });
     await prisma.auditLog.deleteMany({
       where: {
         OR: [
@@ -173,12 +165,7 @@ integration("concurrent stock and sale transactions", () => {
     expect(inventory.version).toBe(5);
     expect(movements).toHaveLength(4);
     expect(movements.reduce((sum, movement) => sum + movement.quantityDelta, 0)).toBe(10);
-    expect(
-      movements
-        .map((movement) => movement.balanceAfter)
-        .sort((a, b) => a - b)
-        .at(-1),
-    ).toBe(20);
+    expect(movements.map((movement) => movement.balanceAfter).sort((a, b) => a - b).at(-1)).toBe(20);
   });
 
   it("keeps stock mathematically correct when STOCK_IN and sale completion run at the same time", async () => {
@@ -251,9 +238,7 @@ integration("concurrent stock and sale transactions", () => {
     expect(inventory.onHand).toBe(2);
     expect(inventory.reserved).toBe(0);
     expect(inventory.onHand - inventory.reserved).toBeGreaterThanOrEqual(0);
-    expect(
-      movements.filter((movement) => ["STOCK_OUT", "SALE_OUT"].includes(movement.type)),
-    ).toHaveLength(1);
+    expect(movements.filter((movement) => ["STOCK_OUT", "SALE_OUT"].includes(movement.type))).toHaveLength(1);
     expect(["DRAFT", "COMPLETED"]).toContain(sale.status);
     expect(sale.status === "COMPLETED").toBe(saleCompletion.ok);
   });

@@ -14,7 +14,10 @@ export type RoleGovernanceTarget = Readonly<{
 export class RoleGovernanceError extends Error {
   constructor(
     message: string,
-    readonly code: "PROTECTED_SUPER_ADMIN_ROLE" | "PROTECTED_SYSTEM_ROLE" | "INVALID_PERMISSION",
+    readonly code:
+      | "PROTECTED_SUPER_ADMIN_ROLE"
+      | "PROTECTED_SYSTEM_ROLE"
+      | "INVALID_PERMISSION",
   ) {
     super(message);
     this.name = "RoleGovernanceError";
@@ -25,7 +28,10 @@ export function isSuperAdminActor(actor: Pick<RoleGovernanceActor, "roles">) {
   return actor.roles.includes(ROLE_KEYS.superAdmin);
 }
 
-export function assertCanManageRole(actor: RoleGovernanceActor, target: RoleGovernanceTarget) {
+export function assertCanManageRole(
+  actor: RoleGovernanceActor,
+  target: RoleGovernanceTarget,
+) {
   if (target.key === ROLE_KEYS.superAdmin) {
     throw new RoleGovernanceError(
       "The Super Admin role is protected and its permissions cannot be changed.",

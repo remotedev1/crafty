@@ -7,8 +7,7 @@ import { SettingsActionMessage } from "@/modules/settings/components/action-mess
 import { initialSettingsActionState } from "@/modules/settings/state";
 import type { MaintenanceSettings } from "@/modules/settings/types";
 
-const inputClass =
-  "mt-2 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
+const inputClass = "mt-2 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
 
 function localDateTime(value: Date | null): string {
   if (!value) return "";
@@ -68,9 +67,7 @@ export function MaintenanceSettingsForm({ settings }: Readonly<{ settings: Maint
             maxLength={120}
           />
           {state.fieldErrors?.title ? (
-            <span data-field-error="true" role="alert" aria-live="polite">
-              {state.fieldErrors.title}
-            </span>
+            <span data-field-error="true" role="alert" aria-live="polite">{state.fieldErrors.title}</span>
           ) : null}
         </label>
         <label className="text-sm font-semibold md:col-span-2">
@@ -101,9 +98,7 @@ export function MaintenanceSettingsForm({ settings }: Readonly<{ settings: Maint
             defaultValue={localDateTime(settings.endsAt)}
           />
           {state.fieldErrors?.endsAt ? (
-            <span data-field-error="true" role="alert" aria-live="polite">
-              {state.fieldErrors.endsAt}
-            </span>
+            <span data-field-error="true" role="alert" aria-live="polite">{state.fieldErrors.endsAt}</span>
           ) : null}
         </label>
       </div>

@@ -1,16 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const superAdminEmail = process.env.E2E_SUPER_ADMIN_EMAIL ?? "superadmin@crafty.demo";
-const superAdminPassword = process.env.E2E_SUPER_ADMIN_PASSWORD ?? "CraftyDemo123!";
+const superAdminEmail =
+  process.env.E2E_SUPER_ADMIN_EMAIL ?? "superadmin@crafty.demo";
+const superAdminPassword =
+  process.env.E2E_SUPER_ADMIN_PASSWORD ?? "CraftyDemo123!";
 
 async function signInSuperAdmin(page: Page, callbackUrl = "/admin/users") {
   await page.goto(`/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`);
   await page.getByLabel("Email address").fill(superAdminEmail);
   await page.getByLabel("Password").fill(superAdminPassword);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`${callbackUrl.replaceAll("/", "\\/")}(?:\\?|$)`), {
-    timeout: 20_000,
-  });
+  await expect(page).toHaveURL(
+    new RegExp(`${callbackUrl.replaceAll("/", "\\/")}(?:\\?|$)`),
+    { timeout: 20_000 },
+  );
 }
 
 test.describe("admin users", () => {
@@ -21,9 +24,7 @@ test.describe("admin users", () => {
     });
   });
 
-  test("a Super Admin sees user governance safeguards and management controls", async ({
-    page,
-  }) => {
+  test("a Super Admin sees user governance safeguards and management controls", async ({ page }) => {
     await signInSuperAdmin(page);
 
     await expect(page.getByRole("heading", { name: "Users and staff" })).toBeVisible();
@@ -39,9 +40,7 @@ test.describe("admin users", () => {
     await expect(selfRow.getByLabel(new RegExp(`Status for`, "i"))).toBeDisabled();
   });
 
-  test("does not expose temporary-password user creation before that lifecycle exists", async ({
-    page,
-  }) => {
+  test("does not expose temporary-password user creation before that lifecycle exists", async ({ page }) => {
     await signInSuperAdmin(page);
 
     await expect(page.getByRole("button", { name: /create user/i })).toHaveCount(0);

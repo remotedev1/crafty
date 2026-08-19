@@ -32,9 +32,7 @@ export default class CraftyLiveTestReporter {
 
   onTestCaseResult(testCase) {
     const current = readStatus();
-    const tests = Array.isArray(current.tests)
-      ? current.tests.filter((test) => test.id !== testCase.id)
-      : [];
+    const tests = Array.isArray(current.tests) ? current.tests.filter((test) => test.id !== testCase.id) : [];
     const result = testCase.result?.();
     const state = result?.state || "unknown";
     tests.push({
@@ -52,9 +50,7 @@ export default class CraftyLiveTestReporter {
     const tests = Array.isArray(current.tests) ? current.tests : [];
     const failed = tests.filter((test) => test.state === "fail" || test.state === "failed").length;
     const passed = tests.filter((test) => test.state === "pass" || test.state === "passed").length;
-    const skipped = tests.filter(
-      (test) => test.state === "skip" || test.state === "skipped",
-    ).length;
+    const skipped = tests.filter((test) => test.state === "skip" || test.state === "skipped").length;
     writeStatus({
       phase: reason === "passed" ? "passed" : "failed",
       finishedAt: new Date().toISOString(),

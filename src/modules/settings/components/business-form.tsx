@@ -7,14 +7,11 @@ import { SettingsActionMessage } from "@/modules/settings/components/action-mess
 import { initialSettingsActionState } from "@/modules/settings/state";
 import type { BusinessSettings } from "@/modules/settings/types";
 
-const inputClass =
-  "mt-2 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
+const inputClass = "mt-2 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
 
 function ErrorText({ value }: Readonly<{ value: string | undefined }>) {
   return value ? (
-    <span data-field-error="true" role="alert" aria-live="polite">
-      {value}
-    </span>
+    <span data-field-error="true" role="alert" aria-live="polite">{value}</span>
   ) : null;
 }
 

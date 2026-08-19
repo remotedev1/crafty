@@ -28,7 +28,17 @@ export function AnalyticsProvider() {
   useReportWebVitals(reportMetric);
 
   useEffect(() => {
-    trackAnalyticsEvent("PAGE_VIEW");
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const sendPageView = () => trackAnalyticsEvent("PAGE_VIEW");
+    const idleId = idleWindow.requestIdleCallback?.(sendPageView, { timeout: 1000 });
+    const timeoutId = idleId === undefined ? window.setTimeout(sendPageView, 150) : null;
+    return () => {
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId);
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+    };
   }, [pathname, searchKey]);
 
   return null;

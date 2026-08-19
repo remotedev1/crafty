@@ -10,16 +10,13 @@ import type { SeoSiteSettings } from "@/modules/seo/types";
 
 function FieldError({ message }: Readonly<{ message: string | undefined }>) {
   return message ? (
-    <p data-field-error="true" role="alert" aria-live="polite">
-      {message}
-    </p>
+    <p data-field-error="true" role="alert" aria-live="polite">{message}</p>
   ) : null;
 }
 
 export function SeoSettingsForm({ settings }: Readonly<{ settings: SeoSiteSettings }>) {
   const [state, action, pending] = useActionState(saveSeoSettingsAction, initialSeoActionState);
-  const inputClass =
-    "mt-2 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
+  const inputClass = "mt-2 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
   return (
     <form action={action} className="space-y-6 rounded-3xl border bg-surface p-6 shadow-card">
       <input type="hidden" name="version" value={settings.version} />

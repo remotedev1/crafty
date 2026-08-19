@@ -952,37 +952,14 @@ async function main() {
   await prisma.seoSiteSettings.upsert({
     where: { id: "default" },
     update: {},
-    create: {
-      id: "default",
-      organizationName: "Crafty",
-      defaultTitle: "Crafty",
-      updatedById: owner.id,
-    },
+    create: { id: "default", organizationName: "Crafty", defaultTitle: "Crafty", updatedById: owner.id },
   });
-  await prisma.notificationSettings.upsert({
-    where: { id: "default" },
-    update: {},
-    create: { id: "default" },
-  });
-  await prisma.maintenanceSettings.upsert({
-    where: { id: "default" },
-    update: {},
-    create: { id: "default", updatedById: owner.id },
-  });
-  await prisma.commerceSettings.upsert({
-    where: { id: "default" },
-    update: {},
-    create: { id: "default", updatedById: owner.id },
-  });
+  await prisma.notificationSettings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
+  await prisma.maintenanceSettings.upsert({ where: { id: "default" }, update: {}, create: { id: "default", updatedById: owner.id } });
+  await prisma.commerceSettings.upsert({ where: { id: "default" }, update: {}, create: { id: "default", updatedById: owner.id } });
   await prisma.appSetup.upsert({
     where: { id: "default" },
-    update: {
-      completedAt: new Date(),
-      completedById: owner.id,
-      attemptId: null,
-      attemptStartedAt: null,
-      lastError: null,
-    },
+    update: { completedAt: new Date(), completedById: owner.id, attemptId: null, attemptStartedAt: null, lastError: null },
     create: { id: "default", completedAt: new Date(), completedById: owner.id },
   });
 

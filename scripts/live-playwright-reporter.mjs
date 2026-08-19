@@ -7,11 +7,7 @@ const statusPath = process.env.CRAFTY_LIVE_TEST_STATUS_PATH
 
 function read() {
   if (!statusPath) return {};
-  try {
-    return JSON.parse(fs.readFileSync(statusPath, "utf8"));
-  } catch {
-    return {};
-  }
+  try { return JSON.parse(fs.readFileSync(statusPath, "utf8")); } catch { return {}; }
 }
 function write(patch) {
   if (!statusPath) return;
@@ -32,8 +28,7 @@ export default class LivePlaywrightReporter {
   onTestEnd(test, result) {
     const current = read();
     const existing = Array.isArray(current.tests) ? current.tests : [];
-    const state =
-      result.status === "passed" ? "pass" : result.status === "skipped" ? "skip" : "fail";
+    const state = result.status === "passed" ? "pass" : result.status === "skipped" ? "skip" : "fail";
     const row = {
       id: test.id,
       name: test.titlePath().slice(1).join(" › "),

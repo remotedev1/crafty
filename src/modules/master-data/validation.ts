@@ -265,9 +265,7 @@ export function parseMasterDataFormData(kind: MasterDataKind, formData: FormData
 
   if (Object.keys(errors).length) {
     throw new MasterDataValidationError(
-      errors.rules
-        ? `Review the highlighted fields. ${errors.rules}`
-        : "Review the highlighted fields.",
+      errors.rules ? `Review the highlighted fields. ${errors.rules}` : "Review the highlighted fields.",
       errors,
     );
   }

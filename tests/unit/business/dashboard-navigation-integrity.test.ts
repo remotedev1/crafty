@@ -22,10 +22,7 @@ describe("dashboard navigation integrity", () => {
 
   it("points every navigation entry at a real page", () => {
     for (const item of items) {
-      expect(
-        existsSync(join(process.cwd(), pagePath(item.href))),
-        `Missing page for ${item.href}`,
-      ).toBe(true);
+      expect(existsSync(join(process.cwd(), pagePath(item.href))), `Missing page for ${item.href}`).toBe(true);
     }
   });
 
@@ -33,20 +30,14 @@ describe("dashboard navigation integrity", () => {
     const known = new Set(permissionDefinitions.map(([key]) => key));
     for (const item of items) {
       expect(item.permission, `${item.href} has no permission`).toBeTruthy();
-      expect(
-        known.has(item.permission!),
-        `${item.href} uses unknown permission ${item.permission}`,
-      ).toBe(true);
+      expect(known.has(item.permission!), `${item.href} uses unknown permission ${item.permission}`).toBe(true);
     }
   });
 
   it("keeps all master-data definitions represented in navigation", () => {
     const hrefs = new Set(items.map((item) => item.href));
     for (const kind of MASTER_DATA_KINDS) {
-      expect(
-        hrefs.has(getMasterDataDefinition(kind).route),
-        `${kind} missing from navigation`,
-      ).toBe(true);
+      expect(hrefs.has(getMasterDataDefinition(kind).route), `${kind} missing from navigation`).toBe(true);
     }
   });
 

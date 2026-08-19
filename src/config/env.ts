@@ -11,6 +11,14 @@ type ServerEnvironment = Readonly<{
   emailFrom: string;
   imageKitPrivateKey?: string;
   imageKitPublicKey?: string;
+  pgPoolMax: number;
+  pgPoolMin: number;
+  pgPoolIdleTimeoutMs: number;
+  pgConnectionTimeoutMs: number;
+  pgPoolMaxLifetimeSeconds: number;
+  pgQueryTimeoutMs: number;
+  pgStatementTimeoutMs: number;
+  pgApplicationName: string;
 }>;
 
 type PublicEnvironment = Readonly<{
@@ -30,6 +38,29 @@ function requireValue(name: string, value: string | undefined): string {
 function optionalValue(value: string | undefined): string | undefined {
   const normalized = value?.trim();
   return normalized ? normalized : undefined;
+}
+
+
+function parseInteger(
+  name: string,
+  value: string | undefined,
+  fallback: number,
+  options: Readonly<{ min?: number; max?: number }> = {},
+): number {
+  if (value === undefined || value.trim() === "") return fallback;
+  if (!/^\d+$/.test(value.trim())) {
+    throw new Error(`Expected ${name} to be a non-negative integer`);
+  }
+
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed)) throw new Error(`Expected ${name} to be a safe integer`);
+  if (options.min !== undefined && parsed < options.min) {
+    throw new Error(`${name} must be at least ${options.min}`);
+  }
+  if (options.max !== undefined && parsed > options.max) {
+    throw new Error(`${name} must be at most ${options.max}`);
+  }
+  return parsed;
 }
 
 function parseBoolean(value: string | undefined, fallback: boolean): boolean {
@@ -67,6 +98,40 @@ export function getServerEnvironment(): ServerEnvironment {
 
   const requireEmailVerification = parseBoolean(process.env.AUTH_REQUIRE_EMAIL_VERIFICATION, false);
 
+  const pgPoolMax = parseInteger("PG_POOL_MAX", process.env.PG_POOL_MAX, 10, { min: 1, max: 100 });
+  const pgPoolMin = parseInteger("PG_POOL_MIN", process.env.PG_POOL_MIN, 0, { min: 0, max: pgPoolMax });
+  const pgPoolIdleTimeoutMs = parseInteger(
+    "PG_POOL_IDLE_TIMEOUT_MS",
+    process.env.PG_POOL_IDLE_TIMEOUT_MS,
+    30_000,
+    { min: 1_000, max: 600_000 },
+  );
+  const pgConnectionTimeoutMs = parseInteger(
+    "PG_CONNECTION_TIMEOUT_MS",
+    process.env.PG_CONNECTION_TIMEOUT_MS,
+    5_000,
+    { min: 250, max: 60_000 },
+  );
+  const pgPoolMaxLifetimeSeconds = parseInteger(
+    "PG_POOL_MAX_LIFETIME_SECONDS",
+    process.env.PG_POOL_MAX_LIFETIME_SECONDS,
+    1_800,
+    { min: 0, max: 86_400 },
+  );
+  const pgQueryTimeoutMs = parseInteger(
+    "PG_QUERY_TIMEOUT_MS",
+    process.env.PG_QUERY_TIMEOUT_MS,
+    30_000,
+    { min: 1_000, max: 300_000 },
+  );
+  const pgStatementTimeoutMs = parseInteger(
+    "PG_STATEMENT_TIMEOUT_MS",
+    process.env.PG_STATEMENT_TIMEOUT_MS,
+    30_000,
+    { min: 1_000, max: 300_000 },
+  );
+  const pgApplicationName = optionalValue(process.env.PG_APPLICATION_NAME) ?? "crafty-web";
+
   if (process.env.NODE_ENV === "production" && requireEmailVerification && !emailWebhookUrl) {
     throw new Error(
       "AUTH_EMAIL_WEBHOOK_URL is required in production when email verification is enabled",
@@ -80,6 +145,14 @@ export function getServerEnvironment(): ServerEnvironment {
     authSecret: requireValue("BETTER_AUTH_SECRET", process.env.BETTER_AUTH_SECRET),
     requireEmailVerification,
     emailFrom: process.env.AUTH_EMAIL_FROM ?? "Crafty <no-reply@localhost>",
+    pgPoolMax,
+    pgPoolMin,
+    pgPoolIdleTimeoutMs,
+    pgConnectionTimeoutMs,
+    pgPoolMaxLifetimeSeconds,
+    pgQueryTimeoutMs,
+    pgStatementTimeoutMs,
+    pgApplicationName,
     ...(googleClientId ? { googleClientId } : {}),
     ...(googleClientSecret ? { googleClientSecret } : {}),
     ...(emailWebhookUrl ? { emailWebhookUrl } : {}),

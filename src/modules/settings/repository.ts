@@ -1,5 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 
+import { cache } from "react";
+
 import { prisma } from "@/lib/db";
 import { postSafeWebhook } from "@/lib/safe-webhook-url";
 import { decryptSetting, encryptSetting } from "@/modules/settings/crypto";
@@ -80,7 +82,7 @@ function socialValue(value: unknown, key: string): string | null {
   return typeof candidate === "string" && candidate ? candidate : null;
 }
 
-export async function getBusinessSettings(): Promise<BusinessSettings> {
+const readBusinessSettings = cache(async (): Promise<BusinessSettings> => {
   const rows = await prisma.$queryRaw<BusinessRow[]>`
     SELECT "brandName", "legalName", "gstin", "currencyCode", "locale", "timezone",
       "contactEmail", "supportEmail", "contactPhone", "whatsappNumber", "streetAddress",
@@ -95,6 +97,10 @@ export async function getBusinessSettings(): Promise<BusinessSettings> {
     instagramUrl: socialValue(row.socialProfiles, "instagram"),
     facebookUrl: socialValue(row.socialProfiles, "facebook"),
   };
+});
+
+export async function getBusinessSettings(): Promise<BusinessSettings> {
+  return readBusinessSettings();
 }
 
 export async function getSafeBusinessSettings(): Promise<BusinessSettings> {
@@ -217,13 +223,17 @@ export async function saveNotificationSettings(input: NotificationSettingsInput,
     throw new Error("Settings were changed by another session. Reload and try again.");
 }
 
-export async function getMaintenanceSettings(): Promise<MaintenanceSettings> {
+const readMaintenanceSettings = cache(async (): Promise<MaintenanceSettings> => {
   const rows = await prisma.$queryRaw<MaintenanceSettings[]>`
     SELECT "maintenanceEnabled", "publicCatalogEnabled", "title", "message", "startsAt",
       "endsAt", "showContactDetails", "allowIndexing", "version"
     FROM "maintenance_settings" WHERE "id" = 'default' LIMIT 1
   `;
   return rows[0] ?? MAINTENANCE_FALLBACK;
+});
+
+export async function getMaintenanceSettings(): Promise<MaintenanceSettings> {
+  return readMaintenanceSettings();
 }
 
 export async function getSafeMaintenanceSettings(): Promise<MaintenanceSettings> {

@@ -34,7 +34,10 @@ async function getTargetForGovernance(
   };
 }
 
-async function countOtherActiveSuperAdmins(tx: Prisma.TransactionClient, targetUserId: string) {
+async function countOtherActiveSuperAdmins(
+  tx: Prisma.TransactionClient,
+  targetUserId: string,
+) {
   return tx.user.count({
     where: {
       id: { not: targetUserId },

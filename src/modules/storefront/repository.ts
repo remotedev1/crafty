@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import type {
@@ -282,13 +284,17 @@ function buildCategoryTree(rows: readonly CategoryRow[]): readonly StorefrontCat
   return roots;
 }
 
-export async function getStorefrontNavigation(): Promise<readonly StorefrontCategoryNode[]> {
+const readStorefrontNavigation = cache(async (): Promise<readonly StorefrontCategoryNode[]> => {
   const rows = await prisma.category.findMany({
     where: { deletedAt: null, status: "ACTIVE" },
     select: categorySelect,
     orderBy: [{ depth: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
   });
   return buildCategoryTree(rows);
+});
+
+export async function getStorefrontNavigation(): Promise<readonly StorefrontCategoryNode[]> {
+  return readStorefrontNavigation();
 }
 
 export async function getSafeStorefrontNavigation(): Promise<readonly StorefrontCategoryNode[]> {
@@ -581,10 +587,10 @@ export async function getStorefrontFilters(): Promise<StorefrontFilters> {
   };
 }
 
-export async function getStorefrontCategory(path: string): Promise<Readonly<{
+const readStorefrontCategory = cache(async (path: string): Promise<Readonly<{
   category: StorefrontCategory;
   subcategories: readonly StorefrontCategory[];
-}> | null> {
+}> | null> => {
   const row = await prisma.category.findUnique({
     where: { path },
     select: categorySelect,
@@ -601,9 +607,13 @@ export async function getStorefrontCategory(path: string): Promise<Readonly<{
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
   return { category: mapCategory(row), subcategories: children.map(mapCategory) };
+});
+
+export async function getStorefrontCategory(path: string) {
+  return readStorefrontCategory(path);
 }
 
-export async function getStorefrontCollection(slug: string): Promise<StorefrontCollection | null> {
+const readStorefrontCollection = cache(async (slug: string): Promise<StorefrontCollection | null> => {
   const row = await prisma.collection.findFirst({
     where: { ...activeCatalogWindow(new Date()), slug },
     select: {
@@ -620,9 +630,13 @@ export async function getStorefrontCollection(slug: string): Promise<StorefrontC
     },
   });
   return row ? collectionFromRow(row) : null;
+});
+
+export async function getStorefrontCollection(slug: string): Promise<StorefrontCollection | null> {
+  return readStorefrontCollection(slug);
 }
 
-export async function getStorefrontProduct(slug: string): Promise<StorefrontProduct | null> {
+const readStorefrontProduct = cache(async (slug: string): Promise<StorefrontProduct | null> => {
   const now = new Date();
   const row = await prisma.product.findFirst({
     where: { ...publicProductWhere(now), slug },
@@ -716,6 +730,10 @@ export async function getStorefrontProduct(slug: string): Promise<StorefrontProd
       .filter((item) => !item.collection.deletedAt && item.collection.status === "ACTIVE")
       .map((item) => ({ name: item.collection.name, slug: item.collection.slug })),
   };
+});
+
+export async function getStorefrontProduct(slug: string): Promise<StorefrontProduct | null> {
+  return readStorefrontProduct(slug);
 }
 
 export async function getRelatedStorefrontProducts(

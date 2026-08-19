@@ -6,7 +6,5 @@ import { diagnosePhonePeConfiguration } from "@/modules/commerce/phonepe-diagnos
 
 export async function GET() {
   await requirePermission(PERMISSIONS.ordersManage, "/admin/orders");
-  return NextResponse.json(diagnosePhonePeConfiguration(), {
-    headers: { "cache-control": "no-store" },
-  });
+  return NextResponse.json(diagnosePhonePeConfiguration(), { headers: { "cache-control": "no-store" } });
 }

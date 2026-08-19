@@ -103,6 +103,7 @@ export async function requirePermission(
   return access;
 }
 
+
 export async function requireAuthorizedPath(pathname: string): Promise<CurrentAccess> {
   const access = await requireSession(pathname);
 

@@ -99,7 +99,11 @@ export function calculateOrderAmounts(
   ) {
     throw new Error("Tax rate must be a whole number from 0 to 10,000 basis points.");
   }
-  const shippingInPaise = threshold !== null && subtotal >= threshold ? 0 : flatShipping;
+  const shippingInPaise =
+    threshold !== null &&
+    subtotal >= threshold
+      ? 0
+      : flatShipping;
   const taxInPaise = Math.round((subtotal * settings.taxRateBps) / 10_000);
   const totalInPaise = subtotal + shippingInPaise + taxInPaise;
   if (!Number.isSafeInteger(totalInPaise)) {

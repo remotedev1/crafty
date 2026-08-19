@@ -9,10 +9,7 @@ export type BrandIdentity = Readonly<{
 
 const BrandContext = createContext<BrandIdentity>({ brandName: "Crafty", logoUrl: null });
 
-export function BrandProvider({
-  value,
-  children,
-}: Readonly<{ value: BrandIdentity; children: ReactNode }>) {
+export function BrandProvider({ value, children }: Readonly<{ value: BrandIdentity; children: ReactNode }>) {
   return <BrandContext.Provider value={value}>{children}</BrandContext.Provider>;
 }
 

@@ -42,7 +42,9 @@ describe("Server Action authorization integrity", () => {
   it("points every export classification at a real action policy", () => {
     for (const policyKey of Object.values(SERVER_ACTION_EXPORT_POLICY)) {
       expect(
-        SERVER_ACTION_POLICY_REGISTRY[policyKey as keyof typeof SERVER_ACTION_POLICY_REGISTRY],
+        SERVER_ACTION_POLICY_REGISTRY[
+          policyKey as keyof typeof SERVER_ACTION_POLICY_REGISTRY
+        ],
         `Missing Server Action policy ${policyKey}`,
       ).toBeDefined();
     }
@@ -61,7 +63,9 @@ describe("Server Action authorization integrity", () => {
       const next = rest.slice(1).search(/\nexport\s+async\s+function\s+/);
       const block = next >= 0 ? rest.slice(0, next + 1) : rest;
       const policy =
-        SERVER_ACTION_POLICY_REGISTRY[policyKey as keyof typeof SERVER_ACTION_POLICY_REGISTRY];
+        SERVER_ACTION_POLICY_REGISTRY[
+          policyKey as keyof typeof SERVER_ACTION_POLICY_REGISTRY
+        ];
 
       if (policy.kind === "PERMISSION" || policy.kind === "DYNAMIC_PERMISSION") {
         expect(

@@ -241,6 +241,7 @@ summary::-webkit-details-marker {
   scrollbar-color: var(--border) transparent;
 }
 
+
 @media (min-width: 768px) {
   .admin-search-trigger {
     min-width: 15rem;
@@ -251,6 +252,31 @@ summary::-webkit-details-marker {
   .admin-search-trigger kbd {
     margin-left: auto;
   }
+}
+
+
+/* Accessibility and touch ergonomics */
+:where(h1, h2, h3, h4, [id]) {
+  scroll-margin-top: 6rem;
+}
+
+.storefront-shell :focus-visible {
+  outline-color: #111111;
+  outline-offset: 4px;
+}
+
+@media (pointer: coarse) {
+  :where(button, summary, a.store-nav-link, a.store-icon-link, .admin-popover-link) {
+    min-height: 2.75rem;
+  }
+
+  :where(button, summary, a.store-icon-link, .admin-icon-button) {
+    min-width: 2.75rem;
+  }
+}
+
+[aria-busy="true"] {
+  cursor: progress;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -698,9 +724,7 @@ button[data-selected="true"] {
   letter-spacing: -0.01em;
 }
 
-.admin-content
-  form
-  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-content form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .admin-content form select,
 .admin-content form textarea {
   width: 100%;
@@ -718,9 +742,7 @@ button[data-selected="true"] {
     background-color 150ms ease;
 }
 
-.admin-content
-  form
-  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-content form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .admin-content form select {
   padding-inline: 0.95rem;
 }
@@ -736,17 +758,13 @@ button[data-selected="true"] {
   color: color-mix(in srgb, var(--muted-foreground) 75%, transparent);
 }
 
-.admin-content
-  form
-  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+.admin-content form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
 .admin-content form select:hover,
 .admin-content form textarea:hover {
   border-color: color-mix(in srgb, var(--foreground) 28%, var(--border));
 }
 
-.admin-content
-  form
-  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.admin-content form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 .admin-content form select:focus,
 .admin-content form textarea:focus {
   outline: none;
@@ -864,12 +882,11 @@ button[data-selected="true"] {
   .admin-content form .grid[class*="grid-cols-["] {
     grid-template-columns: minmax(0, 1fr) !important;
   }
+
 }
 
 @media (min-width: 640px) {
-  .admin-content
-    form
-    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .admin-content form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   .admin-content form select,
   .admin-content form textarea {
     font-size: 0.875rem;

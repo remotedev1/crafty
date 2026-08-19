@@ -35,10 +35,7 @@ export async function POST(request: Request) {
       deviceType: deviceTypeFromUserAgent(request.headers.get("user-agent")),
     });
   } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message === "This route is excluded from storefront analytics."
-    ) {
+    if (error instanceof Error && error.message === "This route is excluded from storefront analytics.") {
       return new Response(null, { status: 204 });
     }
     console.error("Unable to record Web Vital", error);

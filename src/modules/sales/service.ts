@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
-import {
-  HIGH_CONTENTION_TRANSACTION_OPTIONS,
-  runSerializableTransaction,
-} from "@/lib/serializable-transaction";
+import { HIGH_CONTENTION_TRANSACTION_OPTIONS, runSerializableTransaction } from "@/lib/serializable-transaction";
 import { MAX_SALE_MONEY_IN_PAISE } from "@/modules/sales/constants";
 import type { CreateReturnInput, CreateSaleInput } from "@/modules/sales/types";
 
@@ -65,6 +62,7 @@ async function serializable<T>(
   return runSerializableTransaction(operation, {
     ...HIGH_CONTENTION_TRANSACTION_OPTIONS,
     retryUniqueConstraint: true,
+    operationName: "sales",
   });
 }
 
@@ -215,18 +213,11 @@ export async function createSale(input: CreateSaleInput, actorId: string): Promi
         items: "Reduce item quantities or split this transaction into multiple sales.",
       });
     }
-    for (const [field, value] of [
-      ["discount", input.discountInPaise],
-      ["tax", input.taxInPaise],
-      ["paid", input.paidInPaise],
-    ] as const) {
+    for (const [field, value] of [["discount", input.discountInPaise], ["tax", input.taxInPaise], ["paid", input.paidInPaise]] as const) {
       if (!Number.isSafeInteger(value) || value < 0 || value > MAX_SALE_MONEY_IN_PAISE) {
-        throw new SaleConflictError(
-          "One or more sale amounts exceed the supported database range.",
-          {
-            [field]: "Enter an amount within the supported range.",
-          },
-        );
+        throw new SaleConflictError("One or more sale amounts exceed the supported database range.", {
+          [field]: "Enter an amount within the supported range.",
+        });
       }
     }
     if (input.discountInPaise > subtotalInPaise) {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import {
   ArrowUpRightIcon,
@@ -12,15 +13,18 @@ import {
   UsersIcon,
 } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { hasPermission, requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
-import { getCategoryCounts } from "@/modules/categories/repository";
-import { getProductCounts } from "@/modules/products/repository";
-import { getInventorySummary } from "@/modules/inventory/repository";
-import { getSalesSummary } from "@/modules/sales/repository";
+import {
+  CategorySummaryCard,
+  DashboardStatSkeleton,
+  InventorySummaryCard,
+  ProductSummaryCard,
+  RestrictedDashboardStat,
+  SalesSummaryCard,
+} from "@/modules/admin/components/dashboard-summary";
 
 const readiness = [
   ["Authentication", "Complete", "Secure sessions, recovery, verification"],
@@ -46,13 +50,6 @@ export default async function AdminPage() {
   const canReadCategories = hasPermission(access, PERMISSIONS.categoriesRead);
   const canReadInventory = hasPermission(access, PERMISSIONS.inventoryRead);
   const canReadSales = hasPermission(access, PERMISSIONS.salesRead);
-  const [productCounts, categoryCounts, inventorySummary, salesSummary] = await Promise.all([
-    canReadProducts ? getProductCounts() : null,
-    canReadCategories ? getCategoryCounts() : null,
-    canReadInventory ? getInventorySummary() : null,
-    canReadSales ? getSalesSummary() : null,
-  ]);
-
   return (
     <div className="space-y-8">
       <PageHeader
@@ -63,46 +60,54 @@ export default async function AdminPage() {
       />
 
       <section aria-label="Dashboard summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard
-          label="Products"
-          value={productCounts ? String(productCounts.total) : "Restricted"}
-          detail={
-            productCounts
-              ? `${productCounts.published} published · ${productCounts.draft} drafts`
-              : "Your role cannot view product totals."
-          }
-          icon={<ProductIcon />}
-        />
-        <StatCard
-          label="Categories"
-          value={categoryCounts ? String(categoryCounts.total) : "Restricted"}
-          detail={
-            categoryCounts
-              ? `${categoryCounts.active} active · ${categoryCounts.featured} featured`
-              : "Your role cannot view category totals."
-          }
-          icon={<CategoryIcon />}
-        />
-        <StatCard
-          label="Inventory"
-          value={inventorySummary ? String(inventorySummary.available) : "Restricted"}
-          detail={
-            inventorySummary
-              ? `${inventorySummary.low} low · ${inventorySummary.out} out of stock`
-              : "Your role cannot view inventory totals."
-          }
-          icon={<InventoryIcon />}
-        />
-        <StatCard
-          label="Sales revenue"
-          value={salesSummary ? formatCurrency(salesSummary.revenueInPaise / 100) : "Restricted"}
-          detail={
-            salesSummary
-              ? `${salesSummary.completed} completed · ${salesSummary.reserved} reserved`
-              : "Your role cannot view sales totals."
-          }
-          icon={<SalesIcon />}
-        />
+        {canReadProducts ? (
+          <Suspense fallback={<DashboardStatSkeleton label="Products" />}>
+            <ProductSummaryCard />
+          </Suspense>
+        ) : (
+          <RestrictedDashboardStat
+            label="Products"
+            detail="Your role cannot view product totals."
+            icon={<ProductIcon />}
+          />
+        )}
+
+        {canReadCategories ? (
+          <Suspense fallback={<DashboardStatSkeleton label="Categories" />}>
+            <CategorySummaryCard />
+          </Suspense>
+        ) : (
+          <RestrictedDashboardStat
+            label="Categories"
+            detail="Your role cannot view category totals."
+            icon={<CategoryIcon />}
+          />
+        )}
+
+        {canReadInventory ? (
+          <Suspense fallback={<DashboardStatSkeleton label="Inventory" />}>
+            <InventorySummaryCard />
+          </Suspense>
+        ) : (
+          <RestrictedDashboardStat
+            label="Inventory"
+            detail="Your role cannot view inventory totals."
+            icon={<InventoryIcon />}
+          />
+        )}
+
+        {canReadSales ? (
+          <Suspense fallback={<DashboardStatSkeleton label="Sales revenue" />}>
+            <SalesSummaryCard />
+          </Suspense>
+        ) : (
+          <RestrictedDashboardStat
+            label="Sales revenue"
+            detail="Your role cannot view sales totals."
+            icon={<SalesIcon />}
+          />
+        )}
+
         <StatCard
           label="Staff access"
           value={String(access.user.roles.length)}

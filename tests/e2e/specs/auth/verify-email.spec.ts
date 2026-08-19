@@ -26,7 +26,7 @@ test.describe("Crafty email verification", () => {
     await page.getByLabel("Email address").fill("not-an-email");
     await page.getByRole("button", { name: "Resend verification email" }).click();
 
-    await expect(page.getByRole("alert")).toHaveText("Enter a valid email address.");
+    await expect(page.getByText("Enter a valid email address.", { exact: true })).toBeVisible();
     expect(authRequests).toBe(0);
   });
 

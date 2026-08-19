@@ -84,9 +84,7 @@ function integerValue(input: string, label: string, errors: string[]): number | 
   if (!input) return undefined;
   const parsed = Number(input);
   if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > POSTGRES_INT_MAX) {
-    errors.push(
-      `${label} must be a non-negative whole number no greater than ${POSTGRES_INT_MAX.toLocaleString("en-US")}.`,
-    );
+    errors.push(`${label} must be a non-negative whole number no greater than ${POSTGRES_INT_MAX.toLocaleString("en-US")}.`);
     return undefined;
   }
   return parsed;

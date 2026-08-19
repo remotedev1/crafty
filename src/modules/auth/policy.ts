@@ -3,6 +3,7 @@ export const EMAIL_VERIFICATION_SECURITY = {
   expiresIn: 60 * 60 * 24,
 } as const;
 
+
 export const PASSWORD_RESET_SECURITY = {
   revokeSessionsOnPasswordReset: true,
   resetPasswordTokenExpiresIn: 60 * 60,
@@ -62,14 +63,12 @@ export function isAuthEmailValid(value: unknown): value is string {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized);
 }
 
-export function validateSignUpInput(
-  input: Readonly<{
-    name: unknown;
-    email: unknown;
-    password: unknown;
-    confirmPassword: unknown;
-  }>,
-): string | null {
+export function validateSignUpInput(input: Readonly<{
+  name: unknown;
+  email: unknown;
+  password: unknown;
+  confirmPassword: unknown;
+}>): string | null {
   if (!isDisplayNameValid(input.name)) {
     return `Use between ${AUTH_LIMITS.nameMin} and ${AUTH_LIMITS.nameMax} characters for your name.`;
   }
@@ -83,3 +82,4 @@ export function validateSignUpInput(
 export function validatePasswordResetRequest(email: unknown): string | null {
   return isAuthEmailValid(email) ? null : "Enter a valid email address.";
 }
+

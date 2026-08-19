@@ -5,9 +5,7 @@ export type PaymentState = "PENDING" | "COMPLETED" | "FAILED";
 export class PaymentPolicyError extends Error {}
 
 export function normalizePaymentState(value: unknown): PaymentState {
-  const state = String(value ?? "")
-    .trim()
-    .toUpperCase();
+  const state = String(value ?? "").trim().toUpperCase();
   if (state === "COMPLETED") return "COMPLETED";
   if (state === "FAILED") return "FAILED";
   return "PENDING";
@@ -37,10 +35,7 @@ export function createPhonePeAuthorization(username: string, password: string): 
 export function verifyPhonePeAuthorization(expected: string, received: string): boolean {
   const expectedBuffer = Buffer.from(expected);
   const receivedBuffer = Buffer.from(received);
-  return (
-    expectedBuffer.length === receivedBuffer.length &&
-    timingSafeEqual(expectedBuffer, receivedBuffer)
-  );
+  return expectedBuffer.length === receivedBuffer.length && timingSafeEqual(expectedBuffer, receivedBuffer);
 }
 
 export function shouldFinalizePayment(

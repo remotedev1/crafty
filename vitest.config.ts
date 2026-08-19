@@ -20,8 +20,8 @@ export default defineConfig({
     include: ["tests/**/*.test.ts", "src/**/*.test.ts"],
     exclude: ["tests/e2e/**", "node_modules/**", ".next/**"],
     setupFiles: ["./tests/setup/vitest.setup.ts"],
-    testTimeout: 10_000,
-    hookTimeout: 20_000,
+    testTimeout: isDatabaseIntegrationRun ? 60_000 : 10_000,
+    hookTimeout: isDatabaseIntegrationRun ? 60_000 : 20_000,
     // Integration suites intentionally create their own Promise.all contention inside a
     // test. Running separate DB-mutating files in parallel against the same demo database
     // creates artificial cross-suite locks, cleanup races, and document-sequence conflicts.

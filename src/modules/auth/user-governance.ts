@@ -33,7 +33,10 @@ export function isSuperAdminSubject(subject: Pick<UserGovernanceActor, "roles">)
   return subject.roles.includes(ROLE_KEYS.superAdmin);
 }
 
-export function assertCanManageTarget(actor: UserGovernanceActor, target: UserGovernanceTarget) {
+export function assertCanManageTarget(
+  actor: UserGovernanceActor,
+  target: UserGovernanceTarget,
+) {
   if (target.roles.includes(ROLE_KEYS.superAdmin) && !isSuperAdminSubject(actor)) {
     throw new UserGovernanceError(
       "Only a Super Admin may manage another Super Admin account.",
@@ -72,7 +75,11 @@ export function assertCanMutateRole(
     );
   }
 
-  if (operation === "remove" && roleKey === ROLE_KEYS.superAdmin && actor.id === target.id) {
+  if (
+    operation === "remove" &&
+    roleKey === ROLE_KEYS.superAdmin &&
+    actor.id === target.id
+  ) {
     throw new UserGovernanceError(
       "You cannot remove your own Super Admin role.",
       "SELF_SUPER_ADMIN_REMOVAL",

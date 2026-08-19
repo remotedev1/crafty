@@ -18,6 +18,7 @@ export function ProductCard({ product }: Readonly<{ product: ProductCardData }>)
               src={product.cover?.url}
               alt={product.cover?.alt ?? product.name}
               transformWidth={900}
+              transformHeight={1125}
               className="store-product-image"
             />
             {product.hover ? (
@@ -25,6 +26,7 @@ export function ProductCard({ product }: Readonly<{ product: ProductCardData }>)
                 src={product.hover.url}
                 alt={product.hover.alt}
                 transformWidth={900}
+                transformHeight={1125}
                 className="store-product-image store-product-hover-image"
               />
             ) : null}

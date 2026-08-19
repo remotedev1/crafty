@@ -14,11 +14,10 @@ export type ProductMediaInput = MediaAssetInput &
     altText?: string;
   }>;
 
-export type VariantMediaInput = MediaAssetInput &
-  Readonly<{
-    position: number;
-    altText?: string;
-  }>;
+export type VariantMediaInput = MediaAssetInput & Readonly<{
+  position: number;
+  altText?: string;
+}>;
 
 export type ProductVariantInput = Readonly<{
   id?: string;

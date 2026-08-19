@@ -4,5 +4,5 @@ import { runSerializableTransaction } from "@/lib/serializable-transaction";
 export function runAuthSerializable<T>(
   work: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  return runSerializableTransaction(work);
+  return runSerializableTransaction(work, { operationName: "auth" });
 }

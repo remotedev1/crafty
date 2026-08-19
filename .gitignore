@@ -14,7 +14,7 @@
 # local environment files
 .env
 .env.local
-.env.*.local
+.env.*
 !.env.example
 
 # logs
@@ -42,3 +42,6 @@ blob-report/
 
 # Live business-test console output
 .test-results/
+
+# Database backups are operational artifacts and may contain production data
+/backups/

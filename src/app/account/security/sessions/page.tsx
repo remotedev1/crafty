@@ -59,35 +59,23 @@ export default async function AccountSessionsPage({ searchParams }: SessionsPage
           </Link>
         </header>
 
-        <section
-          className="mt-8 rounded-[2rem] border bg-surface p-6 sm:mt-10 sm:p-9 lg:p-12"
-          data-testid="active-sessions-hero"
-        >
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">
-            Active sessions
-          </p>
+        <section className="mt-8 rounded-[2rem] border bg-surface p-6 sm:mt-10 sm:p-9 lg:p-12" data-testid="active-sessions-hero">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">Active sessions</p>
           <h1 className="mt-3 max-w-3xl font-display text-4xl font-semibold tracking-tight sm:text-5xl">
             Devices signed in to Crafty.
           </h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">
-            Review active sessions and remove access from a browser or device you no longer
-            recognize. Crafty never displays session tokens here.
+            Review active sessions and remove access from a browser or device you no longer recognize. Crafty never displays session tokens here.
           </p>
         </section>
 
         {revoked ? (
-          <p
-            role="status"
-            className="mt-5 rounded-2xl border bg-surface px-5 py-4 text-sm font-semibold"
-          >
+          <p role="status" className="mt-5 rounded-2xl border bg-surface px-5 py-4 text-sm font-semibold">
             The selected session has been revoked.
           </p>
         ) : null}
         {error ? (
-          <p
-            role="alert"
-            className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-semibold text-red-800"
-          >
+          <p role="alert" className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-semibold text-red-800">
             Unable to revoke that session. Refresh this page and try again.
           </p>
         ) : null}
@@ -109,9 +97,7 @@ export default async function AccountSessionsPage({ searchParams }: SessionsPage
                     <div className="flex flex-wrap items-center gap-3">
                       <h2 className="font-display text-2xl font-semibold">{session.device}</h2>
                       {session.isCurrent ? (
-                        <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">
-                          Current session
-                        </span>
+                        <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">Current session</span>
                       ) : null}
                     </div>
                     <p className="mt-2 text-sm font-semibold">{session.browser}</p>
@@ -123,21 +109,15 @@ export default async function AccountSessionsPage({ searchParams }: SessionsPage
                       </div>
                       <div>
                         <dt className="text-muted-foreground">Signed in</dt>
-                        <dd className="mt-1 font-semibold">
-                          {formatSessionDate(session.createdAt)}
-                        </dd>
+                        <dd className="mt-1 font-semibold">{formatSessionDate(session.createdAt)}</dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">Last refreshed</dt>
-                        <dd className="mt-1 font-semibold">
-                          {formatSessionDate(session.updatedAt)}
-                        </dd>
+                        <dd className="mt-1 font-semibold">{formatSessionDate(session.updatedAt)}</dd>
                       </div>
                       <div>
                         <dt className="text-muted-foreground">Expires</dt>
-                        <dd className="mt-1 font-semibold">
-                          {formatSessionDate(session.expiresAt)}
-                        </dd>
+                        <dd className="mt-1 font-semibold">{formatSessionDate(session.expiresAt)}</dd>
                       </div>
                     </dl>
                   </div>
@@ -159,13 +139,8 @@ export default async function AccountSessionsPage({ searchParams }: SessionsPage
           )}
         </section>
 
-        <section
-          className="mt-8 rounded-3xl border bg-surface-muted p-6 sm:p-8"
-          aria-labelledby="bulk-session-actions"
-        >
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
-            Bulk actions
-          </p>
+        <section className="mt-8 rounded-3xl border bg-surface-muted p-6 sm:p-8" aria-labelledby="bulk-session-actions">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Bulk actions</p>
           <h2 id="bulk-session-actions" className="mt-2 font-display text-2xl font-semibold">
             Secure multiple devices.
           </h2>

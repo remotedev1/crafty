@@ -20,7 +20,10 @@ function secret(): string {
 }
 
 function enabled(): boolean {
-  return process.env.NODE_ENV !== "production" && process.env.PAYMENT_DUMMY_ENABLED === "1";
+  return (
+    (process.env.NODE_ENV !== "production" || process.env.PLAYWRIGHT_TEST === "true") &&
+    process.env.PAYMENT_DUMMY_ENABLED === "1"
+  );
 }
 
 function outcome(): DummyOutcome {

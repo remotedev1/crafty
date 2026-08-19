@@ -3,7 +3,11 @@ type AuthErrorLike = Readonly<{
   status?: number | null | undefined;
 }>;
 
-const RATE_LIMIT_CODES = new Set(["TOO_MANY_REQUESTS", "RATE_LIMITED", "RATE_LIMIT_EXCEEDED"]);
+const RATE_LIMIT_CODES = new Set([
+  "TOO_MANY_REQUESTS",
+  "RATE_LIMITED",
+  "RATE_LIMIT_EXCEEDED",
+]);
 
 /**
  * Convert provider/internal authentication errors into stable public copy.

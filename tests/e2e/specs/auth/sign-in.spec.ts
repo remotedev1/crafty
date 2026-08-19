@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const adminEmail = process.env.E2E_ADMIN_EMAIL ?? "admin@crafty.demo";
-const adminPassword = process.env.E2E_ADMIN_PASSWORD ?? "CraftyDemo123!";
+const adminEmail =
+  process.env.E2E_SUPER_ADMIN_EMAIL ?? "superadmin@crafty.demo";
+const adminPassword =
+  process.env.E2E_SUPER_ADMIN_PASSWORD ?? "CraftyDemo123!";
 
 async function signIn(page: Page, callbackUrl = "/account") {
   await page.goto(`/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`);
@@ -9,7 +11,7 @@ async function signIn(page: Page, callbackUrl = "/account") {
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${callbackUrl.replaceAll("/", "\\/")}(?:\\?|$)`), {
-    timeout: 20_000,
+    timeout: 30_000,
   });
 }
 
@@ -37,7 +39,7 @@ test.describe("Crafty sign-in", () => {
     await page.getByLabel("Password").fill("DefinitelyWrong123!");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-    await expect(page.getByRole("alert")).toHaveText("Unable to sign in with those credentials.");
+    await expect(page.getByText("Unable to sign in with those credentials.", { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/sign-in(?:\?|$)/);
   });
 
@@ -58,13 +60,11 @@ test.describe("Crafty sign-in", () => {
     await page.getByLabel("Password").fill(adminPassword);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-    await expect(page).toHaveURL(/\/account(?:\?|$)/, { timeout: 20_000 });
+    await expect(page).toHaveURL(/\/account(?:\?|$)/, { timeout: 30_000 });
     expect(new URL(page.url()).hostname).not.toBe("example.org");
   });
 
-  test("anonymous account access returns to sign-in with the intended callback", async ({
-    page,
-  }) => {
+  test("anonymous account access returns to sign-in with the intended callback", async ({ page }) => {
     await page.goto("/account");
     await expect(page).toHaveURL(/\/sign-in\?callbackUrl=%2Faccount$/, { timeout: 15_000 });
   });

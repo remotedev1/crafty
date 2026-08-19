@@ -34,11 +34,11 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
     ? "Installation complete. Sign in with the Super Admin account you just created."
     : params.registered
       ? "Your account was created. Sign in to continue."
-      : params.reset
-        ? "Your password was updated. Sign in with the new password."
-        : params.verified
-          ? "Your email was verified. You can now sign in."
-          : null;
+    : params.reset
+      ? "Your password was updated. Sign in with the new password."
+      : params.verified
+        ? "Your email was verified. You can now sign in."
+        : null;
 
   return (
     <AuthShell

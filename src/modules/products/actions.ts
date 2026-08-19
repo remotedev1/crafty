@@ -111,11 +111,7 @@ export async function updateVariantMediaAction(
   try {
     const { parseVariantMediaFormData } = await import("@/modules/products/validation");
     const { updateVariantMedia } = await import("@/modules/products/service");
-    result = await updateVariantMedia(
-      variantId,
-      parseVariantMediaFormData(formData),
-      access.user.id,
-    );
+    result = await updateVariantMedia(variantId, parseVariantMediaFormData(formData), access.user.id);
   } catch (error) {
     return failure(error);
   }

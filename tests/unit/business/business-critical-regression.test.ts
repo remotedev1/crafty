@@ -182,9 +182,7 @@ describe("checkout / online-order regression coverage", () => {
   it("rejects checkout without a valid cart, provider, key, or Indian address", () => {
     expect(() => parseCheckoutInput({ ...validCheckout(), lines: [] })).toThrow(/cart is empty/i);
     expect(() => parseCheckoutInput({ ...validCheckout(), providerKey: "" })).toThrow(/provider/i);
-    expect(() => parseCheckoutInput({ ...validCheckout(), checkoutKey: "bad" })).toThrow(
-      /checkout key/i,
-    );
+    expect(() => parseCheckoutInput({ ...validCheckout(), checkoutKey: "bad" })).toThrow(/checkout key/i);
     expect(() =>
       parseCheckoutInput({
         ...validCheckout(),
@@ -337,12 +335,8 @@ describe("documented hardening gaps", () => {
       taxRateBps: 1_800,
     };
     expect(() => calculateOrderAmounts(-1, settings)).toThrow(/non-negative/i);
-    expect(() => calculateOrderAmounts(1, { ...settings, flatShippingInPaise: -1 })).toThrow(
-      /non-negative/i,
-    );
-    expect(() => calculateOrderAmounts(1, { ...settings, taxRateBps: Number.NaN })).toThrow(
-      /tax rate/i,
-    );
+    expect(() => calculateOrderAmounts(1, { ...settings, flatShippingInPaise: -1 })).toThrow(/non-negative/i);
+    expect(() => calculateOrderAmounts(1, { ...settings, taxRateBps: Number.NaN })).toThrow(/tax rate/i);
   });
 
   it("validates adjustPriceByPercent inputs are finite safe values before price mutation", () => {

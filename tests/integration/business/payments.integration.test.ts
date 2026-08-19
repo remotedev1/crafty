@@ -31,9 +31,7 @@ let previousDummySecret: string | undefined;
 let previousDummyOutcome: string | undefined;
 let previousWebhookUsername: string | undefined;
 let previousWebhookPassword: string | undefined;
-let previousCommerceSettings: Awaited<
-  ReturnType<typeof prisma.commerceSettings.findUnique>
-> | null = null;
+let previousCommerceSettings: Awaited<ReturnType<typeof prisma.commerceSettings.findUnique>> | null = null;
 
 beforeEach(async () => {
   previousDummyEnabled = process.env.PAYMENT_DUMMY_ENABLED;
@@ -161,9 +159,7 @@ async function checkout(fixture: Fixture, quantity = 2) {
     "http://localhost:3000",
   );
   fixture.orderIds.push(result.orderId);
-  const attempt = await prisma.paymentAttempt.findFirstOrThrow({
-    where: { orderId: result.orderId },
-  });
+  const attempt = await prisma.paymentAttempt.findFirstOrThrow({ where: { orderId: result.orderId } });
   fixture.merchantReferences.push(attempt.merchantReference);
   const order = await prisma.onlineOrder.findUniqueOrThrow({ where: { id: result.orderId } });
   return { result, attempt, order };
@@ -171,9 +167,7 @@ async function checkout(fixture: Fixture, quantity = 2) {
 
 async function snapshot(fixture: Fixture, orderId: string) {
   const order = await prisma.onlineOrder.findUniqueOrThrow({ where: { id: orderId } });
-  const inventory = await prisma.inventoryItem.findUniqueOrThrow({
-    where: { id: fixture.inventoryItemId },
-  });
+  const inventory = await prisma.inventoryItem.findUniqueOrThrow({ where: { id: fixture.inventoryItemId } });
   const attempt = await prisma.paymentAttempt.findFirstOrThrow({ where: { orderId } });
   const saleCount = await prisma.sale.count({ where: { id: order.saleId ?? "__none__" } });
   const saleOut = await prisma.inventoryMovement.findMany({
@@ -205,9 +199,7 @@ afterEach(async () => {
     const saleIds = orders.flatMap(({ saleId }) => (saleId ? [saleId] : []));
 
     if (saleIds.length) {
-      await prisma.saleReturnItem.deleteMany({
-        where: { saleReturn: { saleId: { in: saleIds } } },
-      });
+      await prisma.saleReturnItem.deleteMany({ where: { saleReturn: { saleId: { in: saleIds } } } });
       await prisma.saleReturn.deleteMany({ where: { saleId: { in: saleIds } } });
       await prisma.saleItem.deleteMany({ where: { saleId: { in: saleIds } } });
     }
@@ -228,9 +220,7 @@ afterEach(async () => {
     await prisma.inventoryReservationMovement.deleteMany({
       where: { inventoryItemId: fixture.inventoryItemId },
     });
-    await prisma.inventoryMovement.deleteMany({
-      where: { inventoryItemId: fixture.inventoryItemId },
-    });
+    await prisma.inventoryMovement.deleteMany({ where: { inventoryItemId: fixture.inventoryItemId } });
     await prisma.inventoryItem.deleteMany({ where: { id: fixture.inventoryItemId } });
     await prisma.productVariant.deleteMany({ where: { id: fixture.variantId } });
     await prisma.product.deleteMany({ where: { id: fixture.productId } });
@@ -280,11 +270,7 @@ integration("payments, callbacks, and idempotency database integration", () => {
     expect(state.attempt.status).toBe("COMPLETED");
     expect(state.inventory).toMatchObject({ onHand: 7, reserved: 0 });
     expect(state.saleOut).toHaveLength(1);
-    expect(state.saleOut[0]).toMatchObject({
-      quantityDelta: -3,
-      balanceBefore: 10,
-      balanceAfter: 7,
-    });
+    expect(state.saleOut[0]).toMatchObject({ quantityDelta: -3, balanceBefore: 10, balanceAfter: 7 });
     expect(state.reservationMovements.map(({ type }) => type)).toEqual(["RESERVE", "CONSUME"]);
     expect(state.events.filter(({ type }) => type === "PAYMENT_COMPLETED")).toHaveLength(1);
 
@@ -292,11 +278,7 @@ integration("payments, callbacks, and idempotency database integration", () => {
     const saleItems = await prisma.saleItem.findMany({ where: { saleId: sale.id } });
     expect(sale).toMatchObject({ status: "COMPLETED", channel: "WEBSITE", paymentStatus: "PAID" });
     expect(saleItems).toHaveLength(1);
-    expect(saleItems[0]).toMatchObject({
-      variantId: fixture.variantId,
-      quantity: 3,
-      fulfilledQuantity: 3,
-    });
+    expect(saleItems[0]).toMatchObject({ variantId: fixture.variantId, quantity: 3, fulfilledQuantity: 3 });
   });
 
   it("treats repeated successful callbacks as idempotent and never deducts stock twice", async () => {
@@ -305,9 +287,7 @@ integration("payments, callbacks, and idempotency database integration", () => {
 
     await processDummyPaymentOutcome(attempt.merchantReference, order.totalInPaise, "COMPLETED");
     await processDummyPaymentOutcome(attempt.merchantReference, order.totalInPaise, "COMPLETED");
-    await finalizePaidOrder(attempt.merchantReference, "duplicate-provider-order", {
-      duplicate: true,
-    });
+    await finalizePaidOrder(attempt.merchantReference, "duplicate-provider-order", { duplicate: true });
 
     const state = await snapshot(fixture, result.orderId);
     expect(state.inventory).toMatchObject({ onHand: 4, reserved: 0 });
@@ -344,11 +324,7 @@ integration("payments, callbacks, and idempotency database integration", () => {
     await processDummyPaymentOutcome(attempt.merchantReference, order.totalInPaise, "FAILED");
 
     const state = await snapshot(fixture, result.orderId);
-    expect(state.order).toMatchObject({
-      status: "PAYMENT_FAILED",
-      paymentStatus: "FAILED",
-      saleId: null,
-    });
+    expect(state.order).toMatchObject({ status: "PAYMENT_FAILED", paymentStatus: "FAILED", saleId: null });
     expect(state.attempt.status).toBe("FAILED");
     expect(state.inventory).toMatchObject({ onHand: 9, reserved: 0 });
     expect(state.saleOut).toHaveLength(0);
@@ -450,15 +426,12 @@ integration("payments, callbacks, and idempotency database integration", () => {
       where: { merchantReference: attempt.merchantReference },
     });
     expect(webhooks).toHaveLength(1);
-    expect(webhooks[0]).toMatchObject({
-      providerKey: "phonepe",
-      processed: true,
-      processingResult: "accepted",
-    });
+    expect(webhooks[0]).toMatchObject({ providerKey: "phonepe", processed: true, processingResult: "accepted" });
     expect(state.order.status).toBe("CONFIRMED");
     expect(state.saleOut).toHaveLength(1);
     expect(state.inventory).toMatchObject({ onHand: 3, reserved: 0 });
   });
+
 
   it("converges ten concurrent successful callbacks into one exact-once completion", async () => {
     const fixture = await createFixture(20);
@@ -492,16 +465,12 @@ integration("payments, callbacks, and idempotency database integration", () => {
 
     expect(outcomes.every(({ status }) => status === "fulfilled")).toBe(true);
     const state = await snapshot(fixture, result.orderId);
-    expect(state.order).toMatchObject({
-      status: "PAYMENT_FAILED",
-      paymentStatus: "FAILED",
-      saleId: null,
-    });
+    expect(state.order).toMatchObject({ status: "PAYMENT_FAILED", paymentStatus: "FAILED", saleId: null });
     expect(state.inventory).toMatchObject({ onHand: 12, reserved: 0 });
     expect(state.reservationMovements.filter(({ type }) => type === "RELEASE")).toHaveLength(1);
     expect(state.events.filter(({ type }) => type === "PAYMENT_FAILED")).toHaveLength(1);
     expect(state.saleOut).toHaveLength(0);
-  });
+  }, 60_000);
 
   it("keeps the database consistent when payment success and failure race each other", async () => {
     const fixture = await createFixture(10);
@@ -517,12 +486,8 @@ integration("payments, callbacks, and idempotency database integration", () => {
     expect(state.inventory.onHand).toBeGreaterThanOrEqual(7);
     expect(state.inventory.onHand).toBeLessThanOrEqual(10);
     expect(state.saleOut.length).toBeLessThanOrEqual(1);
-    expect(
-      state.reservationMovements.filter(({ type }) => type === "CONSUME").length,
-    ).toBeLessThanOrEqual(1);
-    expect(
-      state.reservationMovements.filter(({ type }) => type === "RELEASE").length,
-    ).toBeLessThanOrEqual(1);
+    expect(state.reservationMovements.filter(({ type }) => type === "CONSUME").length).toBeLessThanOrEqual(1);
+    expect(state.reservationMovements.filter(({ type }) => type === "RELEASE").length).toBeLessThanOrEqual(1);
 
     if (state.order.saleId) {
       expect(state.order.status).toBe("CONFIRMED");
@@ -539,14 +504,8 @@ integration("payments, callbacks, and idempotency database integration", () => {
   it("deduplicates a concurrent burst of identical verified PhonePe webhooks", async () => {
     const fixture = await createFixture(9);
     const { result, attempt, order } = await checkout(fixture, 3);
-    await prisma.onlineOrder.update({
-      where: { id: result.orderId },
-      data: { paymentProviderKey: "phonepe" },
-    });
-    await prisma.paymentAttempt.update({
-      where: { id: attempt.id },
-      data: { providerKey: "phonepe" },
-    });
+    await prisma.onlineOrder.update({ where: { id: result.orderId }, data: { paymentProviderKey: "phonepe" } });
+    await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { providerKey: "phonepe" } });
 
     const rawBody = JSON.stringify({
       event: "checkout.order.completed",
@@ -561,12 +520,11 @@ integration("payments, callbacks, and idempotency database integration", () => {
       process.env.PHONEPE_WEBHOOK_USERNAME!,
       process.env.PHONEPE_WEBHOOK_PASSWORD!,
     );
-    const makeRequest = () =>
-      new Request("http://localhost/api/payments/phonepe/webhook", {
-        method: "POST",
-        headers: { authorization },
-        body: rawBody,
-      });
+    const makeRequest = () => new Request("http://localhost/api/payments/phonepe/webhook", {
+      method: "POST",
+      headers: { authorization },
+      body: rawBody,
+    });
 
     const outcomes = await Promise.allSettled(
       Array.from({ length: 10 }, () => processPhonePeWebhook(makeRequest(), rawBody)),
@@ -587,14 +545,8 @@ integration("payments, callbacks, and idempotency database integration", () => {
   it("rejects an invalid PhonePe webhook authorization before persisting an event", async () => {
     const fixture = await createFixture(5);
     const { result, attempt, order } = await checkout(fixture, 1);
-    await prisma.onlineOrder.update({
-      where: { id: result.orderId },
-      data: { paymentProviderKey: "phonepe" },
-    });
-    await prisma.paymentAttempt.update({
-      where: { id: attempt.id },
-      data: { providerKey: "phonepe" },
-    });
+    await prisma.onlineOrder.update({ where: { id: result.orderId }, data: { paymentProviderKey: "phonepe" } });
+    await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { providerKey: "phonepe" } });
 
     const rawBody = JSON.stringify({
       event: "checkout.order.completed",
@@ -612,11 +564,7 @@ integration("payments, callbacks, and idempotency database integration", () => {
     });
 
     await expect(processPhonePeWebhook(request, rawBody)).rejects.toThrow();
-    expect(
-      await prisma.paymentWebhookEvent.count({
-        where: { merchantReference: attempt.merchantReference },
-      }),
-    ).toBe(0);
+    expect(await prisma.paymentWebhookEvent.count({ where: { merchantReference: attempt.merchantReference } })).toBe(0);
     const state = await snapshot(fixture, result.orderId);
     expect(state.order.saleId).toBeNull();
     expect(state.inventory).toMatchObject({ onHand: 5, reserved: 1 });
@@ -626,14 +574,8 @@ integration("payments, callbacks, and idempotency database integration", () => {
     const fixture = await createFixture(6);
     const { result, attempt, order } = await checkout(fixture, 2);
 
-    await prisma.onlineOrder.update({
-      where: { id: result.orderId },
-      data: { paymentProviderKey: "phonepe" },
-    });
-    await prisma.paymentAttempt.update({
-      where: { id: attempt.id },
-      data: { providerKey: "phonepe" },
-    });
+    await prisma.onlineOrder.update({ where: { id: result.orderId }, data: { paymentProviderKey: "phonepe" } });
+    await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { providerKey: "phonepe" } });
 
     const rawBody = JSON.stringify({
       event: "checkout.order.completed",
@@ -654,9 +596,7 @@ integration("payments, callbacks, and idempotency database integration", () => {
       body: rawBody,
     });
 
-    await expect(processPhonePeWebhook(request, rawBody)).rejects.toThrow(
-      "Payment amount mismatch",
-    );
+    await expect(processPhonePeWebhook(request, rawBody)).rejects.toThrow("Payment amount mismatch");
 
     const state = await snapshot(fixture, result.orderId);
     const webhook = await prisma.paymentWebhookEvent.findFirstOrThrow({

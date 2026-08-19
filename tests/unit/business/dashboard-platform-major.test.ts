@@ -22,10 +22,7 @@ import {
 } from "@/modules/commerce/validation";
 import { normalizePublicPath, referrerHostname } from "@/modules/analytics/validation";
 import { formatPriceRange, parseRupeesToPaise } from "@/modules/storefront/format";
-import {
-  buildStorefrontQueryString,
-  parseStorefrontProductQuery,
-} from "@/modules/storefront/query";
+import { buildStorefrontQueryString, parseStorefrontProductQuery } from "@/modules/storefront/query";
 import { resolveVariantMedia } from "@/modules/storefront/variant-media";
 import {
   MAX_WISHLIST_ITEMS,
@@ -55,15 +52,10 @@ function checkout(overrides: Record<string, unknown> = {}) {
 
 describe("dashboard orders / checkout / payment", () => {
   it("merges cart lines and caps per-variant quantities", () => {
-    expect(
-      normalizeCartLines(
-        [
-          { variantId: "variant_12345678", quantity: 8 },
-          { variantId: "variant_12345678", quantity: 8 },
-        ],
-        10,
-      ),
-    ).toEqual([{ variantId: "variant_12345678", quantity: 10 }]);
+    expect(normalizeCartLines([
+      { variantId: "variant_12345678", quantity: 8 },
+      { variantId: "variant_12345678", quantity: 8 },
+    ], 10)).toEqual([{ variantId: "variant_12345678", quantity: 10 }]);
   });
 
   it("validates checkout identity, provider, cart and India-only shipping", () => {
@@ -74,13 +66,11 @@ describe("dashboard orders / checkout / payment", () => {
   });
 
   it("calculates shipping, tax and totals in paise", () => {
-    expect(
-      calculateOrderAmounts(10_000, {
-        flatShippingInPaise: 500,
-        freeShippingThresholdPaise: 10_000,
-        taxRateBps: 1_800,
-      }),
-    ).toEqual({
+    expect(calculateOrderAmounts(10_000, {
+      flatShippingInPaise: 500,
+      freeShippingThresholdPaise: 10_000,
+      taxRateBps: 1_800,
+    })).toEqual({
       subtotalInPaise: 10_000,
       discountInPaise: 0,
       shippingInPaise: 0,
@@ -115,16 +105,14 @@ describe("dashboard orders / checkout / payment", () => {
 
 describe("storefront catalogue query behavior", () => {
   it("normalizes filters, pagination and supported sort values", () => {
-    expect(
-      parseStorefrontProductQuery({
-        q: " pearl ",
-        category: "/rings",
-        minPrice: "100",
-        maxPrice: "500",
-        sort: "featured",
-        page: "3",
-      }),
-    ).toMatchObject({
+    expect(parseStorefrontProductQuery({
+      q: " pearl ",
+      category: "/rings",
+      minPrice: "100",
+      maxPrice: "500",
+      sort: "featured",
+      page: "3",
+    })).toMatchObject({
       query: "pearl",
       categoryPath: "/rings",
       minimumPriceInPaise: 10_000,
@@ -137,18 +125,14 @@ describe("storefront catalogue query behavior", () => {
   });
 
   it("drops invalid filters to safe defaults", () => {
-    expect(
-      parseStorefrontProductQuery({ sort: "danger", page: "-1", minPrice: "-10" }),
-    ).toMatchObject({
+    expect(parseStorefrontProductQuery({ sort: "danger", page: "-1", minPrice: "-10" })).toMatchObject({
       sort: "newest",
       page: 1,
     });
   });
 
   it("builds filter URLs without stale parameters", () => {
-    expect(buildStorefrontQueryString({ q: "ring", page: "3" }, { page: 1, q: undefined })).toBe(
-      "?page=1",
-    );
+    expect(buildStorefrontQueryString({ q: "ring", page: "3" }, { page: 1, q: undefined })).toBe("?page=1");
   });
 
   it("uses selected variant media when available and product media as fallback", () => {
@@ -166,22 +150,17 @@ describe("storefront catalogue query behavior", () => {
 
 describe("wishlist business rules", () => {
   it("deduplicates, trims and excludes demo/invalid wishlist IDs", () => {
-    expect(
-      normalizeWishlistProductIds([
-        " product_12345678 ",
-        "product_12345678",
-        "demo-product",
-        "",
-        123,
-      ]),
-    ).toEqual(["product_12345678"]);
+    expect(normalizeWishlistProductIds([
+      " product_12345678 ",
+      "product_12345678",
+      "demo-product",
+      "",
+      123,
+    ])).toEqual(["product_12345678"]);
   });
 
   it("caps guest wishlist size and round-trips storage safely", () => {
-    const values = Array.from(
-      { length: MAX_WISHLIST_ITEMS + 20 },
-      (_, i) => `product_${String(i).padStart(8, "0")}`,
-    );
+    const values = Array.from({ length: MAX_WISHLIST_ITEMS + 20 }, (_, i) => `product_${String(i).padStart(8, "0")}`);
     const normalized = normalizeWishlistProductIds(values);
     expect(normalized).toHaveLength(MAX_WISHLIST_ITEMS);
     expect(parseStoredWishlist(serializeWishlist(normalized))).toEqual(normalized);

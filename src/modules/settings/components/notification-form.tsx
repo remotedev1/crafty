@@ -7,8 +7,7 @@ import { SettingsActionMessage } from "@/modules/settings/components/action-mess
 import { initialSettingsActionState } from "@/modules/settings/state";
 import type { NotificationSettings } from "@/modules/settings/types";
 
-const inputClass =
-  "mt-2 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
+const inputClass = "mt-2 min-h-12 w-full rounded-xl border bg-background px-4 py-2.5 text-base sm:text-sm";
 
 const EVENTS = [
   ["lowStockEnabled", "Low stock", "A variant falls at or below its reorder point."],
@@ -80,9 +79,7 @@ export function NotificationSettingsForm({
               placeholder="https://automation.example/webhooks/crafty"
             />
             {state.fieldErrors?.webhookUrl ? (
-              <span data-field-error="true" role="alert" aria-live="polite">
-                {state.fieldErrors.webhookUrl}
-              </span>
+              <span data-field-error="true" role="alert" aria-live="polite">{state.fieldErrors.webhookUrl}</span>
             ) : null}
           </label>
           <label className="text-sm font-semibold">

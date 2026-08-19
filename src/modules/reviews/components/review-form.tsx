@@ -111,9 +111,7 @@ export function ReviewForm({
           ))}
         </div>
         {state.fieldErrors?.rating ? (
-          <p data-field-error="true" role="alert" aria-live="polite">
-            {state.fieldErrors.rating}
-          </p>
+          <p data-field-error="true" role="alert" aria-live="polite">{state.fieldErrors.rating}</p>
         ) : null}
       </fieldset>
 
@@ -127,9 +125,7 @@ export function ReviewForm({
           className="mt-2 min-h-11 w-full border border-black/20 px-3 text-sm outline-none focus:border-black"
         />
         {state.fieldErrors?.displayName ? (
-          <span data-field-error="true" role="alert" aria-live="polite">
-            {state.fieldErrors.displayName}
-          </span>
+          <span data-field-error="true" role="alert" aria-live="polite">{state.fieldErrors.displayName}</span>
         ) : null}
       </label>
       <label className="block text-sm font-medium">
@@ -143,9 +139,7 @@ export function ReviewForm({
           placeholder="Beautifully made and comfortable"
         />
         {state.fieldErrors?.title ? (
-          <span data-field-error="true" role="alert" aria-live="polite">
-            {state.fieldErrors.title}
-          </span>
+          <span data-field-error="true" role="alert" aria-live="polite">{state.fieldErrors.title}</span>
         ) : null}
       </label>
       <label className="block text-sm font-medium">
@@ -161,9 +155,7 @@ export function ReviewForm({
           placeholder="Tell other customers about the finish, fit, packaging, and your overall experience."
         />
         {state.fieldErrors?.body ? (
-          <span data-field-error="true" role="alert" aria-live="polite">
-            {state.fieldErrors.body}
-          </span>
+          <span data-field-error="true" role="alert" aria-live="polite">{state.fieldErrors.body}</span>
         ) : null}
       </label>
 
@@ -217,9 +209,7 @@ export function ReviewForm({
           </label>
         ) : null}
         {uploadError || state.fieldErrors?.images ? (
-          <p data-field-error="true" role="alert" aria-live="polite">
-            {uploadError || state.fieldErrors?.images}
-          </p>
+          <p data-field-error="true" role="alert" aria-live="polite">{uploadError || state.fieldErrors?.images}</p>
         ) : null}
       </div>
 

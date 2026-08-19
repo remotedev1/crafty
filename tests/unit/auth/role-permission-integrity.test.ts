@@ -47,7 +47,9 @@ describe("roles and permissions integrity", () => {
   });
 
   it("server action independently requires roles.manage", () => {
-    expect(actionSource).toContain('requirePermission(PERMISSIONS.rolesManage, "/admin/roles")');
+    expect(actionSource).toContain(
+      "requirePermission(PERMISSIONS.rolesManage, \"/admin/roles\")",
+    );
   });
 
   it("revokes sessions for users affected by a permission change", () => {

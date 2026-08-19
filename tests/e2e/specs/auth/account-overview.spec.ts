@@ -1,7 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const adminEmail = process.env.E2E_ADMIN_EMAIL ?? "admin@crafty.demo";
-const adminPassword = process.env.E2E_ADMIN_PASSWORD ?? "CraftyDemo123!";
+const adminEmail =
+  process.env.PLAYWRIGHT_ADMIN_EMAIL ??
+  "admin@crafty.demo";
+
+const adminPassword =
+  process.env.PLAYWRIGHT_ADMIN_PASSWORD ??
+  "CraftyDemo123!";
 
 async function signIn(page: Page, callbackUrl = "/account") {
   await page.goto(`/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`);
@@ -21,29 +26,15 @@ test.describe("Crafty account overview", () => {
     await expect(page.getByTestId("account-hero")).toHaveCount(0);
   });
 
-  test("renders the authenticated account hub without dropping existing destinations", async ({
-    page,
-  }) => {
+  test("renders the authenticated account hub without dropping existing destinations", async ({ page }) => {
     await signIn(page);
 
     await expect(page.getByTestId("account-hero")).toBeVisible();
     await expect(page.getByRole("heading", { name: /welcome back,/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /view orders/i })).toHaveAttribute(
-      "href",
-      "/account/orders",
-    );
-    await expect(page.getByRole("link", { name: /open wishlist/i })).toHaveAttribute(
-      "href",
-      "/wishlist",
-    );
-    await expect(page.getByRole("link", { name: /view requests/i })).toHaveAttribute(
-      "href",
-      "/account/requests",
-    );
-    await expect(page.getByRole("link", { name: /view reviews/i })).toHaveAttribute(
-      "href",
-      "/account/reviews",
-    );
+    await expect(page.getByRole("link", { name: /view orders/i })).toHaveAttribute("href", "/account/orders");
+    await expect(page.getByRole("link", { name: /open wishlist/i })).toHaveAttribute("href", "/wishlist");
+    await expect(page.getByRole("link", { name: /view requests/i })).toHaveAttribute("href", "/account/requests");
+    await expect(page.getByRole("link", { name: /view reviews/i })).toHaveAttribute("href", "/account/reviews");
   });
 
   test("keeps session-management actions available on the overview", async ({ page }) => {
@@ -57,10 +48,7 @@ test.describe("Crafty account overview", () => {
   test("retains admin access for a seeded administrator", async ({ page }) => {
     await signIn(page);
 
-    await expect(page.getByRole("link", { name: "Admin dashboard" })).toHaveAttribute(
-      "href",
-      "/admin",
-    );
+    await expect(page.getByRole("link", { name: /admin dashboard/i })).toHaveAttribute("href", "/admin");
   });
 
   test("does not print raw internal role names in the customer profile", async ({ page }) => {

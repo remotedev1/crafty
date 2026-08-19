@@ -31,9 +31,7 @@ describe("resource authorization policy", () => {
     expect(RESOURCE_POLICY_REGISTRY["account.order.read"].strategy).toBe("OWNER");
     expect(RESOURCE_POLICY_REGISTRY["account.review.withdraw"].strategy).toBe("OWNER_IN_QUERY");
     expect(RESOURCE_POLICY_REGISTRY["account.session.revoke"].strategy).toBe("OWNER_IN_QUERY");
-    expect(RESOURCE_POLICY_REGISTRY["public.enquiry.track"].strategy).toBe(
-      "OPAQUE_CAPABILITY_TOKEN",
-    );
+    expect(RESOURCE_POLICY_REGISTRY["public.enquiry.track"].strategy).toBe("OPAQUE_CAPABILITY_TOKEN");
     expect(RESOURCE_POLICY_REGISTRY["public.wishlist.read"].strategy).toBe(
       "OPAQUE_CAPABILITY_TOKEN_AND_PUBLIC_FLAG",
     );

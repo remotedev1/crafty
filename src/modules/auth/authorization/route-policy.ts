@@ -28,7 +28,9 @@ export function matchesRoutePattern(pattern: string, pathname: string): boolean 
 
   if (patternParts.length !== pathParts.length) return false;
 
-  return patternParts.every((part, index) => isDynamicSegment(part) || part === pathParts[index]);
+  return patternParts.every(
+    (part, index) => isDynamicSegment(part) || part === pathParts[index],
+  );
 }
 
 function policySpecificity(policy: RoutePolicy): number {

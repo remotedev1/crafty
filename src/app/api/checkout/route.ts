@@ -19,7 +19,12 @@ export async function POST(request: Request) {
     const settings = await getCommerceSettings();
     const input = parseCheckoutInput(await request.json(), settings.maximumItemQuantity);
     providerKey = input.providerKey;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin;
+    const requestOrigin =
+      request.headers.get("origin")?.trim() || new URL(request.url).origin;
+    const appUrl =
+      process.env.PLAYWRIGHT_TEST === "true"
+        ? requestOrigin
+        : (process.env.NEXT_PUBLIC_APP_URL ?? requestOrigin);
     return NextResponse.json(await createCheckout(access.user.id, input, appUrl));
   } catch (error) {
     const correlationId = await captureError({

@@ -1,16 +1,16 @@
-export default function CategoryLoading() {
+export default function AdminLoading() {
   return (
-    <div className="space-y-6" aria-label="Loading categories">
-      <div className="h-28 animate-pulse rounded-3xl bg-surface-muted" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="h-36 animate-pulse rounded-3xl bg-surface-muted" />
-        ))}
+    <div className="space-y-6 p-6" aria-busy="true" aria-live="polite">
+      <div className="animate-pulse space-y-5">
+        <div className="h-8 w-56 rounded bg-black/10" />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="h-28 rounded-xl bg-black/10" />
+          ))}
+        </div>
+        <div className="h-72 rounded-xl bg-black/10" />
       </div>
-      <div className="h-20 animate-pulse rounded-2xl bg-surface-muted" />
-      {Array.from({ length: 4 }, (_, index) => (
-        <div key={index} className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
-      ))}
+      <span className="sr-only">Loading dashboard</span>
     </div>
   );
 }

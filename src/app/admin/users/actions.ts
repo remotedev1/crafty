@@ -48,7 +48,11 @@ export async function changeUserStatusAction(formData: FormData): Promise<void> 
       throw new Error("INVALID_STATUS");
     }
 
-    await changeManagedUserStatus({ id: access.user.id, roles: access.user.roles }, userId, status);
+    await changeManagedUserStatus(
+      { id: access.user.id, roles: access.user.roles },
+      userId,
+      status,
+    );
   } catch (error) {
     const code = operationFailure(error);
     redirect(`/admin/users?operation=${encodeURIComponent(code)}`);
@@ -65,7 +69,11 @@ export async function assignUserRoleAction(formData: FormData): Promise<void> {
     const userId = requireValue(formData, "userId");
     const roleId = requireValue(formData, "roleId");
 
-    await assignManagedUserRole({ id: access.user.id, roles: access.user.roles }, userId, roleId);
+    await assignManagedUserRole(
+      { id: access.user.id, roles: access.user.roles },
+      userId,
+      roleId,
+    );
   } catch (error) {
     const code = operationFailure(error);
     redirect(`/admin/users?operation=${encodeURIComponent(code)}`);
@@ -82,7 +90,11 @@ export async function removeUserRoleAction(formData: FormData): Promise<void> {
     const userId = requireValue(formData, "userId");
     const roleId = requireValue(formData, "roleId");
 
-    await removeManagedUserRole({ id: access.user.id, roles: access.user.roles }, userId, roleId);
+    await removeManagedUserRole(
+      { id: access.user.id, roles: access.user.roles },
+      userId,
+      roleId,
+    );
   } catch (error) {
     const code = operationFailure(error);
     redirect(`/admin/users?operation=${encodeURIComponent(code)}`);

@@ -37,16 +37,15 @@ test.describe("admin forms responsive UX", () => {
   for (const route of formRoutes) {
     test(`${route} has no mobile overflow and uses touch-friendly controls`, async ({ page }) => {
       await page.goto(route);
-      await expect(page.locator("main")).toBeVisible();
+      const content = page.locator("#admin-content");
+      await expect(content).toBeVisible();
 
-      const overflow = await page.evaluate(
-        () =>
-          Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) -
-          window.innerWidth,
+      const overflow = await page.evaluate(() =>
+        Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
       );
       expect(overflow, `horizontal overflow on ${route}`).toBeLessThanOrEqual(1);
 
-      const form = page.locator("main form").first();
+      const form = content.locator("form").first();
       await expect(form).toBeVisible();
 
       const textControls = form.locator(

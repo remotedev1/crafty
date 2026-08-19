@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 
 import type { AdminNavigationGroup } from "@/config/admin-navigation";
 
@@ -24,10 +28,13 @@ export function AdminShell({
 }>) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopNavigation, setDesktopNavigation] = useState(false);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      const saved = localStorage.getItem(
+        SIDEBAR_STORAGE_KEY,
+      );
 
       setCollapsed(saved === "collapsed");
     });
@@ -42,7 +49,8 @@ export function AdminShell({
       return;
     }
 
-    const previousOverflow = document.body.style.overflow;
+    const previousOverflow =
+      document.body.style.overflow;
 
     document.body.style.overflow = "hidden";
 
@@ -52,28 +60,48 @@ export function AdminShell({
       }
     }
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener(
+      "keydown",
+      handleKeyDown,
+    );
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.body.style.overflow =
+        previousOverflow;
 
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener(
+        "keydown",
+        handleKeyDown,
+      );
     };
   }, [mobileOpen]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
+    const media = window.matchMedia(
+      "(min-width: 1024px)",
+    );
 
-    function handleDesktopChange(event: MediaQueryListEvent) {
+    setDesktopNavigation(media.matches);
+
+    function handleDesktopChange(
+      event: MediaQueryListEvent,
+    ) {
+      setDesktopNavigation(event.matches);
       if (event.matches) {
         setMobileOpen(false);
       }
     }
 
-    media.addEventListener("change", handleDesktopChange);
+    media.addEventListener(
+      "change",
+      handleDesktopChange,
+    );
 
     return () => {
-      media.removeEventListener("change", handleDesktopChange);
+      media.removeEventListener(
+        "change",
+        handleDesktopChange,
+      );
     };
   }, []);
 
@@ -81,7 +109,10 @@ export function AdminShell({
     setCollapsed((current) => {
       const next = !current;
 
-      localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "collapsed" : "expanded");
+      localStorage.setItem(
+        SIDEBAR_STORAGE_KEY,
+        next ? "collapsed" : "expanded",
+      );
 
       return next;
     });
@@ -89,7 +120,10 @@ export function AdminShell({
 
   return (
     <div className="min-h-dvh bg-background lg:flex">
-      <a href="#admin-content" className="skip-link">
+      <a
+        href="#admin-content"
+        className="skip-link"
+      >
         Skip to main content
       </a>
 
@@ -98,11 +132,21 @@ export function AdminShell({
         collapsed={collapsed}
         mobileOpen={mobileOpen}
         onCollapse={toggleCollapsed}
-        onMobileClose={() => setMobileOpen(false)}
+        onMobileClose={() =>
+          setMobileOpen(false)
+        }
+        interactive={desktopNavigation || mobileOpen}
       />
 
       <div className="min-w-0 flex-1">
-        <AdminHeader navigation={navigation} user={user} onMenuOpen={() => setMobileOpen(true)} />
+        <AdminHeader
+          navigation={navigation}
+          user={user}
+          mobileOpen={mobileOpen}
+          onMenuOpen={() =>
+            setMobileOpen(true)
+          }
+        />
 
         <main
           id="admin-content"
@@ -116,7 +160,9 @@ export function AdminShell({
             2xl:px-10
           "
         >
-          <div className="mx-auto w-full max-w-[100rem]">{children}</div>
+          <div className="mx-auto w-full max-w-[100rem]">
+            {children}
+          </div>
         </main>
       </div>
     </div>

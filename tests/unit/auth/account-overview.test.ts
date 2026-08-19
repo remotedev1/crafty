@@ -9,6 +9,7 @@ import {
 } from "@/modules/auth/account-overview";
 import { PERMISSIONS, ROLE_KEYS } from "@/modules/auth/permissions";
 
+
 describe("account overview boundary", () => {
   it("preserves the established customer destinations", () => {
     expect(ACCOUNT_DESTINATIONS.map((item) => item.href)).toEqual([
@@ -31,9 +32,7 @@ describe("account overview boundary", () => {
   });
 
   it("allows explicit admin.access without requiring Super Admin", () => {
-    expect(canAccessAdmin({ roles: ["CUSTOMER"], permissions: [PERMISSIONS.adminAccess] })).toBe(
-      true,
-    );
+    expect(canAccessAdmin({ roles: ["CUSTOMER"], permissions: [PERMISSIONS.adminAccess] })).toBe(true);
   });
 
   it("does not expose administration to an ordinary customer", () => {

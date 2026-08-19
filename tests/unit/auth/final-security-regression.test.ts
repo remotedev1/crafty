@@ -28,8 +28,7 @@ describe("final authentication and authorization regression", () => {
     function inspect(value: unknown) {
       if (!value || typeof value !== "object") return;
       const candidate = value as { permission?: string; permissions?: readonly string[] };
-      if (candidate.permission && !canonical.has(candidate.permission))
-        bad.push(candidate.permission);
+      if (candidate.permission && !canonical.has(candidate.permission)) bad.push(candidate.permission);
       for (const permission of candidate.permissions ?? []) {
         if (!canonical.has(permission)) bad.push(permission);
       }

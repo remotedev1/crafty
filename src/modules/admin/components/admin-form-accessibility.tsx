@@ -22,6 +22,9 @@ function bindValidationMessages(root: HTMLElement) {
 
   root.querySelectorAll<HTMLElement>("[data-field-error='true']").forEach((error, index) => {
     if (!error.id) error.id = `admin-field-error-${index + 1}`;
+    error.setAttribute("role", "alert");
+    error.setAttribute("aria-live", "assertive");
+    error.setAttribute("aria-atomic", "true");
 
     const label = error.closest("label");
     const fieldset = error.closest("fieldset");

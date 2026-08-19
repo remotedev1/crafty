@@ -7,8 +7,7 @@ export class PayloadTooLargeError extends Error {
 
 export async function readTextWithLimit(request: Request, limitBytes: number): Promise<string> {
   const declared = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(declared) && declared > limitBytes)
-    throw new PayloadTooLargeError(limitBytes);
+  if (Number.isFinite(declared) && declared > limitBytes) throw new PayloadTooLargeError(limitBytes);
   if (!request.body) return "";
 
   const reader = request.body.getReader();

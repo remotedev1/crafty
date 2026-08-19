@@ -640,7 +640,7 @@ integration("online checkout and reservation database integration", () => {
     expect(reserveRows).toHaveLength(5);
     expect(inventory).toMatchObject({ onHand: 5, reserved: 5 });
     expect(inventory.onHand - inventory.reserved).toBe(0);
-  });
+  }, 60_000);
 
   it("keeps order-item commercial snapshots immutable after catalogue edits", async () => {
     const fixture = await createFixture([4]);

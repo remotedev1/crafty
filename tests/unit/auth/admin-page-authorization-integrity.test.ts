@@ -32,9 +32,10 @@ describe("admin page authorization integrity", () => {
       const source = fs.readFileSync(file, "utf8");
       const route = pageFileToRoute(file);
 
-      expect(source, `Missing requirePermission() in ${route}`).toMatch(
-        /requirePermission\(\s*PERMISSIONS\.[A-Za-z0-9_]+/,
-      );
+      expect(
+        source,
+        `Missing requirePermission() in ${route}`,
+      ).toMatch(/requirePermission\(\s*PERMISSIONS\.[A-Za-z0-9_]+/);
     }
   });
 
@@ -42,10 +43,13 @@ describe("admin page authorization integrity", () => {
     for (const file of collectAdminPages()) {
       const source = fs.readFileSync(file, "utf8");
       const route = pageFileToRoute(file);
-      const local = source.match(/requirePermission\(\s*PERMISSIONS\.([A-Za-z0-9_]+)/)?.[1];
+      const local = source.match(
+        /requirePermission\(\s*PERMISSIONS\.([A-Za-z0-9_]+)/,
+      )?.[1];
 
-      const canonicalRule = POLICY_REGISTRY.routes[route as keyof typeof POLICY_REGISTRY.routes] as
-        { permission?: string } | undefined;
+      const canonicalRule = POLICY_REGISTRY.routes[
+        route as keyof typeof POLICY_REGISTRY.routes
+      ] as { permission?: string } | undefined;
 
       expect(canonicalRule, `Missing canonical policy for ${route}`).toBeDefined();
 

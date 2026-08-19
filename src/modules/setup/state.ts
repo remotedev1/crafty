@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { prisma } from "@/lib/db";
 
 export type AppSetupStatus = Readonly<{
@@ -6,7 +8,7 @@ export type AppSetupStatus = Readonly<{
   installationId: string | null;
 }>;
 
-export async function getAppSetupStatus(): Promise<AppSetupStatus> {
+const readAppSetupStatus = cache(async (): Promise<AppSetupStatus> => {
   const row = await prisma.appSetup.findUnique({
     where: { id: "default" },
     select: { completedAt: true, installationId: true },
@@ -17,6 +19,10 @@ export async function getAppSetupStatus(): Promise<AppSetupStatus> {
     completedAt: row?.completedAt ?? null,
     installationId: row?.installationId ?? null,
   };
+});
+
+export async function getAppSetupStatus(): Promise<AppSetupStatus> {
+  return readAppSetupStatus();
 }
 
 export function isSetupTokenConfigured() {

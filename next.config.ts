@@ -16,6 +16,14 @@ const securityHeaders = [
     value: "DENY",
   },
   {
+    key: "X-Permitted-Cross-Domain-Policies",
+    value: "none",
+  },
+  {
+    key: "X-XSS-Protection",
+    value: "0",
+  },
+  {
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), payment=(self)",
   },

@@ -11,6 +11,7 @@ export function CategoryCard({ category }: Readonly<{ category: StorefrontCatego
           src={category.image?.url}
           alt={category.image?.alt ?? category.name}
           transformWidth={900}
+          transformHeight={1125}
           fallback="/storefront/product-placeholder.svg"
           className="size-full object-cover transition duration-700 ease-out group-hover:scale-[1.025]"
         />

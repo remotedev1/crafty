@@ -64,12 +64,8 @@ describe("inventory balance policy", () => {
     expect(movementDelta("DAMAGE", 3)).toBe(-3);
     expect(movementDelta("SALE_OUT", 3)).toBe(-3);
     expect(() => movementDelta("STOCK_IN", 0)).toThrow(/whole number between/i);
-    expect(() => movementDelta("STOCK_IN", MAX_INVENTORY_UNITS + 1)).toThrow(
-      /whole number between/i,
-    );
-    expect(() => assessMovement(1, 0, "STOCK_IN", MAX_INVENTORY_UNITS)).toThrow(
-      /maximum inventory balance/i,
-    );
+    expect(() => movementDelta("STOCK_IN", MAX_INVENTORY_UNITS + 1)).toThrow(/whole number between/i);
+    expect(() => assessMovement(1, 0, "STOCK_IN", MAX_INVENTORY_UNITS)).toThrow(/maximum inventory balance/i);
   });
 
   it("assesses a movement without consuming reserved units", () => {
@@ -235,9 +231,7 @@ describe("sales form validation", () => {
   });
 
   it("keeps sales monetary policy inside the PostgreSQL Int boundary", () => {
-    expect(() => calculateSaleTotal(MAX_SALE_MONEY_IN_PAISE, 0, 1)).toThrow(
-      /database limit|safe limits/i,
-    );
+    expect(() => calculateSaleTotal(MAX_SALE_MONEY_IN_PAISE, 0, 1)).toThrow(/database limit|safe limits/i);
   });
 
   it("parses restocked and damaged return quantities", () => {

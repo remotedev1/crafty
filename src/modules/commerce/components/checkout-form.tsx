@@ -86,7 +86,7 @@ export function CheckoutForm({
       </div>
     );
   return (
-    <form onSubmit={submit} className="store-container py-12 sm:py-16">
+    <form onSubmit={submit} className="store-container py-12 sm:py-16" aria-busy={pending}>
       <p className="store-eyebrow">Secure purchase</p>
       <h1 className="mt-3 font-serif text-5xl">Checkout</h1>
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_22rem]">
@@ -96,9 +96,9 @@ export function CheckoutForm({
               Contact
             </legend>
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field name="name" label="Full name" defaultValue={customer.name} />
-              <Field name="email" label="Email" type="email" defaultValue={customer.email} />
-              <Field name="phone" label="Phone" className="sm:col-span-2" />
+              <Field name="name" label="Full name" defaultValue={customer.name} autoComplete="name" />
+              <Field name="email" label="Email" type="email" defaultValue={customer.email} autoComplete="email" inputMode="email" />
+              <Field name="phone" label="Phone" type="tel" className="sm:col-span-2" autoComplete="tel" inputMode="tel" />
             </div>
           </fieldset>
           <fieldset className="border border-black/15 p-6">
@@ -106,16 +106,17 @@ export function CheckoutForm({
               Shipping address
             </legend>
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field name="line1" label="Address line 1" className="sm:col-span-2" />
+              <Field name="line1" label="Address line 1" className="sm:col-span-2" autoComplete="address-line1" />
               <Field
                 name="line2"
                 label="Address line 2 (optional)"
                 className="sm:col-span-2"
                 required={false}
+                autoComplete="address-line2"
               />
-              <Field name="locality" label="City / locality" />
-              <Field name="region" label="State" />
-              <Field name="postalCode" label="Postal code" />
+              <Field name="locality" label="City / locality" autoComplete="address-level2" />
+              <Field name="region" label="State" autoComplete="address-level1" />
+              <Field name="postalCode" label="Postal code" autoComplete="postal-code" inputMode="numeric" />
               <div>
                 <label className="text-xs uppercase tracking-[0.14em]">Country</label>
                 <div className="mt-2 border border-black/20 px-3 py-3 text-sm">India</div>
@@ -168,12 +169,15 @@ export function CheckoutForm({
             <strong>{formatStorefrontPrice(total)}</strong>
           </div>
           {error ? (
-            <p className="mt-5 border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p>
+            <p id="checkout-error" role="alert" aria-live="assertive" aria-atomic="true" className="mt-5 border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+              {error}
+            </p>
           ) : null}
           <button
             type="submit"
             disabled={pending || !cart || cart.hasIssues || !settings.onlineStoreEnabled}
             className="store-button store-button-dark mt-7 w-full justify-center disabled:opacity-50"
+            aria-describedby={error ? "checkout-error" : undefined}
           >
             {pending ? "Opening payment…" : "Pay securely"}
           </button>
@@ -194,6 +198,8 @@ function Field({
   defaultValue,
   className = "",
   required = true,
+  autoComplete,
+  inputMode,
 }: Readonly<{
   name: string;
   label: string;
@@ -201,6 +207,8 @@ function Field({
   defaultValue?: string;
   className?: string;
   required?: boolean;
+  autoComplete?: string;
+  inputMode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";
 }>) {
   return (
     <div className={className}>
@@ -213,6 +221,8 @@ function Field({
         type={type}
         defaultValue={defaultValue}
         required={required}
+        autoComplete={autoComplete}
+        inputMode={inputMode}
         maxLength={320}
         className="mt-2 w-full border border-black/20 px-3 py-3"
       />

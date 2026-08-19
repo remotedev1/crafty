@@ -368,9 +368,7 @@ describe("master-data validation", () => {
   it("rejects partially populated master-data media instead of silently discarding it", () => {
     const collection = baseMasterDataForm();
     collection.set("imageFileId", "file-1");
-    expect(() => parseMasterDataFormData("collection", collection)).toThrow(
-      MasterDataValidationError,
-    );
+    expect(() => parseMasterDataFormData("collection", collection)).toThrow(MasterDataValidationError);
     try {
       parseMasterDataFormData("collection", collection);
     } catch (error) {

@@ -15,12 +15,14 @@ export function AdminSidebar({
   mobileOpen,
   onCollapse,
   onMobileClose,
+  interactive,
 }: Readonly<{
   navigation: readonly AdminNavigationGroup[];
   collapsed: boolean;
   mobileOpen: boolean;
   onCollapse: () => void;
   onMobileClose: () => void;
+  interactive: boolean;
 }>) {
   const pathname = usePathname();
 
@@ -30,6 +32,8 @@ export function AdminSidebar({
       <button
         type="button"
         aria-label="Close navigation"
+        aria-hidden={!mobileOpen}
+        tabIndex={mobileOpen ? 0 : -1}
         onClick={onMobileClose}
         className={cn(
           "fixed inset-0 z-40 bg-black/45 backdrop-blur-sm transition-opacity duration-200 lg:hidden",
@@ -40,6 +44,8 @@ export function AdminSidebar({
       <aside
         id="admin-sidebar"
         aria-label="Administration navigation"
+        aria-hidden={!interactive}
+        inert={!interactive}
         data-collapsed={collapsed ? "true" : "false"}
         className={cn(
           /*

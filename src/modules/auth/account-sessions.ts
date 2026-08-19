@@ -71,8 +71,5 @@ export function buildSessionViewModel(
         expiresAt: session.expiresAt,
       };
     })
-    .sort(
-      (a, b) =>
-        Number(b.isCurrent) - Number(a.isCurrent) || b.updatedAt.getTime() - a.updatedAt.getTime(),
-    );
+    .sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent) || b.updatedAt.getTime() - a.updatedAt.getTime());
 }

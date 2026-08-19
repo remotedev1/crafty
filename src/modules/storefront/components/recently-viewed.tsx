@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { formatStorefrontPrice } from "@/modules/storefront/format";
+import { StorefrontImage } from "@/modules/storefront/components/storefront-image";
 import type { StorefrontProductCard } from "@/modules/storefront/types";
 
 const storageKey = "crafty-recently-viewed-v1";
@@ -96,10 +97,12 @@ export function RecentlyViewed({ excludeId }: Readonly<{ excludeId?: string }>) 
         {items.map((item) => (
           <Link key={item.id} href={`/products/${item.slug}`} className="group">
             <div className="aspect-[4/5] overflow-hidden bg-[#ece8e3]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.image ?? "/storefront/product-placeholder.svg"}
+              <StorefrontImage
+                src={item.image}
+                fallback="/storefront/product-placeholder.svg"
                 alt=""
+                transformWidth={640}
+                transformHeight={800}
                 className="size-full object-cover transition duration-700 group-hover:scale-[1.025]"
               />
             </div>

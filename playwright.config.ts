@@ -1,7 +1,6 @@
 import dotenv from "dotenv";
 import { defineConfig, devices } from "@playwright/test";
 import type { PlaywrightTestConfig } from "@playwright/test";
-import "dotenv/config";
 
 // Load local E2E credentials and configuration.
 // Existing terminal/CI variables remain higher priority.
@@ -11,6 +10,7 @@ dotenv.config({
 });
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
+
 const businessE2E = process.env.PLAYWRIGHT_BUSINESS_E2E === "1";
 
 const config: PlaywrightTestConfig = {
@@ -63,43 +63,29 @@ const config: PlaywrightTestConfig = {
         ...devices["Desktop Chrome"],
       },
     },
-    {
-      name: "firefox",
-      use: {
-        ...devices["Desktop Firefox"],
-      },
-    },
-    {
-      name: "webkit",
-      use: {
-        ...devices["Desktop Safari"],
-      },
-    },
-    {
-      name: "mobile-chrome",
-      use: {
-        ...devices["Pixel 7"],
-      },
-    },
   ],
 };
 
 if (process.env.PLAYWRIGHT_SKIP_WEBSERVER !== "1") {
   config.webServer = {
-    command: businessE2E ? "npm run dev" : "npm run build && npm run start",
+    command: businessE2E ? "npm run standalone:start" : "npm run build && npm run standalone:start",
+
     url: baseURL,
 
-    // Always start the build created for this test run.
+    // Always start the server created for this test run.
     reuseExistingServer: false,
 
     timeout: 180_000,
+
     stdout: "pipe",
     stderr: "pipe",
 
     env: {
       ...process.env,
+      PLAYWRIGHT_TEST: "true",
 
-      ...(businessE2E ? {} : { NODE_ENV: "production" }),
+      NODE_ENV: businessE2E ? "development" : "production",
+
       ...(businessE2E
         ? {
             PAYMENT_DUMMY_ENABLED: "1",

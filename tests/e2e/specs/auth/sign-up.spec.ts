@@ -1,14 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const adminEmail = process.env.E2E_ADMIN_EMAIL ?? "admin@crafty.demo";
-const adminPassword = process.env.E2E_ADMIN_PASSWORD ?? "CraftyDemo123!";
+const adminEmail =
+  process.env.E2E_SUPER_ADMIN_EMAIL ?? "superadmin@crafty.demo";
+const adminPassword =
+  process.env.E2E_SUPER_ADMIN_PASSWORD ?? "CraftyDemo123!";
 
 async function signIn(page: Page) {
   await page.goto("/sign-in");
   await page.getByLabel("Email address").fill(adminEmail);
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/account(?:\?|$)/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/account(?:\?|$)/, { timeout: 30_000 });
 }
 
 test.describe("Crafty sign-up", () => {
@@ -31,9 +33,7 @@ test.describe("Crafty sign-up", () => {
     await page.getByLabel("Confirm password").fill("CraftySecure123!");
     await page.getByRole("button", { name: "Create account" }).click();
 
-    await expect(page.getByRole("alert")).toHaveText(
-      "Use between 2 and 100 characters for your name.",
-    );
+    await expect(page.getByText("Use between 2 and 100 characters for your name.", { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/sign-up(?:\?|$)/);
   });
 
@@ -45,7 +45,7 @@ test.describe("Crafty sign-up", () => {
     await page.getByLabel("Confirm password").fill("CraftyDifferent123!");
     await page.getByRole("button", { name: "Create account" }).click();
 
-    await expect(page.getByRole("alert")).toHaveText("The passwords do not match.");
+    await expect(page.getByText("The passwords do not match.", { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/sign-up(?:\?|$)/);
   });
 

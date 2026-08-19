@@ -88,7 +88,10 @@ afterEach(async () => {
     });
     await prisma.auditLog.deleteMany({
       where: {
-        OR: [{ entityId: fixture.inventoryItemId }, { userId: fixture.actorId }],
+        OR: [
+          { entityId: fixture.inventoryItemId },
+          { userId: fixture.actorId },
+        ],
       },
     });
     await prisma.inventoryItem.deleteMany({ where: { id: fixture.inventoryItemId } });

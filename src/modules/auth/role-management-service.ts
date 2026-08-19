@@ -14,12 +14,14 @@ export type PermissionCatalogueIntegrity = Readonly<{
   unknownInDatabase: readonly string[];
 }>;
 
-export function inspectPermissionCatalogue(
-  databaseKeys: readonly string[],
-): PermissionCatalogueIntegrity {
+export function inspectPermissionCatalogue(databaseKeys: readonly string[]): PermissionCatalogueIntegrity {
   const databaseSet = new Set(databaseKeys);
-  const missingInDatabase = Object.values(PERMISSIONS).filter((key) => !databaseSet.has(key));
-  const unknownInDatabase = databaseKeys.filter((key) => !CANONICAL_PERMISSION_SET.has(key));
+  const missingInDatabase = Object.values(PERMISSIONS).filter(
+    (key) => !databaseSet.has(key),
+  );
+  const unknownInDatabase = databaseKeys.filter(
+    (key) => !CANONICAL_PERMISSION_SET.has(key),
+  );
 
   return { missingInDatabase, unknownInDatabase };
 }
@@ -65,11 +67,14 @@ export async function replaceManagedRolePermissions(
       throw new Error(`PERMISSIONS_NOT_SEEDED:${missing.join(",")}`);
     }
 
-    const currentKeys = new Set<string>(role.permissions.map(({ permission }) => permission.key));
+    const currentKeys = new Set<string>(
+      role.permissions.map(({ permission }) => permission.key),
+    );
     const nextKeys = new Set<string>(uniqueKeys);
 
     const changed =
-      currentKeys.size !== nextKeys.size || [...currentKeys].some((key) => !nextKeys.has(key));
+      currentKeys.size !== nextKeys.size ||
+      [...currentKeys].some((key) => !nextKeys.has(key));
 
     if (!changed) {
       return {

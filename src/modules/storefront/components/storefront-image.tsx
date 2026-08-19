@@ -37,6 +37,9 @@ export function StorefrontImage({
     <img
       src={resolved}
       alt={alt}
+      {...(transformWidth && transformHeight
+        ? { width: transformWidth, height: transformHeight }
+        : {})}
       loading={loading}
       decoding="async"
       className={cn("block", className)}

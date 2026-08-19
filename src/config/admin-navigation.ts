@@ -58,14 +58,6 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
         icon: "documentation",
         keywords: ["docs", "guide", "architecture", "relationships", "workflow"],
       },
-      {
-        title: "Live tests",
-        href: "/admin/testing",
-        description: "Run demo-database business integration tests with live output",
-        permission: PERMISSIONS.adminAccess,
-        icon: "reports",
-        keywords: ["tests", "vitest", "database", "integration", "qa", "live"],
-      },
     ],
   },
   {

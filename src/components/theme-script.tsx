@@ -1,4 +1,4 @@
-export function ThemeScript() {
+export function ThemeScript({ nonce }: Readonly<{ nonce?: string }>) {
   const themeScript = `
     try {
       const stored = localStorage.getItem("theme");
@@ -14,5 +14,11 @@ export function ThemeScript() {
     } catch {}
   `;
 
-  return <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeScript }} />;
+  return (
+    <script
+      {...(nonce ? { nonce } : {})}
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={{ __html: themeScript }}
+    />
+  );
 }

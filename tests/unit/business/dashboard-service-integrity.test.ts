@@ -78,19 +78,21 @@ describe("inventory, sales and commerce transaction integrity", () => {
   const sales = source("src/modules/sales/service.ts");
   const commerce = source("src/modules/commerce/service.ts");
 
-  it("uses canonical serializable transactions and row locks for stock mutations", () => {
-    const transactionHelper = source("src/lib/serializable-transaction.ts");
+it("uses canonical serializable transactions and row locks for stock mutations", () => {
+  const transactionHelper = source("src/lib/serializable-transaction.ts");
 
-    expect(transactionHelper).toContain("TransactionIsolationLevel.Serializable");
+  expect(transactionHelper).toContain(
+    "TransactionIsolationLevel.Serializable",
+  );
 
-    expect(inventory).toContain("runSerializableTransaction");
-    expect(sales).toContain("runSerializableTransaction");
-    expect(commerce).toContain("runSerializableTransaction");
+  expect(inventory).toContain("runSerializableTransaction");
+  expect(sales).toContain("runSerializableTransaction");
+  expect(commerce).toContain("runSerializableTransaction");
 
-    expect(inventory).toContain("FOR UPDATE");
-    expect(sales).toContain("FOR UPDATE");
-    expect(commerce).toContain("FOR UPDATE");
-  });
+  expect(inventory).toContain("FOR UPDATE");
+  expect(sales).toContain("FOR UPDATE");
+  expect(commerce).toContain("FOR UPDATE");
+});
   it("maintains explicit stock reservation consume/release side effects", () => {
     expect(commerce).toContain("CONSUME");
     expect(commerce).toContain("RELEASE");
@@ -142,7 +144,7 @@ describe("settings, SEO and wishlist integrity", () => {
 
     expect(settings).toContain('"version" = "notification_settings"."version" + 1');
   });
-
+  
   it("uses optimistic versioning for SEO settings and redirects", () => {
     expect(seo).toMatch(/"version" = "seo_site_settings"\."version" \+ 1/);
     expect(seo).toMatch(/"version" = "version" \+ 1/);

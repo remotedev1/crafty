@@ -35,8 +35,6 @@ export const API_POLICY_REGISTRY = {
   },
   "GET /api/admin/reports/sales.csv": { kind: "PERMISSION", permission: PERMISSIONS.reportsRead },
   "GET /api/admin/session": { kind: "PERMISSION", permission: PERMISSIONS.adminAccess },
-  "GET /api/admin/test-runner": { kind: "PERMISSION", permission: PERMISSIONS.adminAccess },
-  "POST /api/admin/test-runner": { kind: "PERMISSION", permission: PERMISSIONS.adminAccess },
 
   "POST /api/analytics/events": { kind: "OPTIONAL_AUTH" },
   "POST /api/analytics/vitals": { kind: "OPTIONAL_AUTH" },
@@ -45,6 +43,8 @@ export const API_POLICY_REGISTRY = {
   "POST /api/enquiries/reference-upload": { kind: "PUBLIC" },
   "POST /api/errors/capture": { kind: "PUBLIC" },
   "GET /api/health": { kind: "PUBLIC" },
+  "GET /api/health/live": { kind: "PUBLIC" },
+  "GET /api/health/ready": { kind: "PUBLIC" },
   "GET /api/brand/logo": { kind: "PUBLIC" },
   "GET /api/imagekit/auth": {
     kind: "ANY_PERMISSION",

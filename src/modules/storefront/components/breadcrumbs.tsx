@@ -12,11 +12,7 @@ export function StorefrontBreadcrumbs({
   return (
     <>
       <JsonLd
-        id={`breadcrumb-json-ld-${schemaItems
-          .map((item) => item.label)
-          .join("-")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")}`}
+        id={`breadcrumb-json-ld-${schemaItems.map((item) => item.label).join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
         data={breadcrumbJsonLd(schemaItems)}
       />
       <nav

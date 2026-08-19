@@ -24,9 +24,7 @@ export function AuthShell({ title, description, children, footer, visual }: Auth
         <section className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border bg-surface shadow-[0_24px_80px_rgb(74_38_52/0.10)] lg:grid-cols-[1.05fr_0.95fr]">
           <aside className="hidden min-h-[650px] flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] opacity-75">
-                {visual.eyebrow}
-              </p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] opacity-75">{visual.eyebrow}</p>
               <h2 className="mt-5 max-w-md font-display text-4xl font-semibold leading-tight">
                 {visual.title}
               </h2>

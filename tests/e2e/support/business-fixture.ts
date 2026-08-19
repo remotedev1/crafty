@@ -1,13 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
 
-export type BusinessFixture = {
-  productId: string;
-  variantId: string;
-  sku: string;
-  slug: string;
-  name: string;
-};
+export type BusinessFixture = { productId: string; variantId: string; sku: string; slug: string; name: string };
 
 export async function createBusinessFixture(prefix = "E2E", stock = 0): Promise<BusinessFixture> {
   const suffix = randomUUID().slice(0, 8);

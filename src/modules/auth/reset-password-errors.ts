@@ -11,12 +11,9 @@ export function getPublicResetPasswordError(error?: AuthClientError | null): str
   }
 
   if (
-    [
-      "INVALID_TOKEN",
-      "TOKEN_EXPIRED",
-      "INVALID_RESET_PASSWORD_TOKEN",
-      "RESET_TOKEN_EXPIRED",
-    ].includes(error.code ?? "") ||
+    ["INVALID_TOKEN", "TOKEN_EXPIRED", "INVALID_RESET_PASSWORD_TOKEN", "RESET_TOKEN_EXPIRED"].includes(
+      error.code ?? "",
+    ) ||
     (typeof error.status === "number" && [400, 401, 404, 410, 422].includes(error.status))
   ) {
     return "This password reset link is invalid or has expired. Request a new link.";

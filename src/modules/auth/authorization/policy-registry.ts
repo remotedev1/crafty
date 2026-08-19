@@ -1,9 +1,4 @@
-import {
-  PERMISSIONS,
-  ROLE_KEYS,
-  type PermissionKey,
-  type RoleKey,
-} from "@/modules/auth/permissions";
+import { PERMISSIONS, ROLE_KEYS, type PermissionKey, type RoleKey } from "@/modules/auth/permissions";
 
 export type AuthorizationSubject = Readonly<{
   roles?: readonly string[] | null;
@@ -36,7 +31,6 @@ export const POLICY_REGISTRY = {
 
     "/admin": { permission: PERMISSIONS.adminAccess },
     "/admin/documentation": { permission: PERMISSIONS.adminAccess },
-    "/admin/testing": { permission: PERMISSIONS.adminAccess },
     "/admin/audit": { permission: PERMISSIONS.auditRead },
 
     "/admin/categories": { permission: PERMISSIONS.categoriesRead },
@@ -140,10 +134,8 @@ export function evaluateAccessRule(
 
   if (rule.role && !roles.includes(rule.role)) return false;
   if (rule.permission && !permissions.includes(rule.permission)) return false;
-  if (rule.anyOf && !rule.anyOf.some((permission) => permissions.includes(permission)))
-    return false;
-  if (rule.allOf && !rule.allOf.every((permission) => permissions.includes(permission)))
-    return false;
+  if (rule.anyOf && !rule.anyOf.some((permission) => permissions.includes(permission))) return false;
+  if (rule.allOf && !rule.allOf.every((permission) => permissions.includes(permission))) return false;
 
   if ((rule.role || rule.permission || rule.anyOf || rule.allOf) && !subject) return false;
 

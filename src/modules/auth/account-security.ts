@@ -15,7 +15,8 @@ export const ACCOUNT_SECURITY_LINKS = [
   {
     href: "/account/security/sessions",
     title: "Active sessions",
-    description: "Review and manage the devices signed in to your Crafty account.",
+    description:
+      "Review and manage the devices signed in to your Crafty account.",
     action: "Review sessions",
   },
 ] as const;

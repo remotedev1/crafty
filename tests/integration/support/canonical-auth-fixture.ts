@@ -20,12 +20,10 @@ const roleByKey = new Map(roleDefinitions.map((definition) => [definition.key, d
  * Ensures only the canonical auth records required by an integration suite exist.
  * Existing demo data is left untouched; cleanup removes only records created here.
  */
-export async function ensureCanonicalAuthFixture(
-  input: Readonly<{
-    permissions?: readonly PermissionKey[];
-    roles?: readonly RoleKey[];
-  }>,
-): Promise<CanonicalAuthFixture> {
+export async function ensureCanonicalAuthFixture(input: Readonly<{
+  permissions?: readonly PermissionKey[];
+  roles?: readonly RoleKey[];
+}>): Promise<CanonicalAuthFixture> {
   const createdPermissionIds: string[] = [];
   const createdRoleIds: string[] = [];
 
@@ -78,9 +76,7 @@ export async function ensureCanonicalAuthFixture(
 
 export async function cleanupCanonicalAuthFixture(fixture: CanonicalAuthFixture): Promise<void> {
   if (fixture.createdRoleIds.length) {
-    await prisma.rolePermission.deleteMany({
-      where: { roleId: { in: [...fixture.createdRoleIds] } },
-    });
+    await prisma.rolePermission.deleteMany({ where: { roleId: { in: [...fixture.createdRoleIds] } } });
     await prisma.userRole.deleteMany({ where: { roleId: { in: [...fixture.createdRoleIds] } } });
     await prisma.role.deleteMany({ where: { id: { in: [...fixture.createdRoleIds] } } });
   }
@@ -89,8 +85,6 @@ export async function cleanupCanonicalAuthFixture(fixture: CanonicalAuthFixture)
     await prisma.rolePermission.deleteMany({
       where: { permissionId: { in: [...fixture.createdPermissionIds] } },
     });
-    await prisma.permission.deleteMany({
-      where: { id: { in: [...fixture.createdPermissionIds] } },
-    });
+    await prisma.permission.deleteMany({ where: { id: { in: [...fixture.createdPermissionIds] } } });
   }
 }

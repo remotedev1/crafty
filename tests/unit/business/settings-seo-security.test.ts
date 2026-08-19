@@ -79,7 +79,7 @@ describe("request body and request security boundaries", () => {
     // request origin is still a valid same-origin CSRF boundary.
     expect(
       isSameOriginMutation(
-        new Request("http://localhost:3100/api/admin/test-runner", {
+        new Request("http://localhost:3100/api/admin/session", {
           headers: { origin: "http://localhost:3100", "sec-fetch-site": "same-origin" },
         }),
       ),

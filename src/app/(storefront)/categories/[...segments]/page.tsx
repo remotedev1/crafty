@@ -7,8 +7,8 @@ import { CategoryCard } from "@/modules/storefront/components/category-card";
 import { StorefrontBreadcrumbs } from "@/modules/storefront/components/breadcrumbs";
 import { StorefrontPagination } from "@/modules/storefront/components/pagination";
 import { ProductGrid } from "@/modules/storefront/components/product-grid";
-import { StorefrontImage } from "@/modules/storefront/components/storefront-image";
 import { JsonLd } from "@/components/json-ld";
+import { StorefrontImage } from "@/modules/storefront/components/storefront-image";
 import {
   parseStorefrontProductQuery,
   type StorefrontSearchParams,
@@ -85,7 +85,9 @@ export default async function CategoryPage({
           src={result.category.banner?.url ?? result.category.image?.url}
           alt={result.category.banner?.alt ?? result.category.image?.alt ?? result.category.name}
           transformWidth={1800}
+          transformHeight={1200}
           loading="eager"
+          fetchPriority="high"
           className="absolute inset-0 size-full object-cover"
           fallback="/storefront/editorial-earrings.svg"
         />

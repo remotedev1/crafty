@@ -183,9 +183,7 @@ export function parseEnquiryFormData(formData: FormData): CreateEnquiryInput {
   const desiredByDate = desiredRaw ? new Date(`${desiredRaw}T12:00:00.000Z`) : undefined;
   if (
     desiredRaw &&
-    (!desiredByDate ||
-      Number.isNaN(desiredByDate.getTime()) ||
-      !isStrictDate(desiredRaw, desiredByDate))
+    (!desiredByDate || Number.isNaN(desiredByDate.getTime()) || !isStrictDate(desiredRaw, desiredByDate))
   ) {
     errors.desiredByDate = "Enter a valid date.";
   }

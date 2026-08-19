@@ -16,6 +16,7 @@ type Attribution = Readonly<{
   utmCampaign?: string;
 }>;
 
+
 const blockedAnalyticsPrefixes = [
   "/admin",
   "/api",

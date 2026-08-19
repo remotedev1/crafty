@@ -12,8 +12,7 @@ export async function POST(request: Request) {
     await processPhonePeWebhook(request, rawBody);
     return NextResponse.json({ accepted: true });
   } catch (error) {
-    if (error instanceof PayloadTooLargeError)
-      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    if (error instanceof PayloadTooLargeError) return NextResponse.json({ error: "Payload too large" }, { status: 413 });
     const requestId = request.headers.get("x-request-id") ?? undefined;
     const correlationId = await captureError({
       error,

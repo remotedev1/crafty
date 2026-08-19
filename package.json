@@ -43,12 +43,16 @@
     "verify:auth": "npm run verify:auth:static && npm run db:validate && npm run db:generate && npm run verify:auth:unit && npm run typecheck && npm run build && npm run verify:auth:e2e",
     "db:bootstrap": "prisma db push && prisma generate",
     "deploy:prepare": "npm run db:deploy && npm run build",
-    "test:business": "vitest run tests/unit/business",
-    "verify:part12:preflight": "npm run db:validate && npm run db:generate && npm run typecheck && npm run lint",
-    "test:certify:part12": "node scripts/run-part12-certification.mjs",
-    "test:e2e:admin-forms": "playwright test tests/e2e/specs/auth/admin-form-responsive.spec.ts --project=chromium",
     "clean:next": "node scripts/clean-next-cache.mjs",
-    "dev:clean": "npm run clean:next && next dev"
+    "dev:clean": "npm run clean:next && next dev",
+    "ci:quality": "npm run db:validate && npm run db:generate && npm run lint && npm run typecheck && npm run test:business && npm run build",
+    "db:backup": "node scripts/postgres-backup.mjs",
+    "db:restore": "node scripts/postgres-restore.mjs",
+    "health:wait": "node scripts/wait-for-ready.mjs",
+    "docker:build:app": "docker build --target runner -t crafty-app:local .",
+    "docker:build:migrator": "docker build --target migrator -t crafty-migrator:local .",
+    "standalone:prepare": "node scripts/prepare-standalone.mjs",
+    "standalone:start": "npm run standalone:prepare && node .next/standalone/server.js"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.8.0",

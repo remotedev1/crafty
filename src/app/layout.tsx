@@ -12,7 +12,6 @@ import { getSafeBusinessSettings } from "@/modules/settings/repository";
 
 import "./globals.css";
 
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const setup = await getAppSetupStatus();
@@ -39,6 +38,7 @@ type RootLayoutProps = Readonly<{ children: ReactNode }>;
 export default async function RootLayout({ children }: RootLayoutProps) {
   const requestHeaders = await headers();
   const pathname = requestHeaders.get("x-crafty-pathname") ?? "/";
+  const nonce = requestHeaders.get("x-nonce") ?? undefined;
   const setup = await getAppSetupStatus();
   const setupRoute = pathname === "/setup" || pathname.startsWith("/setup/");
 
@@ -54,7 +54,9 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <ThemeScript />
+        <link rel="preconnect" href="https://ik.imagekit.io" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://ik.imagekit.io" />
+        <ThemeScript {...(nonce ? { nonce } : {})} />
       </head>
       <body>
         <BrandProvider value={brand}>

@@ -9,22 +9,20 @@ integration("Part 12 · final database integrity audit", () => {
   it("has no impossible inventory balances", async () => {
     const invalid = await prisma.inventoryItem.findMany({
       where: {
-        OR: [{ onHand: { lt: 0 } }, { reserved: { lt: 0 } }],
+        OR: [
+          { onHand: { lt: 0 } },
+          { reserved: { lt: 0 } },
+        ],
       },
       select: { id: true, variantId: true, onHand: true, reserved: true },
     });
-    const reservedAboveOnHand = await prisma.$queryRaw<
-      Array<{ id: string; onHand: number; reserved: number }>
-    >`
+    const reservedAboveOnHand = await prisma.$queryRaw<Array<{ id: string; onHand: number; reserved: number }>>`
       SELECT "id", "onHand", "reserved"
       FROM "inventory_item"
       WHERE "reserved" > "onHand"
     `;
 
-    expect(
-      { invalid, reservedAboveOnHand },
-      "Inventory invariant violated: 0 <= reserved <= onHand",
-    ).toEqual({
+    expect({ invalid, reservedAboveOnHand }, "Inventory invariant violated: 0 <= reserved <= onHand").toEqual({
       invalid: [],
       reservedAboveOnHand: [],
     });
@@ -36,10 +34,7 @@ integration("Part 12 · final database integrity audit", () => {
       FROM "inventory_movement"
       WHERE "balanceBefore" + "quantityDelta" <> "balanceAfter"
     `;
-    expect(
-      invalid,
-      "Every stock movement must satisfy balanceBefore + quantityDelta = balanceAfter",
-    ).toEqual([]);
+    expect(invalid, "Every stock movement must satisfy balanceBefore + quantityDelta = balanceAfter").toEqual([]);
   });
 
   it("has arithmetically valid reservation movement rows", async () => {
@@ -50,10 +45,7 @@ integration("Part 12 · final database integrity audit", () => {
          OR "reservedBefore" < 0
          OR "reservedAfter" < 0
     `;
-    expect(
-      invalid,
-      "Reservation movement arithmetic cannot create negative reserved stock",
-    ).toEqual([]);
+    expect(invalid, "Reservation movement arithmetic cannot create negative reserved stock").toEqual([]);
   });
 
   it("has valid sale monetary arithmetic and non-negative financial fields", async () => {
@@ -71,10 +63,7 @@ integration("Part 12 · final database integrity audit", () => {
          OR "paidInPaise" > "totalInPaise"
          OR "refundedInPaise" > "paidInPaise"
     `;
-    expect(
-      invalid,
-      "Sale money fields must reconcile and refunds cannot exceed paid value",
-    ).toEqual([]);
+    expect(invalid, "Sale money fields must reconcile and refunds cannot exceed paid value").toEqual([]);
   });
 
   it("has valid sale item quantity and return invariants", async () => {
@@ -89,10 +78,7 @@ integration("Part 12 · final database integrity audit", () => {
          OR "fulfilledQuantity" > "quantity"
          OR "returnedQuantity" > "fulfilledQuantity"
     `;
-    expect(
-      invalid,
-      "Sale lines cannot reserve/fulfil/return more units than their legal quantity",
-    ).toEqual([]);
+    expect(invalid, "Sale lines cannot reserve/fulfil/return more units than their legal quantity").toEqual([]);
   });
 
   it("has valid return-line arithmetic and cumulative returned quantities", async () => {
@@ -113,10 +99,7 @@ integration("Part 12 · final database integrity audit", () => {
       GROUP BY sri."saleItemId", si."fulfilledQuantity"
       HAVING SUM(sri."quantity") > si."fulfilledQuantity"
     `;
-    expect(
-      { invalidLines, overReturned },
-      "Returns may not exceed fulfilled quantities and must split into restock + damaged",
-    ).toEqual({
+    expect({ invalidLines, overReturned }, "Returns may not exceed fulfilled quantities and must split into restock + damaged").toEqual({
       invalidLines: [],
       overReturned: [],
     });
@@ -142,10 +125,7 @@ integration("Part 12 · final database integrity audit", () => {
          OR "lineTotalInPaise" < 0
          OR "lineTotalInPaise" <> "unitPriceInPaise" * "quantity"
     `;
-    expect({ invalidOrders, invalidItems }, "Online order and item totals must reconcile").toEqual({
-      invalidOrders: [],
-      invalidItems: [],
-    });
+    expect({ invalidOrders, invalidItems }, "Online order and item totals must reconcile").toEqual({ invalidOrders: [], invalidItems: [] });
   });
 
   it("has payment attempts that match their owning order amount", async () => {
@@ -184,10 +164,7 @@ integration("Part 12 · final database integrity audit", () => {
         OR (o."status" IN ('CONFIRMED','PROCESSING','SHIPPED','DELIVERED') AND o."paymentStatus" <> 'COMPLETED')
         OR (o."status" = 'REFUNDED' AND o."paymentStatus" <> 'REFUNDED')
     `;
-    expect(
-      invalid,
-      "Finalized online orders must have a coherent website-sale and payment linkage",
-    ).toEqual([]);
+    expect(invalid, "Finalized online orders must have a coherent website-sale and payment linkage").toEqual([]);
   });
 
   it("has no completed or cancelled sale with stale reserved line quantities", async () => {
@@ -202,9 +179,7 @@ integration("Part 12 · final database integrity audit", () => {
   });
 
   it("has exact-once online stock-out and reservation-consume records for finalized order lines", async () => {
-    const invalid = await prisma.$queryRaw<
-      Array<{ orderId: string; variantId: string; saleOutCount: bigint; consumeCount: bigint }>
-    >`
+    const invalid = await prisma.$queryRaw<Array<{ orderId: string; variantId: string; saleOutCount: bigint; consumeCount: bigint }>>`
       SELECT o."id" AS "orderId", oi."variantId",
         COUNT(DISTINCT im."id")::bigint AS "saleOutCount",
         COUNT(DISTINCT irm."id")::bigint AS "consumeCount"
@@ -223,9 +198,6 @@ integration("Part 12 · final database integrity audit", () => {
       GROUP BY o."id", oi."variantId"
       HAVING COUNT(DISTINCT im."id") <> 1 OR COUNT(DISTINCT irm."id") <> 1
     `;
-    expect(
-      invalid,
-      "Each finalized online-order line needs exactly one stock-out and one reservation-consume record",
-    ).toEqual([]);
+    expect(invalid, "Each finalized online-order line needs exactly one stock-out and one reservation-consume record").toEqual([]);
   });
 });

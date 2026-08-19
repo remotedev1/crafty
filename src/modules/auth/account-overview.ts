@@ -42,10 +42,7 @@ export function getAccountFirstName(name: string): string {
 export function getAccountInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "C";
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
 }
 
 export function canAccessAdmin(subject: Pick<AccountOverviewSubject, "roles" | "permissions">) {

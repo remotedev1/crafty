@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const superAdminEmail = process.env.E2E_SUPER_ADMIN_EMAIL ?? "superadmin@crafty.demo";
-const superAdminPassword = process.env.E2E_SUPER_ADMIN_PASSWORD ?? "CraftyDemo123!";
+const superAdminEmail =
+  process.env.E2E_SUPER_ADMIN_EMAIL ?? "superadmin@crafty.demo";
+const superAdminPassword =
+  process.env.E2E_SUPER_ADMIN_PASSWORD ?? "CraftyDemo123!";
 
 async function signInAdmin(page: Page) {
   await page.goto("/sign-in?callbackUrl=%2Fadmin");
@@ -35,7 +37,7 @@ test.describe("admin sidebar restored from working Crafty shell", () => {
     await page.getByRole("button", { name: "Open navigation" }).click();
     await expect(sidebar).toBeInViewport();
 
-    await page.getByRole("button", { name: "Close navigation" }).click();
+    await sidebar.getByRole("button", { name: "Close navigation" }).click();
     await expect(sidebar).not.toBeInViewport();
   });
 

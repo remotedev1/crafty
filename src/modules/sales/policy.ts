@@ -19,9 +19,7 @@ const TRANSITIONS: Readonly<Record<SaleStatusValue, readonly SaleStatusValue[]>>
 
 function money(value: number, name: string): number {
   if (!Number.isSafeInteger(value) || value < 0 || value > MAX_SALE_MONEY_IN_PAISE) {
-    throw new SalePolicyError(
-      `${name} must be a non-negative integer amount in paise within safe limits and the database limit.`,
-    );
+    throw new SalePolicyError(`${name} must be a non-negative integer amount in paise within safe limits and the database limit.`);
   }
   return value;
 }
@@ -46,8 +44,7 @@ export function calculateSaleTotal(
   const tax = money(taxInPaise, "Tax");
   if (discount > subtotal) throw new SalePolicyError("Discount cannot exceed subtotal.");
   const total = subtotal - discount + tax;
-  if (!Number.isSafeInteger(total) || total > MAX_SALE_MONEY_IN_PAISE)
-    throw new SalePolicyError("Sale total exceeds the database limit.");
+  if (!Number.isSafeInteger(total) || total > MAX_SALE_MONEY_IN_PAISE) throw new SalePolicyError("Sale total exceeds the database limit.");
   return total;
 }
 
@@ -69,16 +66,10 @@ export function deriveSalePaymentStatus(
 }
 
 export function returnableQuantity(quantity: number, returnedQuantity: number): number {
-  if (
-    !Number.isSafeInteger(quantity) ||
-    quantity < 0 ||
-    !Number.isSafeInteger(returnedQuantity) ||
-    returnedQuantity < 0
-  ) {
+  if (!Number.isSafeInteger(quantity) || quantity < 0 || !Number.isSafeInteger(returnedQuantity) || returnedQuantity < 0) {
     throw new SalePolicyError("Sale quantities must be non-negative whole numbers.");
   }
-  if (returnedQuantity > quantity)
-    throw new SalePolicyError("Returned quantity cannot exceed sold quantity.");
+  if (returnedQuantity > quantity) throw new SalePolicyError("Returned quantity cannot exceed sold quantity.");
   return quantity - returnedQuantity;
 }
 
@@ -89,17 +80,12 @@ export function assertReturnLine(
   damagedQuantity: number,
 ): number {
   const available = returnableQuantity(soldQuantity, previouslyReturned);
-  for (const [name, value] of [
-    ["Restock quantity", restockQuantity],
-    ["Damaged quantity", damagedQuantity],
-  ] as const) {
-    if (!Number.isSafeInteger(value) || value < 0)
-      throw new SalePolicyError(`${name} must be a non-negative whole number.`);
+  for (const [name, value] of [["Restock quantity", restockQuantity], ["Damaged quantity", damagedQuantity]] as const) {
+    if (!Number.isSafeInteger(value) || value < 0) throw new SalePolicyError(`${name} must be a non-negative whole number.`);
   }
   const requested = restockQuantity + damagedQuantity;
   if (requested <= 0) throw new SalePolicyError("Return quantity must be greater than zero.");
-  if (requested > available)
-    throw new SalePolicyError("Return quantity cannot exceed the remaining sold quantity.");
+  if (requested > available) throw new SalePolicyError("Return quantity cannot exceed the remaining sold quantity.");
   return requested;
 }
 

@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { Prisma } from "@/generated/prisma/client";
-import {
-  HIGH_CONTENTION_TRANSACTION_OPTIONS,
-  runSerializableTransaction,
-} from "@/lib/serializable-transaction";
+import { HIGH_CONTENTION_TRANSACTION_OPTIONS, runSerializableTransaction } from "@/lib/serializable-transaction";
 import { assessMovement } from "@/modules/inventory/policy";
 import type { InventoryMovementInput, InventorySettingsInput } from "@/modules/inventory/types";
 
@@ -42,6 +39,7 @@ async function serializable<T>(
   return runSerializableTransaction(operation, {
     ...HIGH_CONTENTION_TRANSACTION_OPTIONS,
     retryUniqueConstraint: true,
+    operationName: "inventory",
   });
 }
 

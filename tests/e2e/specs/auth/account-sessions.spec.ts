@@ -16,6 +16,10 @@ test.describe("active sessions", () => {
     await page.getByLabel(/email/i).fill(process.env.PLAYWRIGHT_USER_EMAIL!);
     await page.getByLabel(/password/i).fill(process.env.PLAYWRIGHT_USER_PASSWORD!);
     await page.getByRole("button", { name: /^sign in$/i }).click();
+    await expect(page).toHaveURL(
+      /\/account(?:\/security\/sessions)?(?:\?|$)/,
+      { timeout: 30_000 },
+    );
     await page.goto("/account/security/sessions");
 
     await expect(page.getByTestId("active-sessions-hero")).toBeVisible();
@@ -38,6 +42,10 @@ test.describe("active sessions", () => {
     await page.getByLabel(/email/i).fill(process.env.PLAYWRIGHT_USER_EMAIL!);
     await page.getByLabel(/password/i).fill(process.env.PLAYWRIGHT_USER_PASSWORD!);
     await page.getByRole("button", { name: /^sign in$/i }).click();
+    await expect(page).toHaveURL(
+      /\/account(?:\/security\/sessions)?(?:\?|$)/,
+      { timeout: 30_000 },
+    );
     await page.goto("/account/security");
 
     await expect(page.getByRole("link", { name: "Review sessions" })).toHaveAttribute(

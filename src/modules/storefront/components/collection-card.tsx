@@ -17,6 +17,7 @@ export function CollectionCard({
           src={collection.banner?.url ?? collection.image?.url}
           alt={collection.banner?.alt ?? collection.image?.alt ?? collection.name}
           transformWidth={1400}
+          transformHeight={1750}
           className="size-full object-cover transition duration-1000 ease-out group-hover:scale-[1.025]"
           fallback="/storefront/collection-ceremony.svg"
         />

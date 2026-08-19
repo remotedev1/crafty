@@ -40,9 +40,7 @@ describe("email verification boundary", () => {
       tone: "success",
       message: VERIFICATION_RESEND_SUCCESS_MESSAGE,
     });
-    expect(
-      getPublicVerificationResendResult({ code: "EMAIL_ALREADY_VERIFIED", status: 409 }),
-    ).toEqual({
+    expect(getPublicVerificationResendResult({ code: "EMAIL_ALREADY_VERIFIED", status: 409 })).toEqual({
       tone: "success",
       message: VERIFICATION_RESEND_SUCCESS_MESSAGE,
     });

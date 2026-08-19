@@ -209,22 +209,16 @@ describe("analytics rate limiting", () => {
   });
 
   it("rejects invalid zero/negative limits before allowing the first request", () => {
-    expect(() => consumeAnalyticsRateLimit("invalid-limit", { limit: 0, windowMs: 1_000 })).toThrow(
-      /positive integer/i,
-    );
-    expect(() => consumeAnalyticsRateLimit("invalid-window", { limit: 1, windowMs: 0 })).toThrow(
-      /positive integer/i,
-    );
+    expect(() => consumeAnalyticsRateLimit("invalid-limit", { limit: 0, windowMs: 1_000 }))
+      .toThrow(/positive integer/i);
+    expect(() => consumeAnalyticsRateLimit("invalid-window", { limit: 1, windowMs: 0 }))
+      .toThrow(/positive integer/i);
   });
 
   it("uses a shared rate-limit store so limits apply across server processes", () => {
     const store = new Map();
-    expect(consumeAnalyticsRateLimit("shared-key", { limit: 1, windowMs: 1_000, store })).toBe(
-      true,
-    );
-    expect(consumeAnalyticsRateLimit("shared-key", { limit: 1, windowMs: 1_000, store })).toBe(
-      false,
-    );
+    expect(consumeAnalyticsRateLimit("shared-key", { limit: 1, windowMs: 1_000, store })).toBe(true);
+    expect(consumeAnalyticsRateLimit("shared-key", { limit: 1, windowMs: 1_000, store })).toBe(false);
   });
 });
 

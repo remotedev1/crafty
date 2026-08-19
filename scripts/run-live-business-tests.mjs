@@ -49,12 +49,8 @@ if (!target) {
   process.exit(2);
 }
 
-const statusPath = path.resolve(
-  process.env.CRAFTY_LIVE_TEST_STATUS_PATH ?? ".test-results/live-business-tests.json",
-);
-const logPath = path.resolve(
-  process.env.CRAFTY_LIVE_TEST_LOG_PATH ?? ".test-results/live-business-tests.log",
-);
+const statusPath = path.resolve(process.env.CRAFTY_LIVE_TEST_STATUS_PATH ?? ".test-results/live-business-tests.json");
+const logPath = path.resolve(process.env.CRAFTY_LIVE_TEST_LOG_PATH ?? ".test-results/live-business-tests.log");
 fs.mkdirSync(path.dirname(statusPath), { recursive: true });
 fs.mkdirSync(path.dirname(logPath), { recursive: true });
 const runId = process.env.CRAFTY_LIVE_TEST_RUN_ID ?? `manual-${Date.now()}`;
@@ -62,11 +58,7 @@ const startedAt = new Date().toISOString();
 fs.writeFileSync(logPath, "", "utf8");
 
 function readStatus() {
-  try {
-    return JSON.parse(fs.readFileSync(statusPath, "utf8"));
-  } catch {
-    return {};
-  }
+  try { return JSON.parse(fs.readFileSync(statusPath, "utf8")); } catch { return {}; }
 }
 function writeStatus(patch) {
   const previous = readStatus();
@@ -102,13 +94,7 @@ const playwrightBin = path.resolve("node_modules/@playwright/test/cli.js");
 const targetArgs = Array.isArray(target) ? target : [target];
 const commandArgs = isE2E
   ? [playwrightBin, "test", "tests/e2e/specs/business", "--project=chromium"]
-  : [
-      vitestBin,
-      "run",
-      ...targetArgs,
-      "--reporter=default",
-      "--reporter=./scripts/live-test-reporter.mjs",
-    ];
+  : [vitestBin, "run", ...targetArgs, "--reporter=default", "--reporter=./scripts/live-test-reporter.mjs"];
 const child = spawn(process.execPath, commandArgs, {
   cwd: process.cwd(),
   env: {
@@ -117,15 +103,12 @@ const child = spawn(process.execPath, commandArgs, {
     CRAFTY_LIVE_TEST_STATUS_PATH: statusPath,
     CRAFTY_LIVE_TEST_LOG_PATH: logPath,
     CRAFTY_LIVE_TEST_RUN_ID: runId,
-    ...(isE2E
-      ? {
-          PLAYWRIGHT_BUSINESS_E2E: "1",
-          PLAYWRIGHT_SKIP_WEBSERVER: "1",
-          PAYMENT_DUMMY_ENABLED: "1",
-          PAYMENT_DUMMY_SECRET:
-            process.env.PAYMENT_DUMMY_SECRET ?? "crafty-e2e-dummy-secret-32-chars",
-        }
-      : {}),
+    ...(isE2E ? {
+      PLAYWRIGHT_BUSINESS_E2E: "1",
+      PLAYWRIGHT_SKIP_WEBSERVER: "1",
+      PAYMENT_DUMMY_ENABLED: "1",
+      PAYMENT_DUMMY_SECRET: process.env.PAYMENT_DUMMY_SECRET ?? "crafty-e2e-dummy-secret-32-chars",
+    } : {}),
   },
   stdio: ["ignore", "pipe", "pipe"],
 });

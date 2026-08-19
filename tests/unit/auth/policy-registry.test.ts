@@ -61,17 +61,13 @@ describe("Crafty authorization policy foundation", () => {
   });
 
   it("matches Next-style dynamic route segments", () => {
-    expect(matchesRoutePattern("/admin/products/[id]/edit", "/admin/products/p_123/edit")).toBe(
-      true,
-    );
+    expect(matchesRoutePattern("/admin/products/[id]/edit", "/admin/products/p_123/edit")).toBe(true);
     expect(matchesRoutePattern("/admin/products/[id]/edit", "/admin/products/p_123")).toBe(false);
   });
 
   it("selects the most-specific matching route policy", () => {
     expect(findRoutePolicy("/admin/products/p_123")?.pattern).toBe("/admin/products/[id]");
-    expect(findRoutePolicy("/admin/products/p_123/edit")?.pattern).toBe(
-      "/admin/products/[id]/edit",
-    );
+    expect(findRoutePolicy("/admin/products/p_123/edit")?.pattern).toBe("/admin/products/[id]/edit");
     expect(findRoutePolicy("/account/orders/o_123")?.pattern).toBe("/account/orders/[id]");
   });
 
@@ -88,10 +84,7 @@ describe("Crafty authorization policy foundation", () => {
 
   it("enforces read versus manage permissions on admin routes", () => {
     const reader = { roles: [], permissions: [PERMISSIONS.collectionsRead] };
-    const manager = {
-      roles: [],
-      permissions: [PERMISSIONS.collectionsRead, PERMISSIONS.collectionsManage],
-    };
+    const manager = { roles: [], permissions: [PERMISSIONS.collectionsRead, PERMISSIONS.collectionsManage] };
 
     expect(authorizePath("/admin/collections", reader)).toBe(true);
     expect(authorizePath("/admin/collections/new", reader)).toBe(false);

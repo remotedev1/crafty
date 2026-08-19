@@ -413,9 +413,7 @@ export function parseVariantMediaFormData(formData: FormData): VariantMediaInput
   try {
     values = JSON.parse(typeof raw === "string" ? raw : "[]") as unknown;
   } catch {
-    throw new ProductValidationError("Variant media data is invalid.", {
-      media: "Reload and try again.",
-    });
+    throw new ProductValidationError("Variant media data is invalid.", { media: "Reload and try again." });
   }
   if (!Array.isArray(values)) {
     throw new ProductValidationError("Variant media data is invalid.");
@@ -452,9 +450,7 @@ export function parseVariantMediaFormData(formData: FormData): VariantMediaInput
       filePath,
       position,
       ...(altText ? { altText } : {}),
-      ...(typeof item.thumbnailUrl === "string" && item.thumbnailUrl
-        ? { thumbnailUrl: item.thumbnailUrl }
-        : {}),
+      ...(typeof item.thumbnailUrl === "string" && item.thumbnailUrl ? { thumbnailUrl: item.thumbnailUrl } : {}),
       ...(typeof item.mimeType === "string" && item.mimeType ? { mimeType: item.mimeType } : {}),
       ...(Number.isSafeInteger(width) ? { width } : {}),
       ...(Number.isSafeInteger(height) ? { height } : {}),
