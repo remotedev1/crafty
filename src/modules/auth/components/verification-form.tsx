@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { AuthField, AuthSubmitButton } from "@/modules/auth/components/auth-form-elements";
 import { FormStatus } from "@/modules/auth/components/form-status";
 import {
   getPublicVerificationResendResult,
@@ -22,9 +23,15 @@ export function VerificationForm({ email }: VerificationFormProps) {
     const form = new FormData(event.currentTarget);
     const normalizedEmail = normalizeVerificationEmail(form.get("email"));
     const validationError = validateVerificationEmail(normalizedEmail);
-    if (validationError) { setError(validationError); setMessage(null); return; }
+    if (validationError) {
+      setError(validationError);
+      setMessage(null);
+      return;
+    }
 
-    setPending(true); setMessage(null); setError(null);
+    setPending(true);
+    setMessage(null);
+    setError(null);
     try {
       const result = await authClient.sendVerificationEmail({
         email: normalizedEmail,
@@ -35,21 +42,33 @@ export function VerificationForm({ email }: VerificationFormProps) {
       else setError(publicResult.message);
     } catch {
       setError(getPublicVerificationResendResult({ status: 500 }).message);
-    } finally { setPending(false); }
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <form aria-label="Resend verification email" aria-busy={pending} noValidate onSubmit={resend} className="space-y-5">
+    <form aria-label="Resend verification email" aria-busy={pending} noValidate onSubmit={resend} className="auth-form">
       <FormStatus message={message} tone="success" />
       <FormStatus message={error} />
-      <label className="block text-sm font-semibold">
-        Email address
-        <input name="email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="email" defaultValue={email} required className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" />
-      </label>
-      <button type="submit" disabled={pending} className="w-full rounded-xl border bg-surface px-4 py-3 text-sm font-bold transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">
-        {pending ? "Sending…" : "Resend verification email"}
-      </button>
-      <p className="text-xs leading-5 text-muted-foreground">Verification links expire after 24 hours. Requesting another link does not reveal whether an address belongs to a Crafty account.</p>
+      <AuthField
+        id="verification-email"
+        name="email"
+        label="Email address"
+        type="email"
+        placeholder="you@example.com"
+        inputMode="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        autoComplete="email"
+        defaultValue={email}
+        required
+      />
+      <AuthSubmitButton pending={pending} label="Resend verification email" pendingLabel="Sending…" />
+      <div className="auth-help-panel">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" strokeLinecap="round" /></svg>
+        <span>Verification links expire after 24 hours. Requesting another link never reveals whether an address belongs to an account.</span>
+      </div>
     </form>
   );
 }

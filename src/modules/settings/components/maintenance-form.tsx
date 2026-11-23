@@ -134,7 +134,7 @@ export function MaintenanceSettingsForm({ settings }: Readonly<{ settings: Maint
       </div>
       <button
         disabled={pending}
-        className="min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-white disabled:opacity-60"
+        className="min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save maintenance controls"}
       </button>

@@ -67,6 +67,8 @@ afterEach(async () => {
       await prisma.paymentRefund.deleteMany({ where: { orderId: { in: orderIds } } });
       await prisma.paymentAttempt.deleteMany({ where: { orderId: { in: orderIds } } });
       await prisma.onlineOrderEvent.deleteMany({ where: { orderId: { in: orderIds } } });
+      await prisma.inventoryReservationMovement.deleteMany({ where: { orderId: { in: orderIds } } });
+      await prisma.inventoryMovement.deleteMany({ where: { orderId: { in: orderIds } } });
       await prisma.onlineOrderItem.deleteMany({ where: { orderId: { in: orderIds } } });
       await prisma.onlineOrder.deleteMany({ where: { id: { in: orderIds } } });
     }

@@ -15,17 +15,17 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
 
   return (
     <AuthShell
-      title="Choose a new password"
-      description="Reset links are single-use and expire after one hour."
+      title="A fresh beginning."
+      description="Choose a new password to securely return to your Crafty account. Your reset link is valid for one hour."
       visual={{
-        eyebrow: "Secure recovery",
-        title: "Set a fresh password and close every existing Crafty session.",
+        eyebrow: "A fresh chapter",
+        title: "Every new beginning deserves a little care.",
         description:
-          "A successful password reset invalidates existing sessions so a previously signed-in device cannot keep using the old account session.",
+          "Set a new password with confidence, knowing your account will be protected on every device.",
         points: [
-          "Single-use recovery link",
-          "One-hour reset window",
-          "Existing sessions revoked after reset",
+          "Single-use link",
+          "One-hour window",
+          "Sessions reset",
         ],
       }}
       footer={
@@ -48,7 +48,7 @@ export default async function ResetPasswordPage({ searchParams }: ResetPasswordP
           <FormStatus message="This password reset link is invalid or has expired. Request a new link." />
           <Link
             href="/forgot-password"
-            className="inline-flex w-full items-center justify-center rounded-xl border px-4 py-3 text-sm font-bold transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="auth-outline-button"
           >
             Request a new reset link
           </Link>

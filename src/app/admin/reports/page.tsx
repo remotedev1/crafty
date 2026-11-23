@@ -51,17 +51,17 @@ export default async function ReportsPage() {
         title="Reports"
         description="Combine storefront behaviour with sales, stock, wishlist, and customer-sentiment data for production decisions."
       />
-      <section className="grid gap-5 lg:grid-cols-2">
+      <section aria-label="Available reports" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {reports.map(({ title, description, href, icon: Icon }) => (
-          <article key={title} className="rounded-3xl border bg-surface p-6 shadow-card">
+          <article key={title} className="group flex h-full flex-col rounded-2xl border bg-surface p-5 shadow-card transition-colors hover:bg-surface-muted/40 sm:p-6">
             <span className="grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary">
               <Icon />
             </span>
-            <h2 className="mt-5 font-display text-2xl font-semibold">{title}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
+            <h2 className="mt-5 font-display text-xl font-semibold">{title}</h2>
+            <p className="mt-2 mb-5 text-sm leading-6 text-muted-foreground">{description}</p>
             <Link
               href={href}
-              className="mt-5 inline-flex min-h-11 items-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted"
+              className="mt-auto inline-flex min-h-11 items-center justify-center self-start rounded-xl border px-5 pt-3 pb-3 text-sm font-semibold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary"
             >
               Open report
             </Link>

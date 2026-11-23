@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
+import { AuthField, AuthSubmitButton } from "@/modules/auth/components/auth-form-elements";
 import { FormStatus } from "@/modules/auth/components/form-status";
 import { AUTH_LIMITS, normalizeAuthEmail } from "@/modules/auth/policy";
 import { getPublicSignInError } from "@/modules/auth/sign-in-errors";
@@ -28,64 +29,62 @@ export function SignInForm({ callbackUrl }: SignInFormProps) {
     const password = String(form.get("password") ?? "");
     const rememberMe = form.get("rememberMe") === "on";
 
-    const result = await authClient.signIn.email({
-      email,
-      password,
-      rememberMe,
-      callbackURL: callbackUrl,
-    });
+    try {
+      const result = await authClient.signIn.email({
+        email,
+        password,
+        rememberMe,
+        callbackURL: callbackUrl,
+      });
 
-    if (result.error) {
-      setError(getPublicSignInError(result.error));
+      if (result.error) {
+        setError(getPublicSignInError(result.error));
+        return;
+      }
+
+      router.replace(callbackUrl);
+      router.refresh();
+    } catch {
+      setError(getPublicSignInError(null));
+    } finally {
       setPending(false);
-      return;
     }
-
-    router.replace(callbackUrl);
-    router.refresh();
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" aria-label="Sign in to Crafty">
+    <form onSubmit={handleSubmit} className="auth-form" aria-label="Sign in to Crafty" aria-busy={pending}>
       <FormStatus message={error} />
-      <label className="block text-sm font-semibold">
-        Email address
-        <input
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
-        />
-      </label>
-      <label className="block text-sm font-semibold">
-        Password
-        <input
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          minLength={AUTH_LIMITS.passwordMin}
-          maxLength={AUTH_LIMITS.passwordMax}
-          required
-          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15"
-        />
-      </label>
-      <div className="flex items-center justify-between gap-4 text-sm">
-        <label className="flex items-center gap-2">
+      <AuthField
+        id="sign-in-email"
+        name="email"
+        label="Email address"
+        type="email"
+        placeholder="you@example.com"
+        inputMode="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+      />
+      <AuthField
+        id="sign-in-password"
+        name="password"
+        label="Password"
+        type="password"
+        placeholder="Enter your password"
+        autoComplete="current-password"
+        minLength={AUTH_LIMITS.passwordMin}
+        maxLength={AUTH_LIMITS.passwordMax}
+        required
+      />
+      <div className="auth-form-secondary-row">
+        <label className="auth-check-label">
           <input name="rememberMe" type="checkbox" defaultChecked />
-          Remember me
+          Keep me signed in
         </label>
-        <Link href="/forgot-password" className="font-semibold text-primary hover:underline">
-          Forgot password?
-        </Link>
+        <Link href="/forgot-password" className="auth-inline-link">Forgot password?</Link>
       </div>
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {pending ? "Signing in…" : "Sign in"}
-      </button>
+      <AuthSubmitButton pending={pending} label="Sign in to your account" pendingLabel="Signing in…" />
     </form>
   );
 }

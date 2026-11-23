@@ -313,7 +313,10 @@ export async function dispatchNotification(
   const settings = rows[0];
   const id = randomUUID();
   const enabledKey = EVENT_TOGGLE[eventType];
-  const enabled = eventType === "TEST" || (enabledKey ? Boolean(settings?.[enabledKey]) : false);
+  const enabled =
+    eventType === "TEST" ||
+    eventType === "PAYMENT_RECONCILIATION_REQUIRED" ||
+    (enabledKey ? Boolean(settings?.[enabledKey]) : false);
   if (!settings?.webhookEnabled || !settings.webhookUrl || !enabled) {
     await prisma.$executeRaw`
       INSERT INTO "notification_delivery" ("id", "eventType", "status", "destination", "payload", "actorId", "createdAt")

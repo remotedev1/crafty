@@ -20,17 +20,17 @@ export default async function SignUpPage() {
 
   return (
     <AuthShell
-      title="Create your account"
-      description="Create a secure Crafty account to save favourites and manage your customer experience."
+      title="Make it yours."
+      description="Create a personal space for your favourite pieces, special requests and all the details that matter."
       visual={{
-        eyebrow: "Join Crafty",
-        title: "Keep the pieces you love, your requests, and your orders together.",
+        eyebrow: "Your story starts here",
+        title: "Something beautiful begins here.",
         description:
-          "Your Crafty account gives you one secure place for saved jewellery, custom requests, order history, and account details.",
+          "Make room for the pieces that speak to you and the moments they become part of.",
         points: [
-          "Save jewellery for later",
-          "Track orders and requests",
-          "Manage your account securely",
+          "Save your favourites",
+          "Follow your requests",
+          "A space of your own",
         ],
       }}
       footer={

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/page-header";
+import { operationReturnHref } from "@/modules/admin/operations/query";
 import { StatCard } from "@/components/ui/stat-card";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { hasPermission, requirePermission } from "@/modules/auth/access";
@@ -25,6 +26,7 @@ export default async function SaleDetailPage({
   if (!sale) notFound();
   const query = await searchParams;
   const operation = typeof query.operation === "string" ? query.operation : "";
+  const returnHref = operationReturnHref(query.returnTo, "/admin/sales");
   const canManage = hasPermission(access, PERMISSIONS.salesManage);
   return (
     <div className="space-y-8">
@@ -36,7 +38,7 @@ export default async function SaleDetailPage({
           <div className="flex items-center gap-3">
             <SaleStatusBadge status={sale.status} />
             <Link
-              href="/admin/sales"
+              href={returnHref}
               className="rounded-xl border px-4 py-2 text-sm font-bold hover:bg-surface-muted"
             >
               All sales

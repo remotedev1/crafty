@@ -298,6 +298,7 @@ enum NotificationEventType {
   IMPORT_FAILED
   SALE_COMPLETED
   MAINTENANCE_CHANGED
+  PAYMENT_RECONCILIATION_REQUIRED
   TEST
 }
 
@@ -327,6 +328,8 @@ model User {
   categoriesUpdated  Category[]     @relation("CategoryUpdatedBy")
   collectionsCreated Collection[]   @relation("CollectionCreatedBy")
   collectionsUpdated Collection[]   @relation("CollectionUpdatedBy")
+  brandsCreated      Brand[]         @relation("BrandCreatedBy")
+  brandsUpdated      Brand[]         @relation("BrandUpdatedBy")
   materialsCreated   Material[]     @relation("MaterialCreatedBy")
   materialsUpdated   Material[]     @relation("MaterialUpdatedBy")
   colorsCreated      Color[]        @relation("ColorCreatedBy")
@@ -741,6 +744,30 @@ model ProductLabel {
   @@map("product_label")
 }
 
+model Brand {
+  id                  String            @id @default(cuid())
+  name                String
+  slug                String            @unique
+  description         String?           @db.Text
+  websiteUrl          String?           @db.VarChar(2048)
+  status              CatalogDataStatus @default(DRAFT)
+  statusBeforeArchive CatalogDataStatus?
+  sortOrder           Int               @default(0)
+  version             Int               @default(1)
+  deletedAt           DateTime?
+  createdById         String?
+  updatedById         String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  createdBy           User?             @relation("BrandCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy           User?             @relation("BrandUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  products            Product[]
+
+  @@index([status, deletedAt])
+  @@index([sortOrder, name])
+  @@map("brand")
+}
+
 model Product {
   id                  String                   @id @default(cuid())
   name                String
@@ -759,6 +786,7 @@ model Product {
   publishedAt         DateTime?
   scheduledAt         DateTime?
   primaryCategoryId   String?
+  brandId             String?
   weightGrams         Int?
   lengthMm            Int?
   widthMm             Int?
@@ -777,6 +805,7 @@ model Product {
   createdAt           DateTime                 @default(now())
   updatedAt           DateTime                 @updatedAt
   primaryCategory     Category?                @relation("PrimaryProductCategory", fields: [primaryCategoryId], references: [id], onDelete: SetNull)
+  brand               Brand?                   @relation(fields: [brandId], references: [id], onDelete: SetNull)
   ogImage             MediaAsset?              @relation("ProductOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
   createdBy           User?                    @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy           User?                    @relation("ProductUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
@@ -796,6 +825,7 @@ model Product {
 
   @@index([status, deletedAt])
   @@index([primaryCategoryId, status])
+  @@index([brandId, status])
   @@index([isFeatured, status])
   @@index([scheduledAt, status])
   @@index([publishedAt])
@@ -1158,6 +1188,7 @@ model InventoryMovement {
   balanceBefore   Int
   balanceAfter    Int
   unitCostInPaise Int?
+  orderId         String?
   reference       String?
   note            String?               @db.VarChar(1000)
   idempotencyKey  String?               @unique
@@ -1165,10 +1196,12 @@ model InventoryMovement {
   occurredAt      DateTime              @default(now())
   createdAt       DateTime              @default(now())
   inventoryItem   InventoryItem         @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  order           OnlineOrder?          @relation(fields: [orderId], references: [id], onDelete: Restrict)
   actor           User?                 @relation("InventoryMovementActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([inventoryItemId, occurredAt])
   @@index([type, occurredAt])
+  @@index([orderId, occurredAt])
   @@index([actorId, occurredAt])
   @@index([reference])
   @@map("inventory_movement")
@@ -1183,6 +1216,7 @@ model InventoryReservationMovement {
   reservedAfter   Int
   saleId          String?
   saleItemId      String?
+  orderId         String?
   reference       String?
   idempotencyKey  String?                          @unique
   actorId         String?
@@ -1191,11 +1225,13 @@ model InventoryReservationMovement {
   inventoryItem   InventoryItem                    @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
   sale            Sale?                            @relation(fields: [saleId], references: [id], onDelete: Restrict)
   saleItem        SaleItem?                        @relation(fields: [saleItemId], references: [id], onDelete: Restrict)
+  order           OnlineOrder?                     @relation(fields: [orderId], references: [id], onDelete: Restrict)
   actor           User?                            @relation("InventoryReservationMovementActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([inventoryItemId, occurredAt])
   @@index([saleId, occurredAt])
   @@index([saleItemId])
+  @@index([orderId, occurredAt])
   @@index([actorId, occurredAt])
   @@map("inventory_reservation_movement")
 }
@@ -1364,6 +1400,8 @@ model OnlineOrder {
   notes                    String?             @db.VarChar(1500)
   confirmedAt              DateTime?
   cancelledAt              DateTime?
+  paymentReconciliationRequiredAt DateTime?
+  paymentReconciliationResolvedAt DateTime?
   version                  Int                 @default(1)
   createdAt                DateTime            @default(now())
   updatedAt                DateTime            @updatedAt
@@ -1373,6 +1411,8 @@ model OnlineOrder {
   paymentAttempts          PaymentAttempt[]
   refunds                  PaymentRefund[]
   events                   OnlineOrderEvent[]
+  reservationMovements     InventoryReservationMovement[]
+  inventoryMovements       InventoryMovement[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -1764,4 +1804,40 @@ model AbuseRateLimit {
 
   @@index([resetAt])
   @@map("abuse_rate_limit")
+}
+
+
+/// Public market and exhibition listings; drafts never reach the storefront.
+model StallEvent {
+  id          String   @id @default(cuid())
+  title       String   @db.VarChar(140)
+  description String   @db.Text
+  status      String   @default("DRAFT") @db.VarChar(16)
+  venue       String?  @db.VarChar(200)
+  city        String?  @db.VarChar(120)
+  address     String?  @db.VarChar(500)
+  mapsUrl     String?  @db.VarChar(2048)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  stallNumber String?  @db.VarChar(80)
+  images      Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  reactions   StallEventReaction[]
+
+  @@index([status, startsAt])
+  @@map("stall_event")
+}
+
+/// Anonymous, reversible appreciation. visitorHash is SHA-256 of a random secure cookie.
+model StallEventReaction {
+  id          String    @id @default(cuid())
+  eventId     String
+  visitorHash String    @db.VarChar(64)
+  createdAt   DateTime  @default(now())
+  event       StallEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, visitorHash])
+  @@index([eventId])
+  @@map("stall_event_reaction")
 }

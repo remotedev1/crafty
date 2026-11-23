@@ -206,6 +206,10 @@ afterEach(async () => {
         await prisma.paymentRefund.deleteMany({ where: { orderId: { in: fixture.orderIds } } });
         await prisma.paymentAttempt.deleteMany({ where: { orderId: { in: fixture.orderIds } } });
         await prisma.onlineOrderEvent.deleteMany({ where: { orderId: { in: fixture.orderIds } } });
+        await prisma.inventoryReservationMovement.deleteMany({
+          where: { orderId: { in: fixture.orderIds } },
+        });
+        await prisma.inventoryMovement.deleteMany({ where: { orderId: { in: fixture.orderIds } } });
         await prisma.onlineOrderItem.deleteMany({ where: { orderId: { in: fixture.orderIds } } });
         await prisma.onlineOrder.deleteMany({ where: { id: { in: fixture.orderIds } } });
       }
@@ -243,9 +247,12 @@ afterEach(async () => {
   } else {
     await prisma.commerceSettings.deleteMany({ where: { id: "default" } });
   }
-  process.env.PAYMENT_DUMMY_ENABLED = previousDummyEnabled;
-  process.env.PAYMENT_DUMMY_SECRET = previousDummySecret;
-  process.env.PAYMENT_DUMMY_OUTCOME = previousDummyOutcome;
+  if (previousDummyEnabled === undefined) delete process.env.PAYMENT_DUMMY_ENABLED;
+  else process.env.PAYMENT_DUMMY_ENABLED = previousDummyEnabled;
+  if (previousDummySecret === undefined) delete process.env.PAYMENT_DUMMY_SECRET;
+  else process.env.PAYMENT_DUMMY_SECRET = previousDummySecret;
+  if (previousDummyOutcome === undefined) delete process.env.PAYMENT_DUMMY_OUTCOME;
+  else process.env.PAYMENT_DUMMY_OUTCOME = previousDummyOutcome;
 });
 
 integration("online checkout and reservation database integration", () => {
@@ -273,6 +280,9 @@ integration("online checkout and reservation database integration", () => {
         where: { inventoryItemId: required(fixture.inventoryItemIds[0]) },
       }),
     ]);
+    const databaseClock = await prisma.$queryRaw<{ now: Date }[]>`SELECT NOW() AS now`;
+    const databaseNow = databaseClock[0]?.now;
+    if (!databaseNow) throw new Error("Database clock query returned no result.");
 
     expect(order).toMatchObject({
       userId: fixture.userId,
@@ -285,6 +295,10 @@ integration("online checkout and reservation database integration", () => {
       taxInPaise: 1_500,
       totalInPaise: 32_000,
     });
+    expect(order.reservationExpiresAt.getTime()).toBeGreaterThan(databaseNow.getTime());
+    expect(order.reservationExpiresAt.getTime()).toBeLessThanOrEqual(
+      databaseNow.getTime() + 20 * 60_000,
+    );
     expect(item).toMatchObject({
       variantId: required(fixture.variantIds[0]),
       quantity: 3,

@@ -4,15 +4,13 @@ import { ProductIcon } from "@/components/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
-import { formatCurrency } from "@/lib/format";
 import { getCurrentAccess, hasPermission, requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import { ALL_PRODUCT_STATUSES, type ProductStatusValue } from "@/modules/products/constants";
 import { ProductFilters } from "@/modules/products/components/filters";
 import { BulkProductToolbar } from "@/modules/products/components/bulk-toolbar";
 import { ProductPagination } from "@/modules/products/components/pagination";
-import { ProductRowActions } from "@/modules/products/components/row-actions";
-import { ProductStatusBadge } from "@/modules/products/components/status-badge";
+import { ProductList } from "@/modules/products/components/product-list";
 import {
   getProductCounts,
   getProductEditorOptions,
@@ -42,11 +40,25 @@ export default async function ProductsPage({
   const query = typeof params.q === "string" ? params.q.trim() : "";
   const status = parseStatus(typeof params.status === "string" ? params.status : undefined);
   const categoryId = typeof params.category === "string" ? params.category : "";
-  const includeArchived = params.archived === "1";
+  const brandId = typeof params.brand === "string" ? params.brand : "";
+  const stock = params.stock === "IN_STOCK" || params.stock === "OUT_OF_STOCK" ? params.stock : "ALL";
+  const includeArchived = params.archived === "1" || status === "ARCHIVED";
   const page = parsePage(typeof params.page === "string" ? params.page : undefined);
   const operation = typeof params.operation === "string" ? params.operation : "";
+  const sortInput = typeof params.sort === "string" ? params.sort : "";
+  const sort = (["oldest", "created_newest", "created_oldest", "name_asc", "name_desc"] as const).find((item) => item === sortInput) ?? "latest";
+  const listParams = new URLSearchParams();
+  if (query) listParams.set("q", query);
+  if (status !== "ALL") listParams.set("status", status);
+  if (categoryId) listParams.set("category", categoryId);
+  if (brandId) listParams.set("brand", brandId);
+  if (stock !== "ALL") listParams.set("stock", stock);
+  if (includeArchived) listParams.set("archived", "1");
+  if (sort !== "latest") listParams.set("sort", sort);
+  if (page > 1) listParams.set("page", String(page));
+  const returnTo = listParams.size ? `/admin/products?${listParams.toString()}` : "/admin/products";
   const [products, counts, options] = await Promise.all([
-    listProducts({ query, status, categoryId, includeArchived, page, pageSize: 20 }),
+    listProducts({ query, status, categoryId, brandId, stock, includeArchived, sort, page, pageSize: 20 }),
     getProductCounts(),
     getProductEditorOptions(),
   ]);
@@ -60,7 +72,7 @@ export default async function ProductsPage({
         action={
           canManage ? (
             <Link
-              href="/admin/products/new"
+              href={`/admin/products/new?returnTo=${encodeURIComponent(returnTo)}`}
               className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground hover:brightness-95"
             >
               Add product
@@ -112,11 +124,41 @@ export default async function ProductsPage({
         />
       </div>
 
+      <nav aria-label="Product status shortcuts" className="flex flex-wrap items-center gap-2">
+        {([
+          { label: "All products", value: "ALL", count: counts.total },
+          { label: "Published", value: "PUBLISHED", count: counts.published },
+          { label: "Drafts", value: "DRAFT", count: counts.draft },
+          { label: "Scheduled", value: "SCHEDULED", count: counts.scheduled },
+          { label: "Hidden", value: "HIDDEN", count: counts.hidden },
+          { label: "Archived", value: "ARCHIVED", count: counts.archived },
+        ] as const).map((tab) => {
+          const params = new URLSearchParams(listParams);
+          params.delete("page");
+          params.delete("status");
+          if (tab.value !== "ALL") params.set("status", tab.value);
+          if (tab.value === "ARCHIVED") params.set("archived", "1");
+          else params.delete("archived");
+          const selected = status === tab.value;
+          return (
+            <Link key={tab.value} href={`/admin/products${params.size ? `?${params.toString()}` : ""}`}
+              aria-current={selected ? "page" : undefined}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors ${selected ? "border-primary bg-primary-soft text-primary" : "bg-surface text-muted-foreground hover:bg-surface-muted"}`}>
+              {tab.label} <span className="tabular-nums opacity-70">{tab.count}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
       <ProductFilters
         query={query}
         status={status}
         categoryId={categoryId}
+        brandId={brandId}
+        stock={stock}
+        brands={options.brands}
         includeArchived={includeArchived}
+        sort={sort}
         categories={options.categories}
       />
 
@@ -126,67 +168,7 @@ export default async function ProductsPage({
 
       {products.items.length ? (
         <>
-          <section className="space-y-3" aria-label="Products">
-            {products.items.map((product) => (
-              <article
-                key={product.id}
-                className="grid gap-4 rounded-2xl border bg-surface p-4 shadow-card md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
-              >
-                <div className="flex min-w-0 items-center gap-4">
-                  {canManage ? (
-                    <input
-                      type="checkbox"
-                      name="bulkProductId"
-                      value={product.id}
-                      form="bulk-product-form"
-                      aria-label={`Select ${product.name}`}
-                      className="size-5 shrink-0 accent-primary"
-                    />
-                  ) : null}
-                  <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border bg-surface-muted text-primary">
-                    {product.coverUrl ? (
-                      // ImageKit URLs may use a runtime custom endpoint.
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={product.coverUrl} alt="" className="size-full object-cover" />
-                    ) : (
-                      <ProductIcon className="size-6" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate font-display text-lg font-semibold">
-                        {product.name}
-                      </h2>
-                      <ProductStatusBadge status={product.status} />
-                      {product.isFeatured ? (
-                        <span className="rounded-full bg-primary-soft px-2 py-1 text-[0.68rem] font-bold text-primary">
-                          Featured
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-1 truncate text-xs text-muted-foreground">
-                      {product.baseSku} · /{product.slug}
-                    </p>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {product.primaryCategory ?? "No primary category"} · {product.variantCount}{" "}
-                      variant{product.variantCount === 1 ? "" : "s"}
-                      {product.minimumPriceInPaise !== null
-                        ? ` · ${formatCurrency(product.minimumPriceInPaise / 100)}${product.maximumPriceInPaise !== product.minimumPriceInPaise ? ` – ${formatCurrency((product.maximumPriceInPaise ?? product.minimumPriceInPaise) / 100)}` : ""}`
-                        : ""}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Updated {product.updatedAt.toLocaleDateString("en-IN")}
-                    </p>
-                  </div>
-                </div>
-                <ProductRowActions
-                  id={product.id}
-                  archived={Boolean(product.deletedAt)}
-                  canManage={canManage}
-                />
-              </article>
-            ))}
-          </section>
+          <ProductList products={products.items} canManage={canManage} returnTo={returnTo} />
           <ProductPagination
             page={products.page}
             pageCount={products.pageCount}
@@ -194,22 +176,25 @@ export default async function ProductsPage({
             query={query}
             status={status}
             categoryId={categoryId}
+            brandId={brandId}
+            stock={stock}
             archived={includeArchived}
+            sort={sort}
           />
         </>
       ) : (
         <EmptyState
           icon={<ProductIcon />}
-          title={query ? "No matching products" : "Create your first product"}
+          title={query || status !== "ALL" || categoryId || brandId || stock !== "ALL" || includeArchived ? "No matching products" : "Create your first product"}
           description={
-            query
-              ? "Try a broader query or change the filters."
+            query || status !== "ALL" || categoryId || brandId || stock !== "ALL" || includeArchived
+              ? "Try clearing search and status filters to see more results."
               : "Build a reusable product record with at least one priced variant."
           }
           action={
             canManage ? (
               <Link
-                href="/admin/products/new"
+                href={`/admin/products/new?returnTo=${encodeURIComponent(returnTo)}`}
                 className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground"
               >
                 Add product

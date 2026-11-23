@@ -19,8 +19,9 @@ export class CsvParseError extends Error {
 
 export function escapeCsvCell(value: unknown): string {
   const raw = value === null || value === undefined ? "" : String(value);
-  const text = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  const escaped = raw.replaceAll('"', '""');
+  if (/^[=+\-@]/.test(raw)) return `'${escaped}`;
+  return /[",\r\n]/.test(raw) ? `"${escaped}"` : escaped;
 }
 
 export function createCsv(

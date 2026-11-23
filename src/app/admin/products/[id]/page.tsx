@@ -6,12 +6,15 @@ import { formatCurrency, formatDate } from "@/lib/format";
 import { getCurrentAccess, hasPermission, requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import { ProductStatusBadge } from "@/modules/products/components/status-badge";
+import { safeProductListReturnTo } from "@/modules/products/list-context";
 import { getProductEditorOptions, getProductForEditor } from "@/modules/products/repository";
 
 export default async function ProductDetailPage({
-  params,
-}: Readonly<{ params: Promise<{ id: string }> }>) {
+  params, searchParams,
+}: Readonly<{ params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }>) {
   const { id } = await params;
+  const query = await searchParams;
+  const returnTo = safeProductListReturnTo(query.returnTo);
   await requirePermission(PERMISSIONS.productsRead, `/admin/products/${id}`);
   const [product, options, access] = await Promise.all([
     getProductForEditor(id),
@@ -23,6 +26,7 @@ export default async function ProductDetailPage({
   const byId = (items: readonly { id: string; name: string }[]) =>
     new Map(items.map((item) => [item.id, item.name]));
   const categoryNames = byId(options.categories);
+  const brandNames = byId(options.brands);
   const collectionNames = byId(options.collections);
   const materialNames = byId(options.materials);
   const colorNames = byId(options.colors);
@@ -40,7 +44,7 @@ export default async function ProductDetailPage({
         action={
           canManage && !product.deletedAt ? (
             <Link
-              href={`/admin/products/${id}/edit`}
+              href={`/admin/products/${id}/edit?returnTo=${encodeURIComponent(returnTo)}`}
               className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground"
             >
               Edit product
@@ -48,6 +52,7 @@ export default async function ProductDetailPage({
           ) : undefined
         }
       />
+      <Link href={returnTo} className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-primary hover:underline">← Back to products</Link>
       <section className="grid gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
         <article className="rounded-3xl border bg-surface p-5 shadow-card">
           <div className="aspect-square overflow-hidden rounded-2xl border bg-surface-muted">
@@ -124,6 +129,7 @@ export default async function ProductDetailPage({
             <h2 className="font-display text-2xl font-semibold">Catalog relationships</h2>
             <dl className="mt-5 grid gap-5 sm:grid-cols-2">
               {[
+                ["Brand", names(product.brandId ? [product.brandId] : [], brandNames)],
                 ["Categories", names(product.categoryIds, categoryNames)],
                 ["Collections", names(product.collectionIds, collectionNames)],
                 ["Materials", names(product.materialIds, materialNames)],

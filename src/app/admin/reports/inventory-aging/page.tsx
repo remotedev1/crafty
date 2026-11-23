@@ -50,8 +50,8 @@ export default async function InventoryAgingPage() {
           detail={`Generated ${report.generatedAt.toLocaleString("en-IN")}`}
         />
       </section>
-      <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
-        <h2 className="font-display text-2xl font-semibold">Age buckets</h2>
+      <section className="rounded-2xl border bg-surface p-5 shadow-card sm:p-7">
+        <h2 className="font-display text-xl font-semibold">Age buckets</h2>
         <div className="mt-6 space-y-5">
           {report.buckets.map((bucket) => (
             <div key={bucket.key}>
@@ -74,9 +74,9 @@ export default async function InventoryAgingPage() {
           ))}
         </div>
       </section>
-      <section className="overflow-hidden rounded-3xl border bg-surface shadow-card">
+      <section className="overflow-hidden rounded-2xl border bg-surface shadow-card">
         <div className="p-6">
-          <h2 className="font-display text-2xl font-semibold">Oldest inventory</h2>
+          <h2 className="font-display text-xl font-semibold">Oldest inventory</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Prioritise ageing pieces for promotion, photography refreshes, bundles, or stock
             correction.

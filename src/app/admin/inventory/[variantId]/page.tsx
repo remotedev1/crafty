@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { operationReturnHref } from "@/modules/admin/operations/query";
 import { StatCard } from "@/components/ui/stat-card";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { getCurrentAccess, hasPermission, requirePermission } from "@/modules/auth/access";
@@ -30,6 +31,7 @@ export default async function InventoryDetailPage({
   ]);
   if (!item) notFound();
   const operation = typeof query.operation === "string" ? query.operation : "";
+  const returnHref = operationReturnHref(query.returnTo, "/admin/inventory");
 
   return (
     <div className="space-y-8">
@@ -38,12 +40,16 @@ export default async function InventoryDetailPage({
         title={`${item.productName} — ${item.variantName}`}
         description={`${item.sku} · ${item.productStatus.toLowerCase()} product · append-only stock ledger`}
         action={
-          <Link
-            href="/admin/inventory"
-            className="inline-flex min-h-11 items-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted"
-          >
-            Back to inventory
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {canManage ? (
+              <Link href={`/admin/inventory/stock-in?sku=${encodeURIComponent(item.sku)}`} className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground">
+                + Receive stock
+              </Link>
+            ) : null}
+            <Link href={returnHref} className="inline-flex min-h-11 items-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted">
+              Back to inventory
+            </Link>
+          </div>
         }
       />
 

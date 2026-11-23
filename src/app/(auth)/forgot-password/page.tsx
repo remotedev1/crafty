@@ -17,17 +17,17 @@ export default async function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      title="Reset your password"
-      description="Enter your email address and we’ll send reset instructions when a matching Crafty account exists."
+      title="Find your way back."
+      description="Enter your account email and we’ll send you a secure link to create a new password, if an account matches."
       visual={{
-        eyebrow: "Account recovery",
-        title: "Get back to your Crafty account without exposing your account details.",
+        eyebrow: "A thoughtful return",
+        title: "Your story is still right here.",
         description:
-          "Password recovery is designed to keep your account private. The same confirmation is shown whether or not an email address is registered.",
+          "A quiet, secure way back to the pieces and moments you saved with us.",
         points: [
-          "Private account recovery",
-          "Secure time-limited reset links",
-          "Existing sessions revoked after reset",
+          "Private recovery",
+          "Time-limited links",
+          "Secure by design",
         ],
       }}
       footer={

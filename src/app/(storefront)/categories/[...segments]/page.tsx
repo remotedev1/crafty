@@ -8,11 +8,12 @@ import { StorefrontBreadcrumbs } from "@/modules/storefront/components/breadcrum
 import { StorefrontPagination } from "@/modules/storefront/components/pagination";
 import { ProductGrid } from "@/modules/storefront/components/product-grid";
 import { JsonLd } from "@/components/json-ld";
+import { jewelleryEditorialImage } from "@/modules/storefront/editorial-images";
 import { StorefrontImage } from "@/modules/storefront/components/storefront-image";
 import {
   parseStorefrontProductQuery,
   type StorefrontSearchParams,
-} from "@/modules/storefront/query";
+} from "@/modules/storefront/public-query";
 import { getStorefrontCategory, listStorefrontProducts } from "@/modules/storefront/repository";
 
 function categoryPath(segments: readonly string[]): string {
@@ -67,7 +68,7 @@ export default async function CategoryPage({
   const result = await getStorefrontCategory(path);
   if (!result) notFound();
   const products = await listStorefrontProducts(
-    parseStorefrontProductQuery(queryParams, { categoryPath: path }),
+    await parseStorefrontProductQuery(queryParams, { categoryPath: path }),
   );
 
   return (
@@ -89,7 +90,7 @@ export default async function CategoryPage({
           loading="eager"
           fetchPriority="high"
           className="absolute inset-0 size-full object-cover"
-          fallback="/storefront/editorial-earrings.svg"
+          fallback={jewelleryEditorialImage(result.category.name)}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
         <div className="store-container relative flex min-h-[28rem] items-end pb-10 text-white sm:min-h-[36rem] sm:pb-14">
@@ -140,3 +141,4 @@ export default async function CategoryPage({
     </>
   );
 }
+

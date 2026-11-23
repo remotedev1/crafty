@@ -1,0 +1,1011 @@
+.hero {
+  --gold: #c5a477;
+  --champagne: #f4ede2;
+  --obsidian: #171315;
+  --pointer-x: 0px;
+  --pointer-y: 0px;
+  --scroll-y: 0px;
+  --glow-opacity: 1;
+  position: relative;
+  display: flex;
+  min-height: calc(100svh - 2rem);
+  flex-direction: column;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--obsidian);
+  padding-top: 4.75rem;
+  color: var(--champagne);
+}
+
+.atmosphere {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 80% 42%, #4a1927 0%, #301a24 24%, transparent 60%),
+    linear-gradient(115deg, #171315 32%, #1c151a 80%);
+  opacity: var(--glow-opacity);
+  pointer-events: none;
+}
+
+.topline,
+.composition,
+.bottomBar {
+  width: min(100%, 96rem);
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 5.5vw, 6rem);
+}
+
+.topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  padding-bottom: 0.75rem;
+  color: #b2a49c;
+  font-size: 0.54rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.composition {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 48% 52%;
+  align-items: center;
+  padding-top: 2rem;
+  padding-bottom: 2.75rem;
+}
+
+.copy {
+  position: relative;
+  z-index: 3;
+  min-width: 0;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  color: var(--gold);
+  font-size: 0.58rem;
+  line-height: 1.7;
+  letter-spacing: 0.21em;
+  text-transform: uppercase;
+}
+
+.eyebrow > span {
+  width: 1.8rem;
+  height: 1px;
+  flex-shrink: 0;
+  background: var(--gold);
+}
+
+.title {
+  margin: 1.75rem 0 0 -0.035em;
+  font-family: var(--font-hero-editorial), Georgia, "Times New Roman", serif;
+  font-size: clamp(4.75rem, min(8.1vw, 10.8svh), 8.3rem);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 0.88;
+}
+
+.lineMask {
+  display: block;
+  overflow: clip;
+  padding: 0.03em 0.07em 0.1em 0.03em;
+}
+
+.lineMask > span,
+.lineMask > em {
+  display: block;
+}
+
+.title em {
+  color: var(--gold);
+  font-weight: 400;
+  letter-spacing: -0.055em;
+}
+
+.description {
+  max-width: 23rem;
+  margin-top: 1.6rem;
+  color: #bfb3ad;
+  font-size: 0.78rem;
+  line-height: 1.95;
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+  margin-top: 2.25rem;
+}
+
+.primaryLink {
+  display: inline-flex;
+  min-height: 3.4rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  border: 1px solid var(--gold);
+  background: var(--gold);
+  padding: 0.85rem 1.15rem;
+  color: #23191b;
+  font-size: 0.63rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.primaryLink:hover {
+  border-color: #e0c9a6;
+  background: #e0c9a6;
+}
+
+.primaryLink svg,
+.secondaryLink svg {
+  flex-shrink: 0;
+  transition: translate 200ms ease;
+}
+
+.primaryLink:hover svg {
+  translate: 3px 0;
+}
+
+.secondaryLink {
+  position: relative;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--champagne);
+  font-size: 0.63rem;
+  letter-spacing: 0.035em;
+}
+
+.secondaryLink::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  transform: scaleX(0.3);
+  transform-origin: left;
+  background: var(--gold);
+  content: "";
+  transition: transform 250ms ease;
+}
+
+.secondaryLink:hover::after {
+  transform: scaleX(1);
+}
+
+.diagonalArrow {
+  rotate: -45deg;
+}
+
+.signature {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 2rem;
+  color: #ae9d90;
+  font-family: var(--font-hero-editorial), Georgia, serif;
+  font-size: 1rem;
+  font-style: italic;
+}
+
+.signature > span {
+  color: var(--gold);
+  font-size: 1.8rem;
+  font-style: normal;
+  line-height: 1;
+}
+
+.media {
+  position: relative;
+  min-width: 0;
+  height: clamp(30rem, 61svh, 43rem);
+}
+
+.jewellery {
+  position: absolute;
+  inset: 0;
+}
+
+.halo {
+  position: absolute;
+  inset: 3% -6% 0;
+  transform: translate(calc(var(--pointer-x) * -1.4), calc(var(--pointer-y) * -1.4));
+  background: radial-gradient(
+    ellipse,
+    rgb(159 81 72 / 18%),
+    rgb(93 32 47 / 10%) 45%,
+    transparent 70%
+  );
+  opacity: var(--glow-opacity);
+  pointer-events: none;
+}
+
+.orbit {
+  position: absolute;
+  inset: 0 12% 7%;
+  transform: rotate(23deg);
+  border: 1px solid rgb(197 164 119 / 12%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.orbit > span {
+  position: absolute;
+  top: 12%;
+  left: 12%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #c5a477;
+  box-shadow: 0 0 8px rgb(197 164 119 / 25%);
+}
+
+.jewelReveal {
+  position: absolute;
+  inset: -2% 0 11%;
+}
+
+.jewelParallax {
+  width: 100%;
+  height: 100%;
+  transform: translate(var(--pointer-x), calc(var(--pointer-y) + var(--scroll-y)));
+}
+
+.jewelFloat {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  transform: translateY(0) rotate(-9deg);
+}
+
+.jewelImage,
+.necklaceImage {
+  grid-area: 1 / 1;
+  width: auto;
+  max-width: 95%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(15px 22px 12px rgb(0 0 0 / 35%));
+}
+
+.jewelLight {
+  grid-area: 1 / 1;
+  height: 100%;
+  max-width: 95%;
+  aspect-ratio: 427 / 640;
+  background: linear-gradient(100deg, transparent 40%, rgb(255 244 214 / 40%) 50%, transparent 60%);
+  background-size: 250% 100%;
+  mask: url("/storefront/kodagu/earring.webp") center / contain no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.necklaceImage {
+  width: 90%;
+  height: auto;
+  max-height: 95%;
+}
+
+.jewelShadow {
+  position: absolute;
+  right: 31%;
+  bottom: 8%;
+  left: 31%;
+  height: 1rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 32%);
+  filter: blur(8px);
+}
+
+.jewelCaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 2%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #dbccba;
+  font-size: 0.61rem;
+}
+
+.captionLine {
+  width: 2rem;
+  height: 1px;
+  background: #7d5e47;
+}
+
+.captionDetail {
+  display: block;
+  margin-top: 0.4rem;
+  color: #ab9790;
+  font-size: 0.53rem;
+  letter-spacing: 0.025em;
+}
+
+.edition {
+  margin-left: auto;
+  color: #ac9790;
+  font-size: 0.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.craftScene {
+  position: absolute;
+  inset: -3% -3% 0;
+  display: none;
+  overflow: clip;
+  mask-image: linear-gradient(90deg, transparent, #000 18% 88%, transparent);
+  pointer-events: none;
+}
+
+.craftScene::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, var(--obsidian), transparent 35% 70%, rgb(23 19 21 / 20%));
+  content: "";
+}
+
+.craftImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 57%;
+}
+
+.craftSceneLabel {
+  position: absolute;
+  z-index: 1;
+  right: 10%;
+  bottom: 8%;
+  left: 15%;
+  color: var(--champagne);
+  font-family: var(--font-hero-editorial), Georgia, serif;
+  font-size: 1.5rem;
+  font-style: italic;
+  text-align: center;
+}
+
+.bottomBar {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  min-height: 7.25rem;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1.5rem;
+  border-top: 1px solid rgb(197 164 119 / 13%);
+  padding-block: 1.2rem;
+}
+
+.scrollLink {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 1rem;
+  color: #bdab9c;
+  font-size: 0.53rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.scrollLine {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 2rem;
+  overflow: hidden;
+  background: rgb(197 164 119 / 25%);
+}
+
+.scrollLine::after {
+  position: absolute;
+  inset: 0 0 55%;
+  background: var(--gold);
+  content: "";
+}
+
+.craftPreview {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.craftPreview:disabled {
+  cursor: default;
+}
+
+.previewImage {
+  position: relative;
+  display: grid;
+  width: 5.75rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgb(197 164 119 / 25%);
+  background: #2d201e;
+}
+
+.previewImage img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 54%;
+  opacity: 0.65;
+  transition: transform 300ms ease;
+}
+
+.previewImage svg {
+  position: relative;
+  z-index: 1;
+}
+
+.craftPreview:hover img {
+  transform: scale(1.05);
+}
+
+.previewEyebrow {
+  display: block;
+  color: #bba38c;
+  font-size: 0.49rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.previewTitle {
+  display: block;
+  margin-top: 0.4rem;
+  font-family: var(--font-hero-editorial), Georgia, serif;
+  font-size: 1.1rem;
+}
+
+.craftPreview > svg {
+  width: 1rem;
+  margin-left: 0.5rem;
+  color: var(--gold);
+}
+
+.motionControls {
+  display: flex;
+  grid-column: 3;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+.chapter {
+  color: #ac9790;
+  font-size: 0.52rem;
+  letter-spacing: 0.08em;
+}
+
+.pauseButton {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid rgb(197 164 119 / 35%);
+  border-radius: 50%;
+  color: var(--champagne);
+  cursor: pointer;
+  transition: border-color 180ms ease;
+}
+
+.pauseButton:hover {
+  border-color: var(--gold);
+}
+
+.hero :is(a, button):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 5px;
+}
+
+.jewelFallback {
+  color: var(--gold);
+  font-family: var(--font-hero-editorial), Georgia, serif;
+  font-size: 2.75rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.jewelFallback > span {
+  display: block;
+  margin-bottom: 2rem;
+  font-size: 7rem;
+}
+
+/* One four-second timeline. Controls remain available through every scene. */
+.hero[data-phase="intro"] .craftScene {
+  display: block;
+  animation: artisanToMasterpiece 4s linear both;
+}
+
+.hero[data-phase="intro"] .jewelReveal {
+  animation: masterpieceReveal 4s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+
+/* Subsequent visits to the first slide reveal only the earring, not the artisan photo. */
+.hero[data-replay-product="true"][data-motion="true"] .jewelReveal {
+  animation: jewelleryOnlyReveal 2.2s cubic-bezier(0.2, 0.65, 0.2, 1) both;
+}
+
+@keyframes jewelleryOnlyReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(1.07);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hero[data-phase="intro"] .jewelLight {
+  animation: lightPass 1.2s 1.9s ease-in-out both;
+}
+
+@keyframes lightPass {
+  0% {
+    background-position: 100% 0;
+    opacity: 0;
+  }
+  25%,
+  70% {
+    opacity: 0.3;
+  }
+  100% {
+    background-position: -100% 0;
+    opacity: 0;
+  }
+}
+
+.hero[data-phase="intro"] .lineMask > :is(span, em) {
+  animation: lineReveal 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: 2.8s;
+}
+
+.hero[data-phase="intro"] .lineMask:nth-child(2) > span {
+  animation-delay: 2.95s;
+}
+.hero[data-phase="intro"] .lineMask:nth-child(3) > em {
+  animation-delay: 3.1s;
+}
+.hero[data-phase="intro"] .description {
+  animation: supportingReveal 600ms 3.25s ease both;
+}
+.hero[data-phase="intro"] .primaryLink {
+  animation: actionSettle 550ms 3.4s ease both;
+}
+.hero[data-phase="intro"] .secondaryLink {
+  animation: actionSettle 550ms 3.5s ease both;
+}
+
+.sequenceClock {
+  position: absolute;
+  width: 0;
+  height: 0;
+  animation: sequenceClock 4s linear;
+}
+
+.hero[data-phase="settled"][data-motion="true"] .jewelFloat {
+  animation: float 7s ease-in-out infinite;
+}
+
+.hero[data-phase="settled"][data-motion="true"] .scrollLine::after {
+  animation: scrollHint 3s 1s ease-in-out infinite;
+}
+
+.hero:is([data-paused="true"], [data-in-view="false"]) * {
+  animation-play-state: paused !important;
+}
+
+@keyframes artisanToMasterpiece {
+  0% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  8%,
+  25% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes masterpieceReveal {
+  0%,
+  25% {
+    opacity: 0;
+    transform: translateY(14px) scale(1.12);
+  }
+  55%,
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes lineReveal {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes supportingReveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes actionSettle {
+  from {
+    transform: translateY(4px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-9deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(-8deg);
+  }
+}
+
+@keyframes scrollHint {
+  0%,
+  100% {
+    transform: translateY(-100%);
+  }
+  55%,
+  85% {
+    transform: translateY(230%);
+  }
+}
+
+@keyframes sequenceClock {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The navigation treatment is limited to the homepage containing this hero. */
+:global(.storefront-shell):has(.hero) :global(.store-header) {
+  margin-bottom: -4.75rem;
+  border-color: rgb(197 164 119 / 15%);
+  background: rgb(23 19 21 / 93%);
+}
+
+:global(.storefront-shell):has(.hero) :global(.store-announcement) {
+  background: #231b1e;
+  color: #d2bd9f;
+  font-size: 0.55rem;
+}
+
+:global(.storefront-shell):has(.hero) :global(.store-header-inner) {
+  padding-inline: clamp(1.5rem, 5.5vw, 6rem);
+}
+
+:global(.storefront-shell):has(.hero) :global(.store-header) :is(a, summary, input, button) {
+  color: #f4ede2;
+}
+
+:global(.storefront-shell):has(.hero) :global(.store-nav-link) {
+  font-size: 0.56rem;
+}
+
+:global(.storefront-shell):has(.hero) :global(.store-header-inner) > a {
+  max-width: 14rem;
+}
+
+:global(.storefront-shell):has(.hero) :global(.store-header-inner) > a > span {
+  font-size: 1.1rem;
+  letter-spacing: 0.18em;
+}
+
+:global(.storefront-shell):has(.hero) :global(.store-header-search) {
+  border-color: rgb(197 164 119 / 35%);
+}
+
+:global(.storefront-shell):has(.hero) :global(.store-mobile-panel) {
+  width: min(80vw, 22rem);
+  background: #21181d;
+  padding: 0.5rem 1.25rem;
+}
+
+:global(.storefront-shell):has(.hero) :global(.store-mobile-panel) a {
+  border-color: rgb(197 164 119 / 20%);
+  font-size: 1.4rem;
+}
+
+@media (max-width: 1439px) {
+  :global(.storefront-shell):has(.hero) :global(.store-header-search) {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  :global(.storefront-shell):has(.hero) :global(.store-header-inner) > nav {
+    gap: 1.1rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .title {
+    font-size: clamp(4.5rem, 8.8vw, 6.5rem);
+  }
+  .composition {
+    grid-template-columns: 49% 51%;
+  }
+  .media {
+    height: 31rem;
+  }
+  .jewelCaption {
+    left: 0;
+  }
+  .edition {
+    display: none;
+  }
+  .chapter {
+    display: none;
+  }
+  .previewImage {
+    width: 4.5rem;
+  }
+  .previewTitle {
+    font-size: 1rem;
+  }
+  .bottomBar {
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 850px) {
+  .composition {
+    padding-block: 1.25rem;
+  }
+  .signature {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero {
+    min-height: auto;
+    padding-top: 4.25rem;
+  }
+  .topline {
+    padding-top: 1.2rem;
+    font-size: 0.46rem;
+  }
+  .topline > span:last-child {
+    display: none;
+  }
+  .composition {
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+    align-content: start;
+    padding-top: 0.5rem;
+    padding-bottom: 1.75rem;
+  }
+  .media {
+    grid-row: 1;
+    width: min(100%, 29rem);
+    height: clamp(12rem, 28svh, 18rem);
+    justify-self: center;
+  }
+  .jewelReveal {
+    inset: 0 0 2%;
+  }
+  .orbit {
+    inset: -4% 20% 4%;
+  }
+  .halo {
+    inset: -15% -5%;
+  }
+  .jewelCaption {
+    display: none;
+  }
+  .jewelShadow {
+    bottom: 4%;
+  }
+  .craftSceneLabel {
+    font-size: 1.25rem;
+  }
+  .copy {
+    margin-top: 0.6rem;
+  }
+  .eyebrow {
+    gap: 0.65rem;
+    font-size: 0.5rem;
+    letter-spacing: 0.15em;
+  }
+  .eyebrow > span {
+    width: 1.25rem;
+  }
+  .title {
+    margin-top: 1.25rem;
+    font-size: clamp(2.25rem, 11.5vw, 4rem);
+    line-height: 0.9;
+  }
+  .title .lineMask:nth-child(1),
+  .title .lineMask:nth-child(2) {
+    display: inline-block;
+    padding-right: 0.1em;
+    vertical-align: bottom;
+  }
+  .description {
+    max-width: 26rem;
+    margin-top: 1.15rem;
+    font-size: 0.75rem;
+    line-height: 1.9;
+  }
+  .actions {
+    gap: 0.75rem 1.25rem;
+    margin-top: 1.75rem;
+  }
+  .primaryLink {
+    min-height: 3.25rem;
+    gap: 1.2rem;
+    padding-inline: 1rem;
+    font-size: 0.59rem;
+  }
+  .secondaryLink {
+    gap: 0.4rem;
+    font-size: 0.59rem;
+  }
+  .signature {
+    display: none;
+  }
+  .bottomBar {
+    min-height: 6rem;
+    grid-template-columns: 1fr auto;
+    padding-block: 1.2rem;
+  }
+  .scrollLink {
+    display: none;
+  }
+  .craftPreview {
+    gap: 0.75rem;
+  }
+  .previewImage {
+    width: 4.3rem;
+    height: 3rem;
+  }
+  .previewEyebrow {
+    font-size: 0.42rem;
+    letter-spacing: 0.1em;
+  }
+  .previewTitle {
+    max-width: 12rem;
+    font-size: 0.95rem;
+  }
+  .craftPreview > svg {
+    display: none;
+  }
+  .motionControls {
+    grid-column: 2;
+  }
+  :global(.storefront-shell):has(.hero) :global(.store-header-inner) {
+    padding-inline: 1.25rem;
+  }
+  :global(.storefront-shell):has(.hero) :global(.store-header-inner) > a {
+    max-width: 9rem;
+  }
+  :global(.storefront-shell):has(.hero) :global(.store-header-inner) > a > span {
+    font-size: 0.95rem;
+  }
+  :global(.storefront-shell):has(.hero) :global(.store-nav-link.hidden) {
+    display: none;
+  }
+}
+
+@media (max-width: 374px) {
+  .topline,
+  .composition,
+  .bottomBar {
+    padding-inline: 1.25rem;
+  }
+  .title {
+    font-size: 12.8vw;
+  }
+  .primaryLink {
+    gap: 0.5rem;
+    padding-inline: 0.7rem;
+    font-size: 0.55rem;
+  }
+  .secondaryLink {
+    gap: 0.3rem;
+    font-size: 0.55rem;
+  }
+  .previewTitle {
+    font-size: 0.85rem;
+  }
+  .previewImage {
+    width: 3.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero *,
+  .hero *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .hero .craftScene {
+    display: none;
+  }
+  .hero .lineMask > :is(span, em),
+  .hero .jewelReveal,
+  .hero .description {
+    transform: none;
+    opacity: 1;
+  }
+  .hero .jewelParallax,
+  .hero .halo {
+    transform: none;
+  }
+}
+
+/* Carousel layering: background < media < unchanged text and controls. */
+.topline,
+.composition,
+.bottomBar {
+  position: relative;
+  z-index: 3;
+}
+.media {
+  opacity: 1;
+  transition: opacity 900ms ease;
+  pointer-events: auto;
+}
+.media[data-scene-visible="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .media {
+    transition: none;
+  }
+}

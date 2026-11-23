@@ -54,6 +54,158 @@ async function invalidMovementLines() {
   `;
 }
 
+async function invalidReservationOwnership() {
+  const missingReservationOwnership = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT irm."id"
+    FROM "inventory_reservation_movement" irm
+    WHERE irm."idempotencyKey" LIKE 'online-order-%'
+      AND irm."orderId" IS NULL
+  `;
+  const missingStockOwnership = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT im."id"
+    FROM "inventory_movement" im
+    WHERE im."idempotencyKey" LIKE 'online-order-%'
+      AND im."orderId" IS NULL
+  `;
+  const invalidNetReservations = await prisma.$queryRaw<Array<{ orderId: string; inventoryItemId: string }>>`
+    SELECT irm."orderId", irm."inventoryItemId"
+    FROM "inventory_reservation_movement" irm
+    JOIN "online_order" o ON o."id" = irm."orderId"
+    WHERE irm."orderId" IS NOT NULL
+    GROUP BY irm."orderId", irm."inventoryItemId", o."status"
+    HAVING SUM(irm."quantityDelta") < 0
+       OR (o."status" IN ('CONFIRMED','PROCESSING','SHIPPED','DELIVERED','REFUNDED','CANCELLED','EXPIRED','PAYMENT_FAILED')
+           AND SUM(irm."quantityDelta") <> 0)
+  `;
+  return {
+    missingReservationOwnership: missingReservationOwnership.length,
+    missingStockOwnership: missingStockOwnership.length,
+    invalidNetReservations: invalidNetReservations.length,
+  };
+}
+
+async function missingPaymentReconciliationRequired() {
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM "online_order"
+    WHERE "status" IN ('PAYMENT_FAILED','CANCELLED','EXPIRED')
+      AND "paymentStatus" = 'COMPLETED'
+      AND "paymentReconciliationRequiredAt" IS NULL
+  `;
+  return rows.length;
+}
+
+async function unresolvedPaymentReconciliations() {
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM "online_order"
+    WHERE "paymentReconciliationRequiredAt" IS NOT NULL
+      AND "paymentReconciliationResolvedAt" IS NULL
+  `;
+  return rows.length;
+}
+
+async function repairOnlineMovementOwnership() {
+  await prisma.$executeRaw`
+    UPDATE "inventory_reservation_movement" irm
+    SET "orderId" = split_part(irm."idempotencyKey", ':', 2)
+    WHERE irm."orderId" IS NULL
+      AND irm."idempotencyKey" ~ '^online-order-(reserve|release|consume):[^:]+:[^:]+$'
+      AND EXISTS (
+        SELECT 1 FROM "online_order" oo
+        WHERE oo."id" = split_part(irm."idempotencyKey", ':', 2)
+      )
+  `;
+  await prisma.$executeRaw`
+    UPDATE "inventory_movement" im
+    SET "orderId" = split_part(im."idempotencyKey", ':', 2)
+    WHERE im."orderId" IS NULL
+      AND im."idempotencyKey" ~ '^online-order-(stock|refund-stock):[^:]+:[^:]+$'
+      AND EXISTS (
+        SELECT 1 FROM "online_order" oo
+        WHERE oo."id" = split_part(im."idempotencyKey", ':', 2)
+      )
+  `;
+}
+
+async function repairMissingOnlineOrderReserves() {
+  const rows = await prisma.$queryRaw<
+    Array<{
+      orderId: string;
+      orderNumber: string;
+      userId: string;
+      variantId: string;
+      inventoryItemId: string;
+      quantity: number;
+      createdAt: Date;
+    }>
+  >`
+    SELECT o."id" AS "orderId", o."orderNumber", o."userId", oi."variantId",
+      ii."id" AS "inventoryItemId", oi."quantity", o."createdAt"
+    FROM "online_order" o
+    JOIN "online_order_item" oi ON oi."orderId" = o."id"
+    JOIN "inventory_item" ii ON ii."variantId" = oi."variantId"
+    WHERE EXISTS (
+      SELECT 1 FROM "inventory_reservation_movement" irm
+      WHERE irm."orderId" = o."id"
+        AND irm."inventoryItemId" = ii."id"
+        AND irm."type" IN ('RELEASE'::"InventoryReservationMovementType", 'CONSUME'::"InventoryReservationMovementType")
+    )
+      AND NOT EXISTS (
+        SELECT 1 FROM "inventory_reservation_movement" reserve
+        WHERE reserve."orderId" = o."id"
+          AND reserve."inventoryItemId" = ii."id"
+          AND reserve."type" = 'RESERVE'::"InventoryReservationMovementType"
+      )
+  `;
+
+  for (const row of rows) {
+    await prisma.inventoryReservationMovement.upsert({
+      where: { idempotencyKey: `online-order-reserve:${row.orderId}:${row.variantId}` },
+      update: {
+        orderId: row.orderId,
+        type: "RESERVE",
+        quantityDelta: row.quantity,
+        reservedBefore: 0,
+        reservedAfter: row.quantity,
+        reference: row.orderNumber,
+        actorId: row.userId,
+        occurredAt: row.createdAt,
+      },
+      create: {
+        id: randomUUID(),
+        inventoryItemId: row.inventoryItemId,
+        type: "RESERVE",
+        quantityDelta: row.quantity,
+        reservedBefore: 0,
+        reservedAfter: row.quantity,
+        orderId: row.orderId,
+        reference: row.orderNumber,
+        idempotencyKey: `online-order-reserve:${row.orderId}:${row.variantId}`,
+        actorId: row.userId,
+        occurredAt: row.createdAt,
+      },
+    });
+  }
+}
+
+async function repairPaymentReconciliation() {
+  const now = new Date();
+  await prisma.onlineOrder.updateMany({
+    where: {
+      status: { in: ["PAYMENT_FAILED", "CANCELLED", "EXPIRED"] },
+      paymentStatus: "COMPLETED",
+      paymentReconciliationRequiredAt: null,
+    },
+    data: { paymentReconciliationRequiredAt: now },
+  });
+  await prisma.onlineOrder.updateMany({
+    where: {
+      paymentReconciliationRequiredAt: { not: null },
+      paymentReconciliationResolvedAt: null,
+    },
+    data: { paymentReconciliationResolvedAt: now },
+  });
+}
+
 async function repairSaleArithmetic() {
   const rows = await prisma.sale.findMany({
     where: { id: { in: (await invalidSaleIds()).map((row) => row.id) } },
@@ -193,15 +345,25 @@ async function main() {
     invalidSales: (await invalidSaleIds()).length,
     invalidFinalizedOrders: (await invalidFinalizedOrderIds()).length,
     invalidMovementLines: (await invalidMovementLines()).length,
+    ...(await invalidReservationOwnership()),
+    missingPaymentReconciliationRequired: await missingPaymentReconciliationRequired(),
+    unresolvedPaymentReconciliations: await unresolvedPaymentReconciliations(),
   };
   console.log("Test DB commerce integrity before repair:", before);
+  await repairOnlineMovementOwnership();
   await repairSaleArithmetic();
   await repairFinalizedOrders();
+  await repairOnlineMovementOwnership();
+  await repairMissingOnlineOrderReserves();
+  await repairPaymentReconciliation();
   await repairSaleArithmetic();
   const after = {
     invalidSales: (await invalidSaleIds()).length,
     invalidFinalizedOrders: (await invalidFinalizedOrderIds()).length,
     invalidMovementLines: (await invalidMovementLines()).length,
+    ...(await invalidReservationOwnership()),
+    missingPaymentReconciliationRequired: await missingPaymentReconciliationRequired(),
+    unresolvedPaymentReconciliations: await unresolvedPaymentReconciliations(),
   };
   console.log("Test DB commerce integrity after repair:", after);
   if (Object.values(after).some((value) => value !== 0)) process.exitCode = 1;

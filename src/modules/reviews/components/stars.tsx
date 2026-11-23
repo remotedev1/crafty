@@ -14,7 +14,7 @@ export function ReviewStars({
         <span
           key={star}
           aria-hidden="true"
-          className={star <= rounded ? "text-black" : "text-black/20"}
+          className={star <= rounded ? "text-foreground" : "text-muted-foreground/30"}
         >
           ★
         </span>

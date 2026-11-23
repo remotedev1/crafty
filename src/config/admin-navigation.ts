@@ -51,6 +51,14 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
         keywords: ["home", "overview"],
       },
       {
+        title: "Stall events",
+        href: "/admin/stall-events",
+        description: "Public markets, venues, and event galleries",
+        permission: PERMISSIONS.settingsManage,
+        icon: "collections",
+        keywords: ["exhibition", "market", "stall", "jewellery"],
+      },
+      {
         title: "Documentation",
         href: "/admin/documentation",
         description: "System architecture, data model, and business workflows",
@@ -80,12 +88,28 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
         keywords: ["nested", "taxonomy", "tree"],
       },
       {
+        title: "Sizes",
+        href: "/admin/sizes",
+        description: "Product variation sizes and measurements",
+        permission: PERMISSIONS.productsRead,
+        icon: "products",
+        keywords: ["size", "ring", "chain", "bracelet", "measurements"],
+      },
+      {
         title: "Collections",
         href: "/admin/collections",
         description: "Curated product collections",
         permission: PERMISSIONS.collectionsRead,
         icon: "collections",
         keywords: ["featured", "seasonal"],
+      },
+      {
+        title: "Brands",
+        href: "/admin/brands",
+        description: "Product brands and manufacturer details",
+        permission: PERMISSIONS.catalogRead,
+        icon: "collections",
+        keywords: ["manufacturer", "brand", "supplier"],
       },
       {
         title: "Materials",
@@ -139,6 +163,14 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
         permission: PERMISSIONS.inventoryRead,
         icon: "inventory",
         keywords: ["stock", "adjustments", "low stock"],
+      },
+      {
+        title: "Stock In",
+        href: "/admin/inventory/stock-in",
+        description: "Receive several variants in one goods receipt",
+        permission: PERMISSIONS.inventoryManage,
+        icon: "inventory",
+        keywords: ["receive stock", "goods receipt", "supplier", "stock in", "purchase delivery"],
       },
       {
         title: "Enquiries",

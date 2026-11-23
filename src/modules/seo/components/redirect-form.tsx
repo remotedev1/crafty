@@ -80,7 +80,7 @@ export function SeoRedirectForm({ redirect }: Readonly<{ redirect?: SeoRedirect 
         </label>
         <button
           disabled={pending}
-          className="min-h-10 rounded-xl bg-primary px-4 font-bold text-white disabled:opacity-60"
+          className="min-h-10 rounded-xl bg-primary px-4 font-bold text-primary-foreground disabled:opacity-60"
         >
           {pending ? "Saving…" : redirect ? "Update redirect" : "Create redirect"}
         </button>

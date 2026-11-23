@@ -29,7 +29,12 @@ export async function MasterDataEditorPage({
         title={record ? `Edit ${record.name}` : `New ${definition.singular.toLowerCase()}`}
         description={`Configure the reusable ${definition.singular.toLowerCase()} record, visibility, ordering, and future product behavior.`}
       />
-      <MasterDataForm definition={definition} action={action} record={record} />
+      <MasterDataForm
+        key={`${kind}:${record?.id ?? "new"}`}
+        definition={definition}
+        action={action}
+        record={record}
+      />
     </div>
   );
 }

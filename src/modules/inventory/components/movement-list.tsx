@@ -16,11 +16,11 @@ export function InventoryMovementList({
     );
   }
   return (
-    <div className="space-y-3">
+    <ol className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card divide-y divide-border">
       {items.map((movement) => (
-        <article
+        <li
           key={movement.id}
-          className="grid gap-3 rounded-2xl border bg-surface p-4 md:grid-cols-[1fr_auto] md:items-center"
+          className="grid gap-3 p-4 transition-colors hover:bg-surface-muted/40 sm:px-5 md:grid-cols-[1fr_auto] md:items-center"
         >
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -61,8 +61,8 @@ export function InventoryMovementList({
               {formatCurrency(movement.unitCostInPaise / 100)} / unit
             </p>
           ) : null}
-        </article>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

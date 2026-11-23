@@ -1,0 +1,104 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1350ms cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+.scene[data-active="true"] { opacity: 1; }
+.creation { background: transparent; }
+/* Quiet, adjacent tonal changes keep the original ivory typography legible. */
+.golden { background: radial-gradient(ellipse at 76% 43%, #543a2b, #281d1d 53%, #171315 95%); }
+.sage { background: radial-gradient(ellipse at 76% 43%, #46443a, #2a2924 53%, #171515 95%); }
+.blush { background: radial-gradient(ellipse at 76% 43%, #59423d, #302522 53%, #171315 95%); }
+.heirloom { background: radial-gradient(ellipse at 76% 43%, #514337, #2b2521 53%, #171315 95%); }
+.sceneArtwork {
+  position: absolute;
+  top: 13%;
+  right: 2%;
+  bottom: 15%;
+  width: 49%;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  /* Feather the image edges into the background instead of showing a square photo. */
+  mask-image: radial-gradient(ellipse 60% 60% at 50% 51%, #000 40%, transparent 100%);
+  opacity: 0;
+  transform: translateY(15px) scale(1.035);
+  animation: materialise 5.2s cubic-bezier(.2,.7,.22,1) both;
+}
+.sketch {
+  position: absolute;
+  z-index: 1;
+  width: min(70%, 320px);
+  height: 83%;
+  overflow: visible;
+  opacity: 0;
+  animation: sketchPresence 4.9s ease-out both;
+}
+.sketchStroke {
+  stroke: #ddbe94;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1100;
+  stroke-dashoffset: 1100;
+  animation: drawStroke 2.7s ease-out both;
+}
+.glow {
+  position: absolute;
+  left: 53%;
+  top: 43%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff3d4;
+  box-shadow: 0 0 22px 8px rgb(255 226 172 / 24%);
+  opacity: 0;
+  animation: glint 6.5s ease both;
+}
+.root[data-paused="true"] * { animation-play-state: paused !important; }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes sketchPresence {
+  0% { opacity: 0; }
+  12% { opacity: .9; }
+  63% { opacity: .74; }
+  98%, 100% { opacity: 0; }
+}
+@keyframes materialise {
+  0%, 24% { opacity: 0; transform: translateY(15px) scale(1.035); filter: blur(9px); }
+  59% { opacity: .67; filter: blur(2px); }
+  95%, 100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0) drop-shadow(0 20px 35px rgb(0 0 0 / 22%)); }
+}
+@keyframes glint {
+  0%, 48%, 89%, 100% { opacity: 0; transform: scale(.5); }
+  70% { opacity: .6; transform: scale(1.3); }
+}
+@media (max-width: 767px) {
+  .sceneArtwork { top: 8%; right: 0; bottom: auto; width: 100%; height: clamp(13rem, 30svh, 20rem); opacity: .74; }
+  .sketch { width: min(45%, 190px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene { transition: none; }
+  .sketch, .glow { display: none; }
+  .photo { animation: none; opacity: 1; transform: none; filter: none; }
+}
+.root[data-reduced-motion="true"] .scene { transition: none; }
+.root[data-reduced-motion="true"] .sketch,
+.root[data-reduced-motion="true"] .glow { display: none; }
+.root[data-reduced-motion="true"] .photo { animation: none; opacity: 1; transform: none; filter: none; }

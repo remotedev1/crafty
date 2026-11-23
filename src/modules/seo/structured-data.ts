@@ -116,7 +116,7 @@ export function productJsonLd(product: StorefrontProduct, reviewData?: PublicRev
     productGroupID: product.baseSku,
     url: productUrl,
     image: product.media.map((item) => item.url),
-    brand: { "@type": "Brand", name: siteConfig.name },
+    brand: { "@type": "Brand", name: product.brand?.name ?? siteConfig.name },
     ...(reviewData?.summary.reviewCount
       ? {
           aggregateRating: {

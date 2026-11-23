@@ -39,6 +39,7 @@ export function StorefrontHeader({
             <div className="store-mobile-panel">
               <nav aria-label="Mobile catalogue navigation">
                 <Link href="/shop">Shop all</Link>
+                <Link href="/brands">Brands</Link>
                 {primary.map((category) => (
                   <Link key={category.id} href={categoryHref(category.path)}>
                     {category.name}
@@ -56,6 +57,9 @@ export function StorefrontHeader({
           <nav aria-label="Primary navigation" className="hidden items-center gap-6 lg:flex">
             <Link href="/shop" className="store-nav-link">
               Shop
+            </Link>
+            <Link href="/brands" className="store-nav-link">
+              Brands
             </Link>
             {primary.slice(0, 4).map((category) => (
               <Link key={category.id} href={categoryHref(category.path)} className="store-nav-link">

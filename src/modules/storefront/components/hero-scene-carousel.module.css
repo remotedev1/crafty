@@ -1,0 +1,30 @@
+.root { position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden; isolation:isolate; }
+.scene { position:absolute; inset:0; opacity:0; transition:opacity 1200ms cubic-bezier(.22,1,.36,1); will-change:opacity; }
+.scene[data-active="true"] { opacity:1; }
+.creation { background:transparent; }
+.golden { background:radial-gradient(circle at 75% 38%,#f5e5cc 0%,#eee4d7 45%,#f5efe7 100%); }
+.sage { background:radial-gradient(circle at 75% 38%,#dee5d7 0%,#e9e9df 48%,#f5efe7 100%); }
+.blush { background:radial-gradient(circle at 75% 38%,#f1e0dd 0%,#eee3df 50%,#f5efe7 100%); }
+.heirloom { background:radial-gradient(circle at 75% 38%,#e8dac8 0%,#ede4d9 48%,#f5efe7 100%); }
+.sceneArtwork { position:absolute; top:9%; right:1%; bottom:9%; width:min(53%,750px); display:grid; place-items:center; isolation:isolate; }
+.photo { position:absolute; inset:0; background-repeat:no-repeat; background-position:center; background-size:contain; filter:drop-shadow(0 22px 32px rgba(70,40,20,.13)); opacity:0; transform:scale(1.065) translateY(12px); }
+.sketch { position:absolute; width:min(75%,340px); height:85%; overflow:visible; opacity:0; filter:drop-shadow(0 10px 15px rgba(90,55,37,.1)); }
+.sketchStroke { stroke:#99846d; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1100; stroke-dashoffset:1100; }
+.glow { position:absolute; width:8px; height:8px; left:52%; top:44%; border-radius:50%; background:#fff4d0; opacity:0; box-shadow:0 0 15px 7px rgba(253,220,160,.35); }
+.scene[data-active="true"] .sketch { animation:sketchPresence 2.9s ease-out both; }
+.scene[data-active="true"] .sketchStroke { animation:drawStroke 1.5s ease-out both; }
+.scene[data-active="true"] .photo { animation:materialise 4.6s cubic-bezier(.2,.7,.22,1) both; }
+.scene[data-active="true"] .glow { animation:subtleGlint 4.6s ease-in-out both; }
+.root[data-paused="true"] *, .root[data-paused="true"] *::before, .root[data-paused="true"] *::after { animation-play-state:paused !important; }
+@keyframes drawStroke { 0% { stroke-dashoffset:1100; } 100% { stroke-dashoffset:0; } }
+@keyframes sketchPresence { 0%{opacity:0} 12%{opacity:.85} 44%{opacity:.65} 76%,100%{opacity:0} }
+@keyframes materialise { 0%,22%{opacity:0;transform:scale(1.065) translateY(12px);filter:blur(10px)} 58%{opacity:.55;filter:blur(3px)} 75%,100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0) drop-shadow(0 22px 32px rgba(70,40,20,.13))} }
+@keyframes subtleGlint { 0%,50%,88%,100% {opacity:0;transform:scale(.5)} 69%{opacity:.6;transform:scale(1.25)} }
+@media (max-width: 760px) { .sceneArtwork { width:100%; right:0; top:33%; bottom:7%; opacity:.48; } .sketch { width:min(65%,250px); } }
+@media (prefers-reduced-motion:reduce) { .scene {transition:none} .sketch,.glow {display:none} .scene[data-active="true"] .photo {animation:none;opacity:1;transform:none;filter:none} }
+.root[data-reduced-motion="true"] .scene {transition:none}
+.root[data-reduced-motion="true"] .sketch,.root[data-reduced-motion="true"] .glow {display:none}
+.root[data-reduced-motion="true"] .photo {animation:none !important;opacity:1;transform:none;filter:none}
+
+/* This overlay must sit above the original atmosphere and decorative layers.
+   Typography and controls are kept above it by the hero component (z-index: 6). */

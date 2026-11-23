@@ -10,7 +10,16 @@ async function signIn(page: Page, callbackUrl: string) {
   await page.getByLabel("Email address").fill(adminEmail);
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(callbackUrl.replaceAll("/", "\\/") + "(?:\\?|$)"));
+
+  await expect
+    .poll(
+      () => {
+        const url = new URL(page.url());
+        return `${url.pathname}${url.search}`;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(callbackUrl);
 }
 
 test("admin archive/restore does not resurrect a previously removed variant", async ({ page }) => {
@@ -30,12 +39,16 @@ test("admin archive/restore does not resurrect a previously removed variant", as
     },
   });
 
-  await signIn(page, `/admin/products?query=${encodeURIComponent(fx.sku)}`);
-  await page.getByRole("button", { name: "Archive", exact: true }).first().click();
+  await signIn(page, `/admin/products?q=${encodeURIComponent(fx.sku)}`);
+  await expect(page.getByText(fx.name, { exact: true })).toBeVisible();
+  const productRow = page.locator("article").filter({ hasText: fx.name }).first();
+  await productRow.getByRole("button", { name: "Archive", exact: true }).click();
   await expect.poll(async () => (await prisma.product.findUniqueOrThrow({ where: { id: fx.productId } })).status).toBe("ARCHIVED");
 
-  await page.goto(`/admin/products?archived=1&query=${encodeURIComponent(fx.sku)}`);
-  await page.getByRole("button", { name: "Restore", exact: true }).first().click();
+  await page.goto(`/admin/products?archived=1&q=${encodeURIComponent(fx.sku)}`);
+  await expect(page.getByText(fx.name, { exact: true })).toBeVisible();
+  const archivedProductRow = page.locator("article").filter({ hasText: fx.name }).first();
+  await archivedProductRow.getByRole("button", { name: "Restore", exact: true }).click();
 
   await expect.poll(async () => (await prisma.product.findUniqueOrThrow({ where: { id: fx.productId } })).deletedAt).toBeNull();
   const [restoredDefault, stillRemoved] = await Promise.all([

@@ -15,6 +15,7 @@ import {
 } from "@/modules/products/service";
 import type { ProductActionState } from "@/modules/products/types";
 import { ProductValidationError, parseProductFormData } from "@/modules/products/validation";
+import { safeProductListReturnTo } from "@/modules/products/list-context";
 
 function failure(error: unknown): ProductActionState {
   if (error instanceof ProductValidationError || error instanceof ProductConflictError) {
@@ -50,7 +51,8 @@ export async function createProductAction(
     return failure(error);
   }
   refreshProductRoutes(slug);
-  redirect(`/admin/products/${productId}/edit?created=1`);
+  const returnTo = safeProductListReturnTo(formData.get("returnTo"));
+  redirect(`/admin/products/${productId}/edit?created=1&returnTo=${encodeURIComponent(returnTo)}`);
 }
 
 export async function updateProductAction(
@@ -71,7 +73,8 @@ export async function updateProductAction(
     return failure(error);
   }
   refreshProductRoutes(slug);
-  redirect(`/admin/products/${productId}/edit?saved=1`);
+  const returnTo = safeProductListReturnTo(formData.get("returnTo"));
+  redirect(`/admin/products/${productId}/edit?saved=1&returnTo=${encodeURIComponent(returnTo)}`);
 }
 
 export async function archiveProductAction(productId: string): Promise<void> {

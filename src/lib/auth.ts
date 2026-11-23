@@ -8,7 +8,12 @@ import { prisma } from "@/lib/db";
 import { sendAuthEmail } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { ROLE_KEYS } from "@/modules/auth/permissions";
-import { EMAIL_VERIFICATION_SECURITY, PASSWORD_RESET_SECURITY } from "@/modules/auth/policy";
+import { enforceCustomerSessionLimit } from "@/modules/auth/customer-session-limit";
+import {
+  EMAIL_VERIFICATION_SECURITY,
+  isAuthRateLimitEnabled,
+  PASSWORD_RESET_SECURITY,
+} from "@/modules/auth/policy";
 
 const environment = getServerEnvironment();
 
@@ -47,7 +52,7 @@ export const auth = betterAuth({
   secret: environment.authSecret,
   trustedOrigins: [environment.appUrl],
   rateLimit: {
-    enabled: process.env.PLAYWRIGHT_TEST !== "true",
+    enabled: isAuthRateLimitEnabled(process.env.NODE_ENV, process.env.PLAYWRIGHT_TEST),
   },
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
@@ -148,6 +153,11 @@ export const auth = betterAuth({
           return { data: session };
         },
         after: async (session) => {
+          try {
+            await enforceCustomerSessionLimit(session.userId);
+          } catch (error) {
+            logger.error("Unable to apply the five-session customer limit", error);
+          }
           try {
             await prisma.auditLog.create({
               data: {

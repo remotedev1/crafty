@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db";
+import { recordInventoryMovement } from "@/modules/inventory/service";
 import {
   ProductConflictError,
   archiveProduct,
@@ -10,13 +11,20 @@ import {
   restoreProduct,
   updateProduct,
 } from "@/modules/products/service";
+import {
+  archiveMasterData,
+  createMasterData,
+  MasterDataConflictError,
+} from "@/modules/master-data/service";
 import type { ProductInput } from "@/modules/products/types";
+import type { MasterDataInput } from "@/modules/master-data/types";
 
 const RUN_DB_INTEGRATION_TESTS = process.env.RUN_DB_INTEGRATION_TESTS === "true";
 const integration = describe.runIf(RUN_DB_INTEGRATION_TESTS);
 
 const actorIds: string[] = [];
 const productIds: string[] = [];
+const brandIds: string[] = [];
 
 async function actor() {
   const suffix = randomUUID();
@@ -97,6 +105,11 @@ afterEach(async () => {
     await prisma.auditLog.deleteMany({ where: { userId: { in: ids } } });
     await prisma.user.deleteMany({ where: { id: { in: ids } } });
   }
+  if (brandIds.length) {
+    const ids = brandIds.splice(0);
+    await prisma.auditLog.deleteMany({ where: { entity: "brand", entityId: { in: ids } } });
+    await prisma.brand.deleteMany({ where: { id: { in: ids } } });
+  }
 });
 
 integration("catalogue products and variants database integration", () => {
@@ -113,6 +126,96 @@ integration("catalogue products and variants database integration", () => {
     expect(product.variants).toHaveLength(1);
     expect(inventory).toMatchObject({ onHand: 0, reserved: 0, version: 1 });
     expect(audit.userId).toBe(actorId);
+  });
+
+  it("adds, edits, and removes size variants without losing their stock receipts", async () => {
+    const actorId = await actor();
+    const suffix = randomUUID();
+    const input = productInput(suffix);
+    const medium = { ...input.variants[0]!, name: "Medium", optionValues: { Size: "M" } };
+    const small = {
+      ...medium,
+      sku: `CAT-SMALL-${suffix}`,
+      name: "Small",
+      optionValues: { Size: "S" },
+      isDefault: false,
+      position: 1,
+    };
+    const id = await create({ ...input, variants: [medium, small] }, actorId);
+    const created = await prisma.product.findUniqueOrThrow({
+      where: { id },
+      include: { variants: { include: { inventory: true } } },
+    });
+    const savedMedium = created.variants.find((variant) => variant.sku === medium.sku)!;
+    const savedSmall = created.variants.find((variant) => variant.sku === small.sku)!;
+    expect(savedMedium).toMatchObject({ optionValues: { Size: "M" }, inventory: { onHand: 0 } });
+    expect(savedSmall).toMatchObject({ optionValues: { Size: "S" }, inventory: { onHand: 0 } });
+
+    const receiptId = await recordInventoryMovement(
+      savedSmall.id,
+      { type: "STOCK_IN", quantity: 4, unitCostInPaise: 5_000, reference: `GRN-${suffix}` },
+      actorId,
+    );
+    await updateProduct(id, {
+      ...input,
+      version: created.version,
+      variants: [{
+        ...medium,
+        id: savedMedium.id,
+        version: savedMedium.version,
+        name: "Large",
+        optionValues: { Size: "L" },
+      }],
+    }, actorId);
+
+    const edited = await prisma.productVariant.findUniqueOrThrow({ where: { id: savedMedium.id } });
+    const removed = await prisma.productVariant.findUniqueOrThrow({
+      where: { id: savedSmall.id },
+      include: { inventory: true },
+    });
+    const receipt = await prisma.inventoryMovement.findUniqueOrThrow({ where: { id: receiptId } });
+    expect(edited).toMatchObject({ sku: medium.sku, name: "Large", optionValues: { Size: "L" } });
+    expect(removed).toMatchObject({
+      status: "ARCHIVED",
+      optionValues: { Size: "S" },
+      inventory: { onHand: 4 },
+    });
+    expect(removed.deletedAt).not.toBeNull();
+    expect(receipt).toMatchObject({
+      inventoryItemId: removed.inventory?.id,
+      type: "STOCK_IN",
+      quantityDelta: 4,
+      unitCostInPaise: 5_000,
+      reference: `GRN-${suffix}`,
+    });
+  });
+
+  it("persists product-brand assignments and prevents archiving a linked brand", async () => {
+    const actorId = await actor();
+    const suffix = randomUUID();
+    await expect(
+      createProduct(productInput(randomUUID(), { brandId: "missing-brand" }), actorId),
+    ).rejects.toMatchObject({
+      name: "ProductConflictError",
+      fieldErrors: expect.objectContaining({ brandId: expect.any(String) }),
+    });
+    const brandInput: MasterDataInput = {
+      name: `Partner Brand ${suffix}`,
+      slug: `partner-brand-${suffix}`,
+      status: "ACTIVE",
+      order: 0,
+    };
+    const brandId = await createMasterData("brand", brandInput, actorId);
+    brandIds.push(brandId);
+    const productId = await create(productInput(suffix, { brandId }), actorId);
+
+    expect((await prisma.product.findUniqueOrThrow({ where: { id: productId } })).brandId).toBe(
+      brandId,
+    );
+    await expect(archiveMasterData("brand", brandId, actorId)).rejects.toBeInstanceOf(
+      MasterDataConflictError,
+    );
+    expect((await prisma.brand.findUniqueOrThrow({ where: { id: brandId } })).deletedAt).toBeNull();
   });
 
   it("rejects duplicate product slug/base SKU and duplicate variant SKU without creating partial rows", async () => {

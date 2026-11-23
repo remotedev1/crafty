@@ -19,6 +19,7 @@ import {
 } from "@/modules/storefront/components/recently-viewed";
 import { VariantPicker } from "@/modules/storefront/components/variant-picker";
 import { formatPriceRange } from "@/modules/storefront/format";
+import { withoutPrices, priceSignInHref } from "@/modules/storefront/price-visibility";
 import { WishlistButton } from "@/modules/wishlist/components/wishlist-button";
 import { getSafeCommerceSettings } from "@/modules/commerce/repository";
 import {
@@ -73,12 +74,13 @@ export default async function ProductPage({
   ]);
   const productUrl = `${siteConfig.url}/products/${product.slug}`;
   const jsonLd = productJsonLd(product, reviewData);
+  if (!access) for (const variant of jsonLd.hasVariant) delete (variant as { offers?: unknown }).offers;
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim();
 
   return (
     <>
       <JsonLd id={`product-json-ld-${product.id}`} data={jsonLd} />
-      <RecordRecentlyViewed product={product} />
+      <RecordRecentlyViewed product={access ? product : { ...withoutPrices(product), variants: [] }} />
       <TrackProductView productId={product.id} />
       <div className="store-container py-7 sm:py-10">
         <StorefrontBreadcrumbs
@@ -97,6 +99,14 @@ export default async function ProductPage({
           <p className="text-xs uppercase tracking-[0.2em] text-black/45">
             {product.categoryName ?? "Crafty studio"}
           </p>
+          {product.brand ? (
+            <Link
+              href={`/brands/${product.brand.slug}`}
+              className="mt-2 inline-block text-xs uppercase tracking-[0.16em] text-black/55 underline-offset-4 hover:text-black hover:underline"
+            >
+              {product.brand.name}
+            </Link>
+          ) : null}
           <h1 className="mt-3 font-serif text-4xl leading-tight sm:text-5xl">{product.name}</h1>
           {reviewData.summary.reviewCount ? (
             <a
@@ -114,7 +124,7 @@ export default async function ProductPage({
             <p className="mt-5 text-sm leading-7 text-black/60">{product.shortDescription}</p>
           ) : null}
           <p className="mt-5 text-xs uppercase tracking-[0.16em] text-black/45">
-            From {formatPriceRange(product.minimumPriceInPaise, product.maximumPriceInPaise)}
+            {access ? <>From {formatPriceRange(product.minimumPriceInPaise, product.maximumPriceInPaise)}</> : <Link href={priceSignInHref(`/products/${product.slug}`)}>Sign in to view price</Link>}
           </p>
           <WishlistButton
             productId={product.id}
@@ -123,14 +133,14 @@ export default async function ProductPage({
             className="mt-6 border border-black/20 px-4 py-3"
           />
           <div className="mt-8">
-            <VariantPicker
+            {access ? <VariantPicker
               productName={product.name}
               variants={product.variants}
               customizable={product.customizable}
               productUrl={productUrl}
               checkoutEnabled={commerceSettings.onlineStoreEnabled}
               {...(whatsappNumber ? { whatsappNumber } : {})}
-            />
+            /> : <Link href={priceSignInHref(`/products/${product.slug}`)} className="store-button store-button-dark">Sign in to view prices & variations</Link>}
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Link
@@ -237,7 +247,7 @@ export default async function ProductPage({
           <ProductGrid products={related} />
         </section>
       ) : null}
-      <RecentlyViewed excludeId={product.id} />
+      <RecentlyViewed excludeId={product.id} showPrices={Boolean(access)} />
     </>
   );
 }

@@ -1,6 +1,13 @@
 import { PERMISSIONS, type PermissionKey } from "@/modules/auth/permissions";
 
-export const MASTER_DATA_KINDS = ["collection", "material", "color", "tag", "label"] as const;
+export const MASTER_DATA_KINDS = [
+  "collection",
+  "material",
+  "color",
+  "tag",
+  "label",
+  "brand",
+] as const;
 export type MasterDataKind = (typeof MASTER_DATA_KINDS)[number];
 
 export type MasterDataDefinition = Readonly<{
@@ -88,6 +95,20 @@ export const masterDataDefinitions: Readonly<Record<MasterDataKind, MasterDataDe
     supportsMedia: false,
     supportsSeo: false,
     orderLabel: "Priority",
+  },
+  brand: {
+    kind: "brand",
+    singular: "Brand",
+    plural: "Brands",
+    route: "/admin/brands",
+    publicRoute: "/brands",
+    description: "Manage product brands and connect them to products in the catalog.",
+    readPermission: PERMISSIONS.catalogRead,
+    managePermission: PERMISSIONS.catalogManage,
+    defaultStatus: "DRAFT",
+    supportsMedia: false,
+    supportsSeo: false,
+    orderLabel: "Display order",
   },
 };
 

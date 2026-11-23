@@ -42,14 +42,18 @@ function integer(formData: FormData, key: string, fallback = 0): number {
   return Number.isSafeInteger(value) ? value : Number.NaN;
 }
 
-function dateMatchesInputDay(raw: string, date: Date): boolean {
+function dateMatchesInputDay(raw: string): boolean {
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
   if (!match) return false;
-  const [, year, month, day] = match;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const calendarDate = new Date(0);
+  calendarDate.setUTCFullYear(year, month - 1, day);
   return (
-    date.getUTCFullYear() === Number(year) &&
-    date.getUTCMonth() + 1 === Number(month) &&
-    date.getUTCDate() === Number(day)
+    calendarDate.getUTCFullYear() === year &&
+    calendarDate.getUTCMonth() + 1 === month &&
+    calendarDate.getUTCDate() === day
   );
 }
 
@@ -61,7 +65,7 @@ function optionalDate(
   const raw = text(formData, key);
   if (!raw) return undefined;
   const date = new Date(raw);
-  if (Number.isNaN(date.getTime()) || !dateMatchesInputDay(raw, date)) {
+  if (Number.isNaN(date.getTime()) || !dateMatchesInputDay(raw)) {
     errors[key] = "Enter a valid date.";
     return undefined;
   }
@@ -263,9 +267,26 @@ export function parseMasterDataFormData(kind: MasterDataKind, formData: FormData
     };
   }
 
+  if (kind === "brand") {
+    const websiteUrl = optionalText(formData, "websiteUrl");
+    if (websiteUrl) {
+      try {
+        const url = new URL(websiteUrl);
+        if (url.protocol !== "https:" || url.username || url.password)
+          errors.websiteUrl = "Enter a secure HTTPS website URL.";
+      } catch {
+        errors.websiteUrl = "Enter a valid website URL.";
+      }
+      maxLength(errors, "websiteUrl", websiteUrl, 2048, "Website URL");
+    }
+    specific = { ...(websiteUrl ? { websiteUrl } : {}) };
+  }
+
   if (Object.keys(errors).length) {
     throw new MasterDataValidationError(
-      errors.rules ? `Review the highlighted fields. ${errors.rules}` : "Review the highlighted fields.",
+      errors.rules
+        ? `Review the highlighted fields. ${errors.rules}`
+        : "Review the highlighted fields.",
       errors,
     );
   }

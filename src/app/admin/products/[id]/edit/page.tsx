@@ -1,12 +1,15 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { ProductStatusBadge } from "@/modules/products/components/status-badge";
 import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import { updateProductAction } from "@/modules/products/actions";
 import { ProductForm } from "@/modules/products/components/product-form";
 import { getProductEditorOptions, getProductForEditor } from "@/modules/products/repository";
 import { initialProductActionState } from "@/modules/products/state";
+import { safeProductListReturnTo } from "@/modules/products/list-context";
 
 export default async function EditProductPage({
   params,
@@ -26,8 +29,13 @@ export default async function EditProductPage({
   const action = updateProductAction.bind(null, id);
   const saved = query.saved === "1";
   const created = query.created === "1";
+  const returnTo = safeProductListReturnTo(query.returnTo);
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href={returnTo} className="inline-flex min-h-9 items-center text-sm font-semibold text-primary hover:underline">← Back to products</Link>
+        <ProductStatusBadge status={product.status} />
+      </div>
       <PageHeader
         eyebrow="Product information management"
         title={`Edit ${product.name}`}
@@ -47,6 +55,7 @@ export default async function EditProductPage({
         initialState={initialProductActionState}
         product={product}
         options={options}
+        returnTo={returnTo}
       />
     </div>
   );

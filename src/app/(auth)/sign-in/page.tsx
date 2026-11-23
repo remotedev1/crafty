@@ -42,17 +42,15 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
 
   return (
     <AuthShell
-      title="Welcome back"
-      description="Sign in securely to continue to your Crafty account."
+      title="Welcome back."
+      description="A little something you love is waiting. Sign in to return to your personal Crafty space."
       visual={{
-        eyebrow: "Your Crafty account",
-        title: "Everything you saved, requested, and ordered — in one place.",
+        eyebrow: "The art of belonging",
+        title: "Beautiful things are worth coming back to.",
         description:
-          "Return to your account to manage favourites, review requests, follow orders, and keep your account details up to date.",
+          "Your favourites, personal requests and account history, all thoughtfully kept together.",
         points: [
-          "Secure account access",
-          "Your saved jewellery and requests",
-          "Order and account history",
+          "Saved favourites", "Personal requests", "Your account history",
         ],
       }}
       footer={
@@ -69,11 +67,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         <SignInForm callbackUrl={callbackUrl} />
         {environment.googleClientId && environment.googleClientSecret ? (
           <>
-            <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
-              or
-              <span className="h-px flex-1 bg-border" />
-            </div>
+            <div className="auth-divider">Or sign in with</div>
             <GoogleSignInButton callbackUrl={callbackUrl} />
           </>
         ) : null}

@@ -1,4 +1,9 @@
-import { PERMISSIONS, ROLE_KEYS, type PermissionKey, type RoleKey } from "@/modules/auth/permissions";
+import {
+  PERMISSIONS,
+  ROLE_KEYS,
+  type PermissionKey,
+  type RoleKey,
+} from "@/modules/auth/permissions";
 
 export type AuthorizationSubject = Readonly<{
   roles?: readonly string[] | null;
@@ -42,6 +47,10 @@ export const POLICY_REGISTRY = {
     "/admin/collections/new": { permission: PERMISSIONS.collectionsManage },
     "/admin/collections/[id]/edit": { permission: PERMISSIONS.collectionsManage },
 
+    "/admin/brands": { permission: PERMISSIONS.catalogRead },
+    "/admin/brands/new": { permission: PERMISSIONS.catalogManage },
+    "/admin/brands/[id]/edit": { permission: PERMISSIONS.catalogManage },
+
     "/admin/colors": { permission: PERMISSIONS.colorsRead },
     "/admin/colors/new": { permission: PERMISSIONS.colorsManage },
     "/admin/colors/[id]/edit": { permission: PERMISSIONS.colorsManage },
@@ -56,6 +65,7 @@ export const POLICY_REGISTRY = {
 
     "/admin/inventory": { permission: PERMISSIONS.inventoryRead },
     "/admin/inventory/movements": { permission: PERMISSIONS.inventoryRead },
+    "/admin/inventory/stock-in": { permission: PERMISSIONS.inventoryManage },
     "/admin/inventory/[variantId]": { permission: PERMISSIONS.inventoryRead },
 
     "/admin/labels": { permission: PERMISSIONS.labelsRead },
@@ -72,6 +82,7 @@ export const POLICY_REGISTRY = {
     "/admin/orders/[id]": { permission: PERMISSIONS.ordersRead },
 
     "/admin/products": { permission: PERMISSIONS.productsRead },
+    "/admin/sizes": { permission: PERMISSIONS.productsRead },
     "/admin/products/new": { permission: PERMISSIONS.productsManage },
     "/admin/products/[id]": { permission: PERMISSIONS.productsRead },
     "/admin/products/[id]/edit": { permission: PERMISSIONS.productsManage },
@@ -98,6 +109,7 @@ export const POLICY_REGISTRY = {
     "/admin/seo/settings": { permission: PERMISSIONS.seoManage },
 
     "/admin/settings": { permission: PERMISSIONS.settingsManage },
+    "/admin/stall-events": { permission: PERMISSIONS.settingsManage },
     "/admin/settings/business": { permission: PERMISSIONS.settingsManage },
     "/admin/settings/commerce": { permission: PERMISSIONS.settingsManage },
     "/admin/settings/maintenance": { permission: PERMISSIONS.maintenanceManage },
@@ -136,8 +148,10 @@ export function evaluateAccessRule(
 
   if (rule.role && !roles.includes(rule.role)) return false;
   if (rule.permission && !permissions.includes(rule.permission)) return false;
-  if (rule.anyOf && !rule.anyOf.some((permission) => permissions.includes(permission))) return false;
-  if (rule.allOf && !rule.allOf.every((permission) => permissions.includes(permission))) return false;
+  if (rule.anyOf && !rule.anyOf.some((permission) => permissions.includes(permission)))
+    return false;
+  if (rule.allOf && !rule.allOf.every((permission) => permissions.includes(permission)))
+    return false;
 
   if ((rule.role || rule.permission || rule.anyOf || rule.allOf) && !subject) return false;
 

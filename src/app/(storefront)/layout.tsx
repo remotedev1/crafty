@@ -13,6 +13,7 @@ import { StorefrontHeader } from "@/modules/storefront/components/header";
 import { getSafeStorefrontNavigation } from "@/modules/storefront/repository";
 import { WishlistProvider } from "@/modules/wishlist/components/provider";
 import { CartProvider } from "@/modules/commerce/components/cart-provider";
+import "./storefront-theme.css";
 
 export const dynamic = "force-dynamic";
 

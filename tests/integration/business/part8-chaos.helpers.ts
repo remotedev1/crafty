@@ -141,6 +141,8 @@ export async function cleanupPart8Fixtures() {
       await prisma.paymentRefund.deleteMany({ where: { orderId: { in: orderIds } } }).catch(() => undefined);
       await prisma.paymentAttempt.deleteMany({ where: { orderId: { in: orderIds } } }).catch(() => undefined);
       await prisma.onlineOrderEvent.deleteMany({ where: { orderId: { in: orderIds } } }).catch(() => undefined);
+      await prisma.inventoryReservationMovement.deleteMany({ where: { orderId: { in: orderIds } } }).catch(() => undefined);
+      await prisma.inventoryMovement.deleteMany({ where: { orderId: { in: orderIds } } }).catch(() => undefined);
       await prisma.onlineOrderItem.deleteMany({ where: { orderId: { in: orderIds } } }).catch(() => undefined);
       await prisma.onlineOrder.deleteMany({ where: { id: { in: orderIds } } }).catch(() => undefined);
     }

@@ -31,14 +31,14 @@ export default async function SalesReportPage({
           </Link>
         }
       />
-      <form className="grid gap-3 rounded-2xl border bg-surface p-4 sm:grid-cols-[1fr_1fr_auto]">
+      <form method="get" aria-label="Report date range" className="grid gap-3 rounded-2xl border bg-surface p-4 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
         <label className="text-sm font-bold">
           From
           <input
             name="from"
             type="date"
             defaultValue={report.from}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-surface px-3.5"
+            className="mt-2 min-h-11 w-full rounded-xl border bg-background px-3.5"
           />
         </label>
         <label className="text-sm font-bold">
@@ -47,12 +47,11 @@ export default async function SalesReportPage({
             name="to"
             type="date"
             defaultValue={report.to}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-surface px-3.5"
+            className="mt-2 min-h-11 w-full rounded-xl border bg-background px-3.5"
           />
         </label>
-        <button className="min-h-11 self-end rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted">
-          Apply
-        </button>
+        <button type="submit" className="min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground">Apply dates</button>
+        <Link href="/admin/reports/sales" className="inline-flex min-h-11 items-center justify-center rounded-xl border px-5 text-sm font-semibold hover:bg-surface-muted">Reset</Link>
       </form>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
@@ -81,8 +80,8 @@ export default async function SalesReportPage({
           detail="Fulfilled units before return quantity"
         />
       </section>
-      <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
-        <h2 className="font-display text-2xl font-semibold">Daily performance</h2>
+      <section className="rounded-2xl border bg-surface p-5 shadow-card sm:p-7">
+        <h2 className="font-display text-xl font-semibold">Daily performance</h2>
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead>
@@ -110,8 +109,8 @@ export default async function SalesReportPage({
           </table>
         </div>
       </section>
-      <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
-        <h2 className="font-display text-2xl font-semibold">Top products</h2>
+      <section className="rounded-2xl border bg-surface p-5 shadow-card sm:p-7">
+        <h2 className="font-display text-xl font-semibold">Top products</h2>
         {report.topProducts.length ? (
           <div className="mt-5 divide-y">
             {report.topProducts.map((row, index) => (

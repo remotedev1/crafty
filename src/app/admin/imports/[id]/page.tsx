@@ -50,6 +50,11 @@ export default async function ImportDetailPage({
         }
       />
 
+      <div className="rounded-xl border bg-surface-muted/30 px-4 py-3 text-sm text-muted-foreground">
+        <span className="font-semibold text-primary">{job.status === "COMPLETED" ? "Step 3 · Results" : "Step 2 · Review"}</span>
+        <span className="mx-2" aria-hidden="true">·</span>
+        {job.status === "COMPLETED" ? "Import completed. Review the actual outcome below." : "Check row validation and confirm the batch only after reviewing its contents."}
+      </div>
       {operation ? (
         <div
           className={`rounded-2xl border p-4 text-sm ${operation.endsWith("error") ? "border-danger/25 bg-danger-soft text-danger" : "border-success/25 bg-success-soft text-success"}`}
@@ -103,11 +108,13 @@ export default async function ImportDetailPage({
 
       <div className="flex flex-wrap gap-3">
         {canCommit ? (
-          <form action={commitProductImportAction.bind(null, job.id)}>
-            <button className="min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground">
-              Import all {job.validProducts} products
-            </button>
-          </form>
+          <details className="rounded-xl border bg-surface p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-primary">Confirm import of {job.validProducts} products</summary>
+            <p className="my-3 max-w-lg text-xs leading-5 text-muted-foreground">This writes the validated batch to your catalog. Product and variant rules are checked on the server. Verify the preview before confirming.</p>
+            <form action={commitProductImportAction.bind(null, job.id)}>
+              <button type="submit" className="min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground">Import all {job.validProducts} products</button>
+            </form>
+          </details>
         ) : null}
         {job.invalidProducts ? (
           <a

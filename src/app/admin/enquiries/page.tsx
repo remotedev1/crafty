@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { OperationsFilterPanel } from "@/modules/admin/components/operations-filter-panel";
+import { operationListingUrl, operationPageValue, operationSearchValue } from "@/modules/admin/operations/query";
 import { StatCard } from "@/components/ui/stat-card";
 import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
@@ -42,26 +44,19 @@ export default async function EnquiriesPage({
 }: Readonly<{ searchParams: Promise<Record<string, string | string[] | undefined>> }>) {
   await requirePermission(PERMISSIONS.enquiriesRead, "/admin/enquiries");
   const params = await searchParams;
-  const query = one(params.q).trim();
+  const query = operationSearchValue(params.q);
   const status = enumOrAll(one(params.status), ENQUIRY_STATUSES) as EnquiryStatusValue | "ALL";
   const type = enumOrAll(one(params.type), ENQUIRY_TYPES) as EnquiryTypeValue | "ALL";
   const priority = enumOrAll(one(params.priority), ENQUIRY_PRIORITIES) as
     EnquiryPriorityValue | "ALL";
-  const page = Math.max(1, Number(one(params.page)) || 1);
+  const page = operationPageValue(params.page);
   const [result, summary] = await Promise.all([
     listAdminEnquiries({ query, status, type, priority, page }),
     getEnquirySummary(),
   ]);
-  const search = new URLSearchParams();
-  if (query) search.set("q", query);
-  if (status !== "ALL") search.set("status", status);
-  if (type !== "ALL") search.set("type", type);
-  if (priority !== "ALL") search.set("priority", priority);
-  const pageHref = (target: number) => {
-    const next = new URLSearchParams(search);
-    if (target > 1) next.set("page", String(target));
-    return `/admin/enquiries${next.size ? `?${next}` : ""}`;
-  };
+  const pageHref = (target: number) => operationListingUrl("/admin/enquiries", {
+    q: query, status, type, priority,
+  }, target);
 
   return (
     <div className="space-y-8">
@@ -94,66 +89,47 @@ export default async function EnquiriesPage({
         <StatCard label="Urgent" value={String(summary.urgent)} detail="Open urgent requests" />
         <StatCard label="Closed" value={String(summary.closed)} detail="Closed or cancelled" />
       </section>
-      <form className="grid gap-3 rounded-3xl border bg-surface p-4 shadow-card md:grid-cols-[minmax(14rem,1fr)_repeat(3,minmax(9rem,auto))_auto]">
-        <input
-          name="q"
-          defaultValue={query}
-          placeholder="Reference, customer, product…"
-          className="min-h-11 rounded-xl border bg-surface px-3 text-sm"
-        />
-        <select
-          name="status"
-          defaultValue={status}
-          className="min-h-11 rounded-xl border bg-surface px-3 text-sm"
-        >
-          <option value="ALL">All statuses</option>
-          {ENQUIRY_STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {enquiryStatusLabels[value]}
-            </option>
-          ))}
-        </select>
-        <select
-          name="type"
-          defaultValue={type}
-          className="min-h-11 rounded-xl border bg-surface px-3 text-sm"
-        >
-          <option value="ALL">All types</option>
-          {ENQUIRY_TYPES.map((value) => (
-            <option key={value} value={value}>
-              {enquiryTypeLabels[value]}
-            </option>
-          ))}
-        </select>
-        <select
-          name="priority"
-          defaultValue={priority}
-          className="min-h-11 rounded-xl border bg-surface px-3 text-sm"
-        >
-          <option value="ALL">All priorities</option>
-          {ENQUIRY_PRIORITIES.map((value) => (
-            <option key={value} value={value}>
-              {enquiryPriorityLabels[value]}
-            </option>
-          ))}
-        </select>
-        <button className="min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground">
-          Filter
-        </button>
-      </form>
-      <section className="overflow-hidden rounded-3xl border bg-surface shadow-card">
+<OperationsFilterPanel label="Search and filter enquiries" resetHref="/admin/enquiries" className="xl:grid-cols-[minmax(12rem,1fr)_repeat(3,minmax(8rem,1fr))_auto_auto]">
+        <label className="block text-sm font-semibold">Search
+          <input type="search" name="q" defaultValue={query} maxLength={120} placeholder="Reference, customer or product"
+            className="mt-2 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary" />
+        </label>
+        <label className="block text-sm font-semibold">Status
+          <select name="status" defaultValue={status} className="mt-2 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-normal">
+            <option value="ALL">All statuses</option>
+            {ENQUIRY_STATUSES.map((value) => <option key={value} value={value}>{enquiryStatusLabels[value]}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">Type
+          <select name="type" defaultValue={type} className="mt-2 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-normal">
+            <option value="ALL">All types</option>
+            {ENQUIRY_TYPES.map((value) => <option key={value} value={value}>{enquiryTypeLabels[value]}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">Priority
+          <select name="priority" defaultValue={priority} className="mt-2 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-normal">
+            <option value="ALL">All priorities</option>
+            {ENQUIRY_PRIORITIES.map((value) => <option key={value} value={value}>{enquiryPriorityLabels[value]}</option>)}
+          </select>
+        </label>
+      </OperationsFilterPanel>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p role="status" className="font-semibold">{result.total.toLocaleString("en-IN")} matching enquiries</p>
+        <p className="text-muted-foreground">Use the filters to narrow the queue</p>
+      </div>
+      <section className="overflow-hidden rounded-2xl border bg-surface shadow-card">
         {result.items.length ? (
           <div className="divide-y">
             {result.items.map((enquiry) => (
               <article
                 key={enquiry.id}
-                className="grid gap-4 p-5 md:grid-cols-[1fr_auto] md:items-center sm:p-6"
+                className="grid gap-4 p-4 transition-colors hover:bg-surface-muted/40 sm:p-5 md:grid-cols-[1fr_auto] md:items-center"
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <Link
-                      href={`/admin/enquiries/${enquiry.id}`}
-                      className="font-display text-xl font-semibold hover:underline"
+                      href={`/admin/enquiries/${enquiry.id}?returnTo=${encodeURIComponent(pageHref(result.page))}`}
+                      className="font-display text-lg font-semibold underline-offset-4 hover:text-primary hover:underline"
                     >
                       {enquiry.referenceNo}
                     </Link>
@@ -173,7 +149,7 @@ export default async function EnquiriesPage({
                   </p>
                 </div>
                 <Link
-                  href={`/admin/enquiries/${enquiry.id}`}
+                  href={`/admin/enquiries/${enquiry.id}?returnTo=${encodeURIComponent(pageHref(result.page))}`}
                   className="text-sm font-bold text-primary hover:underline"
                 >
                   Review request
@@ -183,7 +159,7 @@ export default async function EnquiriesPage({
           </div>
         ) : (
           <p className="p-10 text-center text-sm text-muted-foreground">
-            No enquiries match these filters.
+            No enquiries match these filters. Adjust your search or clear the filters.
           </p>
         )}
       </section>
@@ -192,6 +168,7 @@ export default async function EnquiriesPage({
           <Link
             href={pageHref(Math.max(1, result.page - 1))}
             aria-disabled={result.page === 1}
+            tabIndex={result.page === 1 ? -1 : undefined}
             className="rounded-xl border px-4 py-2 font-bold aria-disabled:pointer-events-none aria-disabled:opacity-40"
           >
             Previous
@@ -202,6 +179,7 @@ export default async function EnquiriesPage({
           <Link
             href={pageHref(Math.min(result.pageCount, result.page + 1))}
             aria-disabled={result.page === result.pageCount}
+            tabIndex={result.page === result.pageCount ? -1 : undefined}
             className="rounded-xl border px-4 py-2 font-bold aria-disabled:pointer-events-none aria-disabled:opacity-40"
           >
             Next

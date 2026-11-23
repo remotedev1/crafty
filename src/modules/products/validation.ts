@@ -202,7 +202,9 @@ function parseVariants(raw: string, errors: Record<string, string>): ProductVari
     });
   });
 
-  if (defaultCount !== 1) errors.variants = "Choose exactly one default variant.";
+  if (values.length > 0 && defaultCount !== 1) {
+    errors.variants = "Choose exactly one default variant.";
+  }
   return parsed;
 }
 
@@ -294,6 +296,7 @@ export function parseProductFormData(formData: FormData): ProductInput {
   const scheduledText = text(formData, "scheduledAt");
   const scheduledAt = optionalDateTime(scheduledText);
   const primaryCategoryId = optionalText(formData, "primaryCategoryId");
+  const brandId = optionalText(formData, "brandId");
   const categoryIds = selectedIds(formData, "categoryIds");
   if (primaryCategoryId && !categoryIds.includes(primaryCategoryId))
     categoryIds.unshift(primaryCategoryId);
@@ -385,6 +388,7 @@ export function parseProductFormData(formData: FormData): ProductInput {
     customizable: formData.get("customizable") === "on",
     ...(scheduledAt ? { scheduledAt } : {}),
     ...(primaryCategoryId ? { primaryCategoryId } : {}),
+    ...(brandId ? { brandId } : {}),
     categoryIds,
     collectionIds: selectedIds(formData, "collectionIds"),
     materialIds: selectedIds(formData, "materialIds"),
@@ -413,7 +417,9 @@ export function parseVariantMediaFormData(formData: FormData): VariantMediaInput
   try {
     values = JSON.parse(typeof raw === "string" ? raw : "[]") as unknown;
   } catch {
-    throw new ProductValidationError("Variant media data is invalid.", { media: "Reload and try again." });
+    throw new ProductValidationError("Variant media data is invalid.", {
+      media: "Reload and try again.",
+    });
   }
   if (!Array.isArray(values)) {
     throw new ProductValidationError("Variant media data is invalid.");
@@ -450,7 +456,9 @@ export function parseVariantMediaFormData(formData: FormData): VariantMediaInput
       filePath,
       position,
       ...(altText ? { altText } : {}),
-      ...(typeof item.thumbnailUrl === "string" && item.thumbnailUrl ? { thumbnailUrl: item.thumbnailUrl } : {}),
+      ...(typeof item.thumbnailUrl === "string" && item.thumbnailUrl
+        ? { thumbnailUrl: item.thumbnailUrl }
+        : {}),
       ...(typeof item.mimeType === "string" && item.mimeType ? { mimeType: item.mimeType } : {}),
       ...(Number.isSafeInteger(width) ? { width } : {}),
       ...(Number.isSafeInteger(height) ? { height } : {}),

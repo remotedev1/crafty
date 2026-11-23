@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
+import { AuthField, AuthSubmitButton } from "@/modules/auth/components/auth-form-elements";
 import { FormStatus } from "@/modules/auth/components/form-status";
 import { AUTH_LIMITS, validatePasswordConfirmation } from "@/modules/auth/policy";
 import { getPublicResetPasswordError } from "@/modules/auth/reset-password-errors";
@@ -19,36 +20,26 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     const form = new FormData(event.currentTarget);
     const password = String(form.get("password") ?? "");
     const confirmPassword = String(form.get("confirmPassword") ?? "");
     const passwordError = validatePasswordConfirmation(password, confirmPassword);
 
     setError(null);
-
     if (passwordError) {
       setError(passwordError);
       return;
     }
-
     setPending(true);
 
     try {
-      const result = await authClient.resetPassword({
-        newPassword: password,
-        token,
-      });
-
+      const result = await authClient.resetPassword({ newPassword: password, token });
       const publicError = getPublicResetPasswordError(result.error);
       if (publicError) {
         setError(publicError);
         return;
       }
-
-      // Better Auth is configured to revoke every existing session after a
-      // successful password reset. Return to sign-in rather than attempting to
-      // preserve a session that has intentionally been invalidated.
+      // Better Auth revokes existing sessions after a successful password reset.
       router.replace("/sign-in?reset=1");
     } catch {
       setError("Unable to reset the password right now. Try again shortly.");
@@ -58,49 +49,36 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="auth-form" aria-busy={pending}>
       <FormStatus message={error} />
-
-      <label className="block text-sm font-semibold" htmlFor="reset-password-new">
-        New password
-        <input
-          id="reset-password-new"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={AUTH_LIMITS.passwordMin}
-          maxLength={AUTH_LIMITS.passwordMax}
-          required
-          aria-describedby="reset-password-help"
-          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        />
-      </label>
-      <p id="reset-password-help" className="text-xs leading-5 text-muted-foreground">
-        Use between {AUTH_LIMITS.passwordMin} and {AUTH_LIMITS.passwordMax} characters. All existing
-        sessions are signed out after a successful reset.
-      </p>
-
-      <label className="block text-sm font-semibold" htmlFor="reset-password-confirm">
-        Confirm new password
-        <input
-          id="reset-password-confirm"
-          name="confirmPassword"
-          type="password"
-          autoComplete="new-password"
-          minLength={AUTH_LIMITS.passwordMin}
-          maxLength={AUTH_LIMITS.passwordMax}
-          required
-          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        />
-      </label>
-
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {pending ? "Updating password…" : "Update password"}
-      </button>
+      <AuthField
+        id="reset-password-new"
+        name="password"
+        label="New password"
+        type="password"
+        placeholder="Create a new password"
+        autoComplete="new-password"
+        minLength={AUTH_LIMITS.passwordMin}
+        maxLength={AUTH_LIMITS.passwordMax}
+        required
+        hint={`Use ${AUTH_LIMITS.passwordMin}–${AUTH_LIMITS.passwordMax} characters.`}
+      />
+      <AuthField
+        id="reset-password-confirm"
+        name="confirmPassword"
+        label="Confirm new password"
+        type="password"
+        placeholder="Re-enter your new password"
+        autoComplete="new-password"
+        minLength={AUTH_LIMITS.passwordMin}
+        maxLength={AUTH_LIMITS.passwordMax}
+        required
+      />
+      <AuthSubmitButton pending={pending} label="Update password" pendingLabel="Updating password…" />
+      <div className="auth-help-panel">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.6 8 8 9 4.4-1 8-4 8-9V6l-8-3Z" strokeLinejoin="round" /><path d="m9 12 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <span>All existing sessions will be signed out after you successfully reset your password.</span>
+      </div>
     </form>
   );
 }

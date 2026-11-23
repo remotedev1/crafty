@@ -40,9 +40,9 @@ export function MasterDataRowActions({
       <Link href={`${definition.route}/${id}/edit`} className={actionClass}>
         Edit
       </Link>
-      <details className="relative">
+      <details className="">
         <summary className={`${actionClass} cursor-pointer text-danger`}>Archive</summary>
-        <div className="absolute right-0 top-[calc(100%+0.5rem)] z-30 w-72 rounded-2xl border bg-surface p-4 shadow-card">
+        <div className="mt-2 w-72 max-w-full rounded-xl border bg-surface-muted/40 p-4">
           <p className="text-sm font-bold">Archive {name}?</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             It will be removed from active catalog choices and can be restored later.

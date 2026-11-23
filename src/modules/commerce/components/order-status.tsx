@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui/badge";
+
 const labels: Record<string, string> = {
   PENDING_PAYMENT: "Awaiting payment",
   PAYMENT_PENDING: "Payment pending",
@@ -11,9 +13,12 @@ const labels: Record<string, string> = {
   REFUNDED: "Refunded",
 };
 export function OrderStatus({ status }: Readonly<{ status: string }>) {
-  return (
-    <span className="inline-flex border border-current px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.12em]">
-      {labels[status] ?? status}
-    </span>
-  );
+  const tone = ["CANCELLED", "EXPIRED", "PAYMENT_FAILED"].includes(status)
+    ? "danger"
+    : ["PENDING_PAYMENT", "PAYMENT_PENDING"].includes(status)
+      ? "warning"
+      : ["CONFIRMED", "DELIVERED"].includes(status)
+        ? "success"
+        : status === "REFUNDED" ? "neutral" : "primary";
+  return <Badge tone={tone}>{labels[status] ?? status}</Badge>;
 }

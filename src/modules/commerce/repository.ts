@@ -153,6 +153,53 @@ export async function listAdminOrders(
   `);
 }
 
+/** Paginated admin order discovery: searches the full order history rather than the last 100. */
+export async function searchAdminOrders(options: {
+  query: string;
+  status: string;
+  paymentStatus?: string;
+  page: number;
+  pageSize?: number;
+}): Promise<{
+  items: readonly (OrderSummary & { customerName: string; customerEmail: string })[];
+  total: number;
+  page: number;
+  pageCount: number;
+}> {
+  const pageSize = Math.min(Math.max(options.pageSize ?? 25, 1), 100);
+  const query = options.query.trim().slice(0, 120);
+  // Treat typed wildcard characters literally; bound parameters also prevent SQL injection.
+  const searchPattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+  // Prisma parameter interpolation keeps search values out of SQL source text.
+  const condition = Prisma.sql`WHERE
+    (${query} = '' OR o."orderNumber" ILIKE ${searchPattern}
+     OR o."customerName" ILIKE ${searchPattern}
+     OR o."customerEmail" ILIKE ${searchPattern})
+    AND (${options.status} = 'ALL' OR o."status"::text = ${options.status})
+    AND (${options.paymentStatus ?? "ALL"} = 'ALL' OR o."paymentStatus"::text = ${options.paymentStatus ?? "ALL"})`;
+  const counts = await prisma.$queryRaw<{ total: bigint }[]>(Prisma.sql`
+    SELECT COUNT(*)::bigint AS "total" FROM "online_order" o ${condition}
+  `);
+  const total = Number(counts[0]?.total ?? 0);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.max(1, Math.min(options.page, pageCount));
+  const items = await prisma.$queryRaw<
+    (OrderSummary & { customerName: string; customerEmail: string })[]
+  >(Prisma.sql`
+    SELECT o."id", o."orderNumber", o."status"::text, o."paymentStatus"::text,
+      o."paymentProviderKey", o."totalInPaise", o."createdAt", o."confirmedAt",
+      o."customerName", o."customerEmail",
+      COALESCE(SUM(oi."quantity"), 0)::int AS "itemCount"
+    FROM "online_order" o
+    LEFT JOIN "online_order_item" oi ON oi."orderId" = o."id"
+    ${condition}
+    GROUP BY o."id"
+    ORDER BY o."createdAt" DESC, o."id" DESC
+    LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+  `);
+  return { items, total, page, pageCount };
+}
+
 async function getOrderDetailScoped(id: string, userId?: string): Promise<OrderDetail | null> {
   const rows = await prisma.$queryRaw<
     Array<Omit<OrderDetail, "items" | "attempts" | "events" | "refunds">>

@@ -86,12 +86,35 @@ export async function listProducts(filters: ProductListFilters): Promise<Product
   }
   const search = searchFilter(filters.query);
   if (search) constraints.push(search);
+  if (filters.brandId) constraints.push({ brandId: filters.brandId });
+  if (filters.stock && filters.stock !== "ALL") {
+    const availableVariant = {
+      deletedAt: null,
+      inventory: { is: { onHand: { gt: prisma.inventoryItem.fields.reserved } } },
+    } as const;
+    constraints.push(filters.stock === "IN_STOCK"
+      ? { variants: { some: availableVariant } }
+      : { variants: { none: availableVariant } });
+  }
 
   const where: Prisma.ProductWhereInput = {
     ...(filters.includeArchived ? {} : { deletedAt: null }),
     ...(filters.status && filters.status !== "ALL" ? { status: filters.status } : {}),
     ...(constraints.length ? { AND: constraints } : {}),
   };
+
+  const orderBy: Prisma.ProductOrderByWithRelationInput[] =
+    filters.sort === "name_asc"
+      ? [{ name: "asc" }, { id: "asc" }]
+      : filters.sort === "name_desc"
+        ? [{ name: "desc" }, { id: "asc" }]
+        : filters.sort === "oldest"
+          ? [{ updatedAt: "asc" }, { id: "asc" }]
+          : filters.sort === "created_newest"
+            ? [{ createdAt: "desc" }, { id: "asc" }]
+            : filters.sort === "created_oldest"
+              ? [{ createdAt: "asc" }, { id: "asc" }]
+              : [{ updatedAt: "desc" }, { id: "asc" }];
 
   const [rows, total] = await Promise.all([
     prisma.product.findMany({
@@ -106,6 +129,7 @@ export async function listProducts(filters: ProductListFilters): Promise<Product
         deletedAt: true,
         updatedAt: true,
         primaryCategory: { select: { name: true } },
+        brand: { select: { name: true } },
         media: {
           where: { role: "COVER" },
           orderBy: { position: "asc" },
@@ -115,10 +139,13 @@ export async function listProducts(filters: ProductListFilters): Promise<Product
         variants: {
           where: { deletedAt: null },
           orderBy: { position: "asc" },
-          select: { priceInPaise: true },
+          select: {
+            priceInPaise: true,
+            inventory: { select: { onHand: true, reserved: true, reorderPoint: true } },
+          },
         },
       },
-      orderBy: [{ updatedAt: "desc" }, { name: "asc" }],
+      orderBy,
       skip,
       take: pageSize,
     }),
@@ -128,6 +155,9 @@ export async function listProducts(filters: ProductListFilters): Promise<Product
   return {
     items: rows.map((row) => {
       const prices = row.variants.map((variant) => variant.priceInPaise);
+      const inventory = row.variants.flatMap((variant) => variant.inventory ? [variant.inventory] : []);
+      const available = (item: { onHand: number; reserved: number }) =>
+        Math.max(0, item.onHand - item.reserved);
       return {
         id: row.id,
         name: row.name,
@@ -137,6 +167,13 @@ export async function listProducts(filters: ProductListFilters): Promise<Product
         isFeatured: row.isFeatured,
         deletedAt: row.deletedAt,
         primaryCategory: row.primaryCategory?.name ?? null,
+        brandName: row.brand?.name ?? null,
+        stockAvailable: inventory.length
+          ? inventory.reduce((total, item) => total + available(item), 0)
+          : null,
+        trackedVariantCount: inventory.length,
+        lowStockVariantCount: inventory.filter((item) => available(item) <= item.reorderPoint).length,
+        outOfStockVariantCount: inventory.filter((item) => available(item) === 0).length,
         coverUrl: row.media[0]?.mediaAsset.thumbnailUrl ?? row.media[0]?.mediaAsset.url ?? null,
         variantCount: row.variants.length,
         minimumPriceInPaise: prices.length ? Math.min(...prices) : null,
@@ -174,11 +211,16 @@ function option(id: string, name: string, subtitle?: string, swatch?: string): P
 }
 
 export async function getProductEditorOptions(): Promise<ProductEditorOptions> {
-  const [categories, collections, materials, colors, tags, labels] = await Promise.all([
+  const [categories, brands, collections, materials, colors, tags, labels] = await Promise.all([
     prisma.category.findMany({
       where: { deletedAt: null, status: { not: "ARCHIVED" } },
       select: { id: true, name: true, path: true, depth: true },
       orderBy: [{ path: "asc" }],
+    }),
+    prisma.brand.findMany({
+      where: { deletedAt: null, status: { not: "ARCHIVED" } },
+      select: { id: true, name: true, slug: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     }),
     prisma.collection.findMany({
       where: { deletedAt: null, status: { not: "ARCHIVED" } },
@@ -209,6 +251,7 @@ export async function getProductEditorOptions(): Promise<ProductEditorOptions> {
 
   return {
     categories: categories.map((item) => option(item.id, item.name, item.path)),
+    brands: brands.map((item) => option(item.id, item.name, item.slug)),
     collections: collections.map((item) => option(item.id, item.name, `/${item.slug}`)),
     materials: materials.map((item) => option(item.id, item.name, item.composition ?? undefined)),
     colors: colors.map((item) => option(item.id, item.name, undefined, item.hexCode)),
@@ -228,6 +271,7 @@ export async function getProductForEditor(id: string): Promise<ProductEditorData
       variants: {
         where: { deletedAt: null },
         orderBy: { position: "asc" },
+        include: { inventory: { select: { onHand: true, reserved: true, reorderPoint: true } } },
       },
       categories: { orderBy: { position: "asc" }, select: { categoryId: true } },
       collections: { orderBy: { position: "asc" }, select: { collectionId: true } },
@@ -263,6 +307,7 @@ export async function getProductForEditor(id: string): Promise<ProductEditorData
     publishedAt: product.publishedAt,
     scheduledAt: product.scheduledAt,
     primaryCategoryId: product.primaryCategoryId,
+    brandId: product.brandId,
     categoryIds: product.categories.map((item) => item.categoryId),
     collectionIds: product.collections.map((item) => item.collectionId),
     materialIds: product.materials.map((item) => item.materialId),
@@ -298,6 +343,11 @@ export async function getProductForEditor(id: string): Promise<ProductEditorData
       status: variant.status === "ARCHIVED" ? "HIDDEN" : variant.status,
       isDefault: variant.isDefault,
       position: variant.position,
+      ...(variant.inventory ? { inventory: {
+        onHand: variant.inventory.onHand,
+        reserved: variant.inventory.reserved,
+        reorderPoint: variant.inventory.reorderPoint,
+      } } : {}),
       ...(variant.colorId ? { colorId: variant.colorId } : {}),
       ...(variant.materialId ? { materialId: variant.materialId } : {}),
       ...(variant.optionValues &&

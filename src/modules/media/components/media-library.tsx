@@ -174,7 +174,7 @@ export function MediaLibrary() {
           >
             Refresh
           </button>
-          <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-white">
+          <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground">
             {uploading ? "Uploading…" : "Upload files"}
             <input
               ref={fileInput}

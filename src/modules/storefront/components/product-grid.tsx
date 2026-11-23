@@ -1,7 +1,11 @@
+import Link from "next/link";
+import { getCurrentAccess } from "@/modules/auth/access";
+import { withoutPrices } from "@/modules/storefront/price-visibility";
 import { ProductCard } from "@/modules/storefront/components/product-card";
 import type { StorefrontProductCard } from "@/modules/storefront/types";
+import styles from "./jewellery-catalogue.module.css";
 
-export function ProductGrid({
+export async function ProductGrid({
   products,
   emptyTitle = "No pieces found",
   emptyDescription = "Try removing a filter or browse another category.",
@@ -10,22 +14,18 @@ export function ProductGrid({
   emptyTitle?: string;
   emptyDescription?: string;
 }>) {
-  if (!products.length) {
-    return (
-      <section className="grid min-h-80 place-items-center border-y border-black/10 py-16 text-center">
-        <div className="max-w-md">
-          <p className="font-serif text-3xl">{emptyTitle}</p>
-          <p className="mt-3 text-sm leading-6 text-black/55">{emptyDescription}</p>
-        </div>
-      </section>
-    );
+  const access = await getCurrentAccess();
+  products = access ? products : products.map(withoutPrices);
+  if (products.length === 0) {
+    return <section className={styles.empty} aria-live="polite">
+      <div><h3>{emptyTitle}</h3><p>{emptyDescription}</p>
+        <Link href="/shop" className={styles.emptyLink}>Explore all jewellery ↗</Link>
+      </div>
+    </section>;
   }
-
   return (
-    <div className="grid grid-cols-2 gap-x-2 gap-y-8 sm:gap-x-4 lg:grid-cols-4 lg:gap-y-12">
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
-      ))}
+    <div className={styles.grid}>
+      {products.map((product) => <ProductCard key={product.id} product={product} />)}
     </div>
   );
 }

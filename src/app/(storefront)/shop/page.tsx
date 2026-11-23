@@ -7,7 +7,7 @@ import { ProductGrid } from "@/modules/storefront/components/product-grid";
 import {
   parseStorefrontProductQuery,
   type StorefrontSearchParams,
-} from "@/modules/storefront/query";
+} from "@/modules/storefront/public-query";
 import { getStorefrontFilters, listStorefrontProducts } from "@/modules/storefront/repository";
 import type { StorefrontFilters, StorefrontProductList } from "@/modules/storefront/types";
 
@@ -45,7 +45,7 @@ export default async function ShopPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<StorefrontSearchParams> }>) {
   const params = await searchParams;
-  const query = parseStorefrontProductQuery(params);
+  const query = await parseStorefrontProductQuery(params);
   let filters = emptyFilters;
   let result = emptyProducts;
   let unavailable = false;
@@ -147,3 +147,4 @@ export default async function ShopPage({
     </div>
   );
 }
+

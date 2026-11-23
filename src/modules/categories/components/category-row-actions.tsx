@@ -1,13 +1,11 @@
-import Link from "next/link";
+"use client";
 
-import {
-  archiveCategoryAction,
-  reorderCategoryAction,
-  restoreCategoryAction,
-} from "@/modules/categories/actions";
+import Link from "next/link";
+import { useState } from "react";
 
 const actionClass =
-  "inline-flex min-h-9 items-center justify-center rounded-lg border bg-surface px-2.5 text-xs font-bold hover:bg-surface-muted";
+  "inline-flex min-h-9 items-center justify-center rounded-lg border bg-surface px-2.5 text-xs font-bold hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60";
+
 
 export function CategoryRowActions({
   categoryId,
@@ -20,13 +18,39 @@ export function CategoryRowActions({
   isArchived: boolean;
   canRestore: boolean;
 }>) {
+  const [pending, setPending] = useState(false);
+
+  async function runMutation(path: string, fallbackPath: string) {
+    setPending(true);
+    try {
+      const response = await fetch(path, {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { redirectTo?: string }
+        | null;
+      window.location.assign(payload?.redirectTo || fallbackPath);
+    } catch {
+      window.location.assign(fallbackPath);
+    }
+  }
+
   if (isArchived) {
     return canRestore ? (
-      <form action={restoreCategoryAction.bind(null, categoryId)}>
-        <button type="submit" className={`${actionClass} text-success`}>
-          Restore branch
-        </button>
-      </form>
+      <button
+        type="button"
+        className={`${actionClass} text-success`}
+        disabled={pending}
+        onClick={() =>
+          runMutation(
+            `/admin/categories/${categoryId}/restore`,
+            "/admin/categories?archived=1&operation=restore-error",
+          )
+        }
+      >
+        Restore branch
+      </button>
     ) : (
       <span className="text-xs text-muted-foreground">Restore with parent branch</span>
     );
@@ -34,16 +58,34 @@ export function CategoryRowActions({
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <form action={reorderCategoryAction.bind(null, categoryId, "up")}>
-        <button type="submit" className={actionClass} aria-label={`Move ${categoryName} up`}>
-          ↑
-        </button>
-      </form>
-      <form action={reorderCategoryAction.bind(null, categoryId, "down")}>
-        <button type="submit" className={actionClass} aria-label={`Move ${categoryName} down`}>
-          ↓
-        </button>
-      </form>
+      <button
+        type="button"
+        className={actionClass}
+        aria-label={`Move ${categoryName} up`}
+        disabled={pending}
+        onClick={() =>
+          runMutation(
+            `/admin/categories/${categoryId}/reorder?direction=up`,
+            "/admin/categories?operation=reorder-error",
+          )
+        }
+      >
+        {"\u2191"}
+      </button>
+      <button
+        type="button"
+        className={actionClass}
+        aria-label={`Move ${categoryName} down`}
+        disabled={pending}
+        onClick={() =>
+          runMutation(
+            `/admin/categories/${categoryId}/reorder?direction=down`,
+            "/admin/categories?operation=reorder-error",
+          )
+        }
+      >
+        {"\u2193"}
+      </button>
       <Link href={`/admin/categories/${categoryId}/edit`} className={actionClass}>
         Edit
       </Link>
@@ -54,14 +96,21 @@ export function CategoryRowActions({
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
             The complete branch will be hidden. It can be restored later.
           </p>
-          <form action={archiveCategoryAction.bind(null, categoryId)} className="mt-3 flex gap-2">
+          <div className="mt-3 flex gap-2">
             <button
-              type="submit"
-              className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg bg-danger px-3 text-xs font-bold text-white"
+              type="button"
+              className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg bg-danger px-3 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={pending}
+              onClick={() =>
+                runMutation(
+                  `/admin/categories/${categoryId}/archive`,
+                  "/admin/categories?operation=archive-error",
+                )
+              }
             >
               Confirm archive
             </button>
-          </form>
+          </div>
         </div>
       </details>
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
+import { useUnsavedChanges } from "@/modules/admin/hooks/use-unsaved-changes";
 
 import {
   CATEGORY_ALT_TEXT_MAX_LENGTH,
@@ -42,6 +43,8 @@ export function CategoryForm({
   parentOptions: readonly CategoryOption[];
 }>) {
   const [state, formAction] = useActionState(action, initialState);
+  const { markDirty, markClean, confirmDiscard } = useUnsavedChanges();
+  useEffect(() => { if (state.status === "error") markDirty(); }, [state, markDirty]);
   const [name, setName] = useState(category?.name ?? "");
   const [slug, setSlug] = useState(category?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(Boolean(category?.slug));
@@ -53,7 +56,7 @@ export function CategoryForm({
   }, [name, parentId, parentOptions, slug]);
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} onChangeCapture={markDirty} onInputCapture={markDirty} onSubmitCapture={markClean} className="space-y-6">
       {category ? <input type="hidden" name="version" value={category.version} /> : null}
 
       {state.status === "error" ? (
@@ -114,9 +117,10 @@ export function CategoryForm({
             <FieldError message={state.fieldErrors?.slug} />
           </label>
 
-          <label className="text-sm font-bold">
-            Parent category
+          <div className="text-sm font-bold">
+            <label htmlFor="category-parent">Parent category</label>
             <select
+              id="category-parent"
               name="parentId"
               value={parentId}
               className={inputClass}
@@ -130,13 +134,15 @@ export function CategoryForm({
               ))}
             </select>
             <FieldError message={state.fieldErrors?.parentId} />
-          </label>
+          </div>
 
-          <label className="text-sm font-bold">
-            Status
+          <div className="text-sm font-bold">
+            <label htmlFor="category-status">Status</label>
             <select
+              id="category-status"
               name="status"
               defaultValue={category && category.status !== "ARCHIVED" ? category.status : "DRAFT"}
+              aria-describedby="category-status-help"
               className={inputClass}
             >
               {CATEGORY_STATUSES.map((status) => (
@@ -145,43 +151,58 @@ export function CategoryForm({
                 </option>
               ))}
             </select>
-            <p className="mt-1.5 text-xs font-normal leading-5 text-muted-foreground">
+            <p
+              id="category-status-help"
+              className="mt-1.5 text-xs font-normal leading-5 text-muted-foreground"
+            >
               Active publishes the category. Hidden keeps it out of the public catalog.
             </p>
             <FieldError message={state.fieldErrors?.status} />
-          </label>
+          </div>
 
-          <label className="text-sm font-bold">
-            Sort order
+          <div className="text-sm font-bold">
+            <label htmlFor="category-sort-order">Sort order</label>
             <input
+              id="category-sort-order"
               name="sortOrder"
               type="number"
               min={0}
               step={1}
               defaultValue={category?.sortOrder}
               placeholder="Automatically placed last"
+              aria-describedby="category-sort-order-help"
               className={inputClass}
             />
-            <p className="mt-1.5 text-xs font-normal text-muted-foreground">
+            <p
+              id="category-sort-order-help"
+              className="mt-1.5 text-xs font-normal text-muted-foreground"
+            >
               Lower numbers appear first among categories with the same parent.
             </p>
             <FieldError message={state.fieldErrors?.sortOrder} />
-          </label>
+          </div>
 
-          <label className="flex min-h-24 items-start gap-3 rounded-2xl border bg-surface-muted/40 p-4">
+          <div className="flex min-h-24 items-start gap-3 rounded-2xl border bg-surface-muted/40 p-4">
             <input
+              id="category-featured"
               name="isFeatured"
               type="checkbox"
               defaultChecked={category?.isFeatured ?? false}
+              aria-describedby="category-featured-help"
               className="mt-1 size-4 accent-primary"
             />
             <span>
-              <span className="block text-sm font-bold">Featured category</span>
-              <span className="mt-1 block text-xs font-normal leading-5 text-muted-foreground">
+              <label htmlFor="category-featured" className="block text-sm font-bold">
+                Featured category
+              </label>
+              <span
+                id="category-featured-help"
+                className="mt-1 block text-xs font-normal leading-5 text-muted-foreground"
+              >
                 Makes this category eligible for featured homepage and navigation sections.
               </span>
             </span>
-          </label>
+          </div>
         </div>
 
         <label className="mt-5 block text-sm font-bold">
@@ -310,6 +331,7 @@ export function CategoryForm({
       <div className="sticky bottom-4 z-20 flex flex-col-reverse gap-3 rounded-2xl border bg-surface/95 p-3 shadow-card backdrop-blur sm:flex-row sm:items-center sm:justify-end">
         <Link
           href="/admin/categories"
+          onClick={confirmDiscard}
           className="inline-flex min-h-11 items-center justify-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted"
         >
           Cancel

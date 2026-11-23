@@ -82,6 +82,9 @@ export async function archiveMasterDataAction(kind: MasterDataKind, id: string):
   try {
     await archiveMasterData(kind, id, access.user.id);
   } catch (error) {
+    if (kind === "brand" && error instanceof MasterDataConflictError) {
+      redirect(`${definition.route}?operation=archive-linked`);
+    }
     console.error("Master data archive failed", error);
     redirect(`${definition.route}?operation=archive-error`);
   }

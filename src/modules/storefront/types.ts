@@ -17,6 +17,11 @@ export type StorefrontColor = Readonly<{
   hexCode: string;
 }>;
 
+export type StorefrontBrandSummary = Readonly<{
+  name: string;
+  slug: string;
+}>;
+
 export type StorefrontVariant = Readonly<{
   id: string;
   name: string;
@@ -33,6 +38,7 @@ export type StorefrontVariant = Readonly<{
 }>;
 
 export type StorefrontProductCard = Readonly<{
+  pricesVisible?: boolean;
   id: string;
   name: string;
   slug: string;
@@ -49,6 +55,7 @@ export type StorefrontProductCard = Readonly<{
   labels: readonly StorefrontLabel[];
   colors: readonly StorefrontColor[];
   categoryName: string | null;
+  brand?: StorefrontBrandSummary | null;
 }>;
 
 export type StorefrontProduct = StorefrontProductCard &
@@ -105,6 +112,14 @@ export type StorefrontCollection = Readonly<{
   seoDescription: string | null;
 }>;
 
+export type StorefrontBrand = Readonly<{
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  websiteUrl: string | null;
+}>;
+
 export type StorefrontFilterOption = Readonly<{
   value: string;
   label: string;
@@ -125,6 +140,7 @@ export type StorefrontProductQuery = Readonly<{
   collectionSlug?: string;
   materialSlug?: string;
   colorSlug?: string;
+  brandId?: string;
   availability?: "in-stock" | "made-to-order";
   minimumPriceInPaise?: number;
   maximumPriceInPaise?: number;

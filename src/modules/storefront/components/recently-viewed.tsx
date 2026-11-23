@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { formatStorefrontPrice } from "@/modules/storefront/format";
+import { jewelleryEditorialImage } from "@/modules/storefront/editorial-images";
 import { StorefrontImage } from "@/modules/storefront/components/storefront-image";
 import type { StorefrontProductCard } from "@/modules/storefront/types";
 
@@ -73,7 +74,7 @@ export function RecordRecentlyViewed({ product }: Readonly<{ product: Storefront
   return null;
 }
 
-export function RecentlyViewed({ excludeId }: Readonly<{ excludeId?: string }>) {
+export function RecentlyViewed({ excludeId, showPrices = false }: Readonly<{ excludeId?: string; showPrices?: boolean }>) {
   const serialized = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const items = useMemo(
     () =>
@@ -96,11 +97,12 @@ export function RecentlyViewed({ excludeId }: Readonly<{ excludeId?: string }>) 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {items.map((item) => (
           <Link key={item.id} href={`/products/${item.slug}`} className="group">
-            <div className="aspect-[4/5] overflow-hidden bg-[#ece8e3]">
+            <div className="relative aspect-[4/5] overflow-hidden bg-[#ece8e3]">
+              {!item.image ? <span className="absolute z-10 m-2 bg-[#faf5edde] px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-[#49372a]">Illustrative photo</span> : null}
               <StorefrontImage
                 src={item.image}
-                fallback="/storefront/product-placeholder.svg"
-                alt=""
+                fallback={jewelleryEditorialImage(item.name)}
+                alt={item.image ? "" : "Illustrative jewellery photography"}
                 transformWidth={640}
                 transformHeight={800}
                 className="size-full object-cover transition duration-700 group-hover:scale-[1.025]"
@@ -108,7 +110,7 @@ export function RecentlyViewed({ excludeId }: Readonly<{ excludeId?: string }>) 
             </div>
             <div className="mt-3 flex justify-between gap-3 text-sm">
               <span>{item.name}</span>
-              <span>{formatStorefrontPrice(item.priceInPaise)}</span>
+              {showPrices && item.priceInPaise > 0 ? <span>{formatStorefrontPrice(item.priceInPaise)}</span> : <span>Sign in on the product page to view price</span>}
             </div>
           </Link>
         ))}

@@ -1,51 +1,35 @@
 import Link from "next/link";
-import { Container } from "@/components/container";
+
 import { requireSession } from "@/modules/auth/access";
+import { AccountEmptyState, AccountIcon, AccountPageHeading } from "@/modules/auth/components/account-ui";
 import { OrderStatus } from "@/modules/commerce/components/order-status";
 import { listCustomerOrders } from "@/modules/commerce/repository";
 import { formatStorefrontPrice } from "@/modules/storefront/format";
+
 export default async function CustomerOrdersPage() {
   const access = await requireSession("/account/orders");
   const orders = await listCustomerOrders(access.user.id);
+
   return (
-    <Container className="py-10">
-      <div className="flex items-end justify-between">
-        <div>
-          <p className="text-sm font-bold uppercase tracking-[0.2em] text-primary">
-            Customer account
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-semibold">Your orders</h1>
-        </div>
-        <Link href="/account" className="text-sm underline">
-          Account
-        </Link>
-      </div>
-      <div className="mt-8 grid gap-4">
-        {orders.length ? (
-          orders.map((order) => (
-            <Link
-              key={order.id}
-              href={`/account/orders/${order.id}`}
-              className="rounded-2xl border bg-surface p-5 transition hover:bg-surface-muted"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-4">
+    <>
+      <AccountPageHeading eyebrow="YOUR PURCHASES" title="Your orders." description="From the first spark of inspiration to the moment it arrives, keep every order close at hand." action={<Link href="/shop" className="account-button">Continue shopping <AccountIcon name="arrow" /></Link>} />
+      {orders.length ? (
+        <section className="account-record-list" aria-label="Order history">
+          {orders.map((order) => (
+            <Link key={order.id} href={`/account/orders/${order.id}`} className="account-record">
+              <div className="account-record-head">
                 <div>
-                  <strong>{order.orderNumber}</strong>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {order.itemCount} item(s) · {order.createdAt.toLocaleDateString("en-IN")}
-                  </p>
+                  <span className="account-mini-label">ORDER {order.orderNumber}</span>
+                  <h2 className="account-record-title mt-2">A little something special</h2>
+                  <p className="account-record-meta">{order.itemCount} {order.itemCount === 1 ? "piece" : "pieces"} <span aria-hidden="true">·</span> Placed {order.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                 </div>
-                <div className="text-right">
-                  <OrderStatus status={order.status} />
-                  <p className="mt-2 font-semibold">{formatStorefrontPrice(order.totalInPaise)}</p>
-                </div>
+                <div className="account-record-end"><OrderStatus status={order.status} /><strong className="account-record-value">{formatStorefrontPrice(order.totalInPaise)}</strong></div>
               </div>
+              <div className="account-record-foot"><span>VIEW YOUR ORDER DETAILS</span><span>See details <AccountIcon name="arrow" /></span></div>
             </Link>
-          ))
-        ) : (
-          <p className="rounded-2xl border p-8 text-muted-foreground">No online orders yet.</p>
-        )}
-      </div>
-    </Container>
+          ))}
+        </section>
+      ) : <AccountEmptyState icon="orders" title="Your collection starts here." description="No online orders just yet. Discover a handcrafted favourite, and your order will appear in this space." href="/shop" action="Explore jewellery" />}
+    </>
   );
 }

@@ -13,6 +13,7 @@ const uploadPermissions: readonly PermissionKey[] = [
   PERMISSIONS.collectionsManage,
   PERMISSIONS.enquiriesManage,
   PERMISSIONS.reviewsManage,
+  PERMISSIONS.settingsManage,
 ];
 
 export async function GET() {

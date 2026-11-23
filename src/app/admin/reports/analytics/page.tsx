@@ -41,14 +41,14 @@ export default async function AnalyticsReportPage({
           </Link>
         }
       />
-      <form className="grid gap-3 rounded-2xl border bg-surface p-4 sm:grid-cols-[1fr_1fr_auto]">
+      <form method="get" aria-label="Report date range" className="grid gap-3 rounded-2xl border bg-surface p-4 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
         <label className="text-sm font-bold">
           From
           <input
             name="from"
             type="date"
             defaultValue={report.from}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-surface px-3.5"
+            className="mt-2 min-h-11 w-full rounded-xl border bg-background px-3.5"
           />
         </label>
         <label className="text-sm font-bold">
@@ -57,12 +57,11 @@ export default async function AnalyticsReportPage({
             name="to"
             type="date"
             defaultValue={report.to}
-            className="mt-2 min-h-11 w-full rounded-xl border bg-surface px-3.5"
+            className="mt-2 min-h-11 w-full rounded-xl border bg-background px-3.5"
           />
         </label>
-        <button className="min-h-11 self-end rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted">
-          Apply
-        </button>
+        <button type="submit" className="min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground">Apply dates</button>
+        <Link href="/admin/reports/analytics" className="inline-flex min-h-11 items-center justify-center rounded-xl border px-5 text-sm font-semibold hover:bg-surface-muted">Reset</Link>
       </form>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -95,8 +94,8 @@ export default async function AnalyticsReportPage({
         />
       </section>
       <div className="grid gap-6 xl:grid-cols-[1.5fr_0.8fr]">
-        <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
-          <h2 className="font-display text-2xl font-semibold">Daily audience trend</h2>
+        <section className="rounded-2xl border bg-surface p-5 shadow-card sm:p-7">
+          <h2 className="font-display text-xl font-semibold">Daily audience trend</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             First-party page views are collected without storing IP addresses or complete user-agent
             strings.
@@ -105,8 +104,8 @@ export default async function AnalyticsReportPage({
             <AnalyticsTrendChart daily={report.daily} />
           </div>
         </section>
-        <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
-          <h2 className="font-display text-2xl font-semibold">Conversion signals</h2>
+        <section className="rounded-2xl border bg-surface p-5 shadow-card sm:p-7">
+          <h2 className="font-display text-xl font-semibold">Conversion signals</h2>
           <div className="mt-6 space-y-5">
             {[
               ["Product views", report.productViews, "Catalogue interest"],
@@ -129,7 +128,7 @@ export default async function AnalyticsReportPage({
               <div key={String(label)} className="border-b pb-4 last:border-0 last:pb-0">
                 <div className="flex items-end justify-between gap-4">
                   <p className="text-sm font-bold">{label}</p>
-                  <p className="font-display text-2xl font-semibold">
+                  <p className="font-display text-xl font-semibold">
                     {Number(value).toLocaleString("en-IN")}
                   </p>
                 </div>
@@ -144,8 +143,8 @@ export default async function AnalyticsReportPage({
         </section>
       </div>
       <div className="grid gap-6 xl:grid-cols-2">
-        <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
-          <h2 className="font-display text-2xl font-semibold">Traffic sources</h2>
+        <section className="rounded-2xl border bg-surface p-5 shadow-card sm:p-7">
+          <h2 className="font-display text-xl font-semibold">Traffic sources</h2>
           <div className="mt-6 space-y-4">
             {report.sources.length ? (
               report.sources.map((item) => (
@@ -167,8 +166,8 @@ export default async function AnalyticsReportPage({
             )}
           </div>
         </section>
-        <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
-          <h2 className="font-display text-2xl font-semibold">Search demand</h2>
+        <section className="rounded-2xl border bg-surface p-5 shadow-card sm:p-7">
+          <h2 className="font-display text-xl font-semibold">Search demand</h2>
           <div className="mt-5 overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-sm">
               <thead>
@@ -198,9 +197,9 @@ export default async function AnalyticsReportPage({
           ) : null}
         </section>
       </div>
-      <section className="overflow-hidden rounded-3xl border bg-surface shadow-card">
+      <section className="overflow-hidden rounded-2xl border bg-surface shadow-card">
         <div className="p-6">
-          <h2 className="font-display text-2xl font-semibold">Product performance</h2>
+          <h2 className="font-display text-xl font-semibold">Product performance</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Views, wishlist intent, and enquiry actions by product.
           </p>
@@ -235,8 +234,8 @@ export default async function AnalyticsReportPage({
           <p className="p-6 text-sm text-muted-foreground">No product events in this period.</p>
         ) : null}
       </section>
-      <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
-        <h2 className="font-display text-2xl font-semibold">Core Web Vitals</h2>
+      <section className="rounded-2xl border bg-surface p-5 shadow-card sm:p-7">
+        <h2 className="font-display text-xl font-semibold">Core Web Vitals</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           75th-percentile field performance reported by real browsers.
         </p>
@@ -246,7 +245,7 @@ export default async function AnalyticsReportPage({
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {item.name}
               </p>
-              <p className="mt-2 font-display text-2xl font-semibold">
+              <p className="mt-2 font-display text-xl font-semibold">
                 {vitalValue(item.name, item.p75)}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">

@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+const root = process.cwd();
+const read = file => readFileSync(resolve(root,file),'utf8');
+const page = read('src/app/(storefront)/page.tsx');
+const events = read('src/modules/storefront/components/stall-events/stall-events.tsx');
+const contract = read('src/modules/storefront/components/stall-events/events.ts');
+const footer = read('src/modules/storefront/components/footer.tsx');
+const hero = read('src/modules/storefront/components/jewellery-hero/hero-scene-carousel.tsx');
+assert.match(page, /<KodaguHero\s*\/>/);
+assert.match(page, /<StallEvents events=\{stallEvents\}\s*\/>/);
+assert.match(page, /getPublishedStallEvents/);
+assert.match(page, /id="our-craft"/);
+assert.match(events, /setInterval\(\(\) => go\(1\), GALLERY_MS\)/);
+assert.match(events, /count <= 1/);
+assert.match(events, /aria-modal="true"/);
+assert.match(events, /e\.key === "Escape"/);
+assert.match(events, /onTouchStart=/);
+assert.match(events, /aria-pressed=\{liked\}/);
+assert.match(events, /fetch\(endpoint\(eventId\)/);
+assert.match(events, /setReactions/);
+assert.match(read("prisma/schema.prisma"), /model StallEventReaction/);
+assert.match(read("src/app/api/stall-events\/[eventId]\/reaction/route.ts"), /consumeEnquiryRateLimit/);
+assert.match(read("src/app/admin/stall-events/actions.ts"), /requirePermission\(PERMISSIONS.settingsManage/);
+assert.match(read("src/app/admin/stall-events/actions.ts"), /Published events need a date, venue, and at least one image/);
+assert.match(read("src/modules/storefront/components/stall-events/repository.ts"), /status: "PUBLISHED"/);
+assert.match(read("src/modules/auth/authorization/policy-registry.ts"), /"\/admin\/stall-events"/);
+assert.match(read("prisma/schema.prisma"), /model StallEvent/);
+assert.match(contract, /interface EventReactionsRepository/);
+assert.match(contract, /mapsUrl\?: string/);
+assert.match(footer, /href="\/#events"/);
+assert.match(footer, /business\?\.instagramUrl/);
+assert.match(hero, /SCENE_DURATION_MS = 9000/);
+for(const name of ['necklace.webp','bangles-hero.webp','ring-hero.webp','bracelet-hero.webp']) {
+ assert.ok(existsSync(resolve(root,`public/storefront/kodagu/${name}`)),`Missing ${name}`);
+}
+console.log('PASS: homepage integration, hero preservation, event gallery behavior hooks, reactions contract, footer links, local assets');

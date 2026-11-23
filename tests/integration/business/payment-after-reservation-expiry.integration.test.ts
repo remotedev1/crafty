@@ -16,7 +16,8 @@ integration("payment completion after reservation expiry", () => {
     orderId?: string;
     saleId?: string;
   } = {};
-  let previousSettings: Awaited<ReturnType<typeof prisma.commerceSettings.findUnique>> | null = null;
+  let previousSettings: Awaited<ReturnType<typeof prisma.commerceSettings.findUnique>> | null =
+    null;
 
   beforeEach(async () => {
     process.env.PAYMENT_DUMMY_ENABLED = "1";
@@ -55,10 +56,12 @@ integration("payment completion after reservation expiry", () => {
         where: { id: cleanup.orderId },
         select: { saleId: true },
       });
-      cleanup.saleId = order?.saleId ?? cleanup.saleId;
+      if (order?.saleId) cleanup.saleId = order.saleId;
       await prisma.paymentRefund.deleteMany({ where: { orderId: cleanup.orderId } });
       await prisma.paymentAttempt.deleteMany({ where: { orderId: cleanup.orderId } });
       await prisma.onlineOrderEvent.deleteMany({ where: { orderId: cleanup.orderId } });
+      await prisma.inventoryReservationMovement.deleteMany({ where: { orderId: cleanup.orderId } });
+      await prisma.inventoryMovement.deleteMany({ where: { orderId: cleanup.orderId } });
       await prisma.onlineOrderItem.deleteMany({ where: { orderId: cleanup.orderId } });
       await prisma.onlineOrder.deleteMany({ where: { id: cleanup.orderId } });
     }
@@ -72,7 +75,9 @@ integration("payment completion after reservation expiry", () => {
       await prisma.inventoryReservationMovement.deleteMany({
         where: { inventoryItemId: cleanup.inventoryId },
       });
-      await prisma.inventoryMovement.deleteMany({ where: { inventoryItemId: cleanup.inventoryId } });
+      await prisma.inventoryMovement.deleteMany({
+        where: { inventoryItemId: cleanup.inventoryId },
+      });
       await prisma.inventoryItem.deleteMany({ where: { id: cleanup.inventoryId } });
     }
     if (cleanup.variantId)
@@ -162,27 +167,45 @@ integration("payment completion after reservation expiry", () => {
     cleanup.orderId = checkout.orderId;
 
     const order = await prisma.onlineOrder.findUniqueOrThrow({ where: { id: checkout.orderId } });
-    const attempt = await prisma.paymentAttempt.findFirstOrThrow({ where: { orderId: checkout.orderId } });
+    const attempt = await prisma.paymentAttempt.findFirstOrThrow({
+      where: { orderId: checkout.orderId },
+    });
     await prisma.onlineOrder.update({
       where: { id: checkout.orderId },
       data: { reservationExpiresAt: new Date(Date.now() - 60_000) },
     });
 
     await processDummyPaymentOutcome(attempt.merchantReference, order.totalInPaise, "COMPLETED");
+    // Provider retries must not create duplicate reconciliation events.
+    await processDummyPaymentOutcome(attempt.merchantReference, order.totalInPaise, "COMPLETED");
 
-    const expiredOrder = await prisma.onlineOrder.findUniqueOrThrow({ where: { id: checkout.orderId } });
-    const expiredAttempt = await prisma.paymentAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
-    const finalInventory = await prisma.inventoryItem.findUniqueOrThrow({ where: { id: inventory.id } });
-    const event = await prisma.onlineOrderEvent.findFirst({
+    const expiredOrder = await prisma.onlineOrder.findUniqueOrThrow({
+      where: { id: checkout.orderId },
+    });
+    const expiredAttempt = await prisma.paymentAttempt.findUniqueOrThrow({
+      where: { id: attempt.id },
+    });
+    const finalInventory = await prisma.inventoryItem.findUniqueOrThrow({
+      where: { id: inventory.id },
+    });
+    const events = await prisma.onlineOrderEvent.findMany({
       where: { orderId: checkout.orderId, type: "PAYMENT_COMPLETED" },
       orderBy: { createdAt: "desc" },
     });
+    const event = events[0];
 
-    expect(expiredOrder).toMatchObject({ status: "EXPIRED", paymentStatus: "COMPLETED", saleId: null });
+    expect(expiredOrder).toMatchObject({
+      status: "EXPIRED",
+      paymentStatus: "COMPLETED",
+      saleId: null,
+    });
+    expect(expiredOrder.paymentReconciliationRequiredAt).toBeInstanceOf(Date);
+    expect(expiredOrder.paymentReconciliationResolvedAt).toBeNull();
     expect(expiredAttempt.status).toBe("COMPLETED");
     expect(finalInventory).toMatchObject({ onHand: 5, reserved: 0 });
     expect(event?.newStatus).toBe("EXPIRED");
     expect(event?.note).toContain("refund is required");
+    expect(events).toHaveLength(1);
     expect(await prisma.sale.count({ where: { saleNumber: expiredOrder.orderNumber } })).toBe(0);
   });
 });

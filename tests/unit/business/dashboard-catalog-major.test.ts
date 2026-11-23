@@ -8,10 +8,7 @@ import {
 } from "@/modules/categories/tree";
 import type { CategoryTreeNode } from "@/modules/categories/types";
 import { parseCategoryFormData } from "@/modules/categories/validation";
-import {
-  MASTER_DATA_KINDS,
-  getMasterDataDefinition,
-} from "@/modules/master-data/definitions";
+import { MASTER_DATA_KINDS, getMasterDataDefinition } from "@/modules/master-data/definitions";
 import { parseMasterDataFormData } from "@/modules/master-data/validation";
 import { adjustPriceByPercent } from "@/modules/products/pricing";
 import { createProductSlug, normalizeSku } from "@/modules/products/slug";
@@ -21,7 +18,12 @@ import {
   parseVariantMediaFormData,
 } from "@/modules/products/validation";
 
-function category(id: string, name: string, parentId: string | null = null, sortOrder = 0): Omit<CategoryTreeNode, "children"> {
+function category(
+  id: string,
+  name: string,
+  parentId: string | null = null,
+  sortOrder = 0,
+): Omit<CategoryTreeNode, "children"> {
   return {
     id,
     name,
@@ -47,17 +49,20 @@ function productForm() {
   form.set("name", "Pearl Ring");
   form.set("baseSku", " pearl ring ");
   form.set("status", "DRAFT");
-  form.set("variantsJson", JSON.stringify([
-    {
-      name: "Default",
-      sku: "ring-001",
-      price: "499.00",
-      compareAtPrice: "599.00",
-      cost: "225.50",
-      status: "ACTIVE",
-      isDefault: true,
-    },
-  ]));
+  form.set(
+    "variantsJson",
+    JSON.stringify([
+      {
+        name: "Default",
+        sku: "ring-001",
+        price: "499.00",
+        compareAtPrice: "599.00",
+        cost: "225.50",
+        status: "ACTIVE",
+        isDefault: true,
+      },
+    ]),
+  );
   form.set("mediaJson", "[]");
   return form;
 }
@@ -85,16 +90,22 @@ describe("dashboard products", () => {
 
   it("rejects duplicate variant SKUs and invalid compare-at pricing", () => {
     const duplicate = productForm();
-    duplicate.set("variantsJson", JSON.stringify([
-      { name: "A", sku: "SAME", price: "100", isDefault: true },
-      { name: "B", sku: "same", price: "120", isDefault: false },
-    ]));
+    duplicate.set(
+      "variantsJson",
+      JSON.stringify([
+        { name: "A", sku: "SAME", price: "100", isDefault: true },
+        { name: "B", sku: "same", price: "120", isDefault: false },
+      ]),
+    );
     expect(() => parseProductFormData(duplicate)).toThrow();
 
     const invalidCompare = productForm();
-    invalidCompare.set("variantsJson", JSON.stringify([
-      { name: "A", sku: "A-0000001", price: "500", compareAtPrice: "499", isDefault: true },
-    ]));
+    invalidCompare.set(
+      "variantsJson",
+      JSON.stringify([
+        { name: "A", sku: "A-0000001", price: "500", compareAtPrice: "499", isDefault: true },
+      ]),
+    );
     expect(() => parseProductFormData(invalidCompare)).toThrow();
   });
 
@@ -105,14 +116,17 @@ describe("dashboard products", () => {
 
   it("requires complete variant-media metadata", () => {
     const valid = new FormData();
-    valid.set("variantMediaJson", JSON.stringify([
-      {
-        fileId: "file-1",
-        name: "ring.jpg",
-        url: "https://ik.imagekit.io/crafty/ring.jpg",
-        filePath: "/products/ring.jpg",
-      },
-    ]));
+    valid.set(
+      "variantMediaJson",
+      JSON.stringify([
+        {
+          fileId: "file-1",
+          name: "ring.jpg",
+          url: "https://ik.imagekit.io/crafty/ring.jpg",
+          filePath: "/products/ring.jpg",
+        },
+      ]),
+    );
     expect(parseVariantMediaFormData(valid)).toHaveLength(1);
 
     const invalid = new FormData();
@@ -131,7 +145,11 @@ describe("dashboard categories", () => {
     const tree = buildCategoryTree(rows);
     expect(tree.map((row) => row.id)).toEqual(["root-1", "root-2"]);
     expect(tree[0]?.children.map((row) => row.id)).toEqual(["child-1"]);
-    expect(flattenCategoryOptions(tree).map((row) => row.id)).toEqual(["root-1", "child-1", "root-2"]);
+    expect(flattenCategoryOptions(tree).map((row) => row.id)).toEqual([
+      "root-1",
+      "child-1",
+      "root-2",
+    ]);
     expect([...collectMatchingCategoryIds(rows, "gold")]).toEqual(["child-1", "root-1"]);
   });
 
@@ -146,7 +164,11 @@ describe("dashboard categories", () => {
     form.set("name", "Rings");
     form.set("status", "ACTIVE");
     form.set("sortOrder", "10");
-    expect(parseCategoryFormData(form)).toMatchObject({ name: "Rings", slug: "rings", sortOrder: 10 });
+    expect(parseCategoryFormData(form)).toMatchObject({
+      name: "Rings",
+      slug: "rings",
+      sortOrder: 10,
+    });
 
     form.set("sortOrder", "-1");
     expect(() => parseCategoryFormData(form)).toThrow();
@@ -155,7 +177,7 @@ describe("dashboard categories", () => {
 
 describe("dashboard master data", () => {
   it("has a definition for every supported dashboard master-data area", () => {
-    expect(MASTER_DATA_KINDS).toEqual(["collection", "material", "color", "tag", "label"]);
+    expect(MASTER_DATA_KINDS).toEqual(["collection", "material", "color", "tag", "label", "brand"]);
     for (const kind of MASTER_DATA_KINDS) {
       const definition = getMasterDataDefinition(kind);
       expect(definition.kind).toBe(kind);
@@ -206,5 +228,24 @@ describe("dashboard master data", () => {
 
     label.set("rules", "[]");
     expect(() => parseMasterDataFormData("label", label)).toThrow(/Rules/i);
+  });
+
+  it("accepts only secure brand website links", () => {
+    const brand = masterForm("Studio Brand");
+    brand.set("websiteUrl", "https://example.com/brand");
+    expect(parseMasterDataFormData("brand", brand)).toMatchObject({
+      slug: "studio-brand",
+      websiteUrl: "https://example.com/brand",
+    });
+
+    for (const websiteUrl of [
+      "http://example.com",
+      "javascript:alert(1)",
+      "https://user:pass@example.com",
+      "not a url",
+    ]) {
+      brand.set("websiteUrl", websiteUrl);
+      expect(() => parseMasterDataFormData("brand", brand)).toThrow(/highlighted/i);
+    }
   });
 });

@@ -175,9 +175,13 @@ export async function recordSeoRedirectHit(id: string): Promise<void> {
 }
 
 export async function listSitemapEntries(): Promise<
-  readonly Readonly<{ url: string; updatedAt: Date; kind: "product" | "category" | "collection" }>[]
+  readonly Readonly<{
+    url: string;
+    updatedAt: Date;
+    kind: "product" | "category" | "collection" | "brand";
+  }>[]
 > {
-  const [products, categories, collections] = await Promise.all([
+  const [products, categories, collections, brands] = await Promise.all([
     prisma.product.findMany({
       where: {
         deletedAt: null,
@@ -200,6 +204,10 @@ export async function listSitemapEntries(): Promise<
       where: { deletedAt: null, status: "ACTIVE" },
       select: { slug: true, updatedAt: true },
     }),
+    prisma.brand.findMany({
+      where: { deletedAt: null, status: "ACTIVE" },
+      select: { slug: true, updatedAt: true },
+    }),
   ]);
   return [
     ...products.map((item) => ({
@@ -216,6 +224,11 @@ export async function listSitemapEntries(): Promise<
       url: `/collections/${item.slug}`,
       updatedAt: item.updatedAt,
       kind: "collection" as const,
+    })),
+    ...brands.map((item) => ({
+      url: `/brands/${item.slug}`,
+      updatedAt: item.updatedAt,
+      kind: "brand" as const,
     })),
   ];
 }

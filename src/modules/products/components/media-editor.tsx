@@ -30,7 +30,8 @@ function normalized(items: readonly ProductMediaInput[]): ProductMediaInput[] {
 
 export function ProductMediaEditor({
   initialMedia,
-}: Readonly<{ initialMedia: readonly ProductMediaInput[] }>) {
+  onDirty,
+}: Readonly<{ initialMedia: readonly ProductMediaInput[]; onDirty?: () => void }>) {
   const inputId = useId();
   const [media, setMedia] = useState<ProductMediaInput[]>(normalized(initialMedia));
   const [error, setError] = useState<string>();
@@ -76,6 +77,7 @@ export function ProductMediaEditor({
       const role: ProductMediaRole = media.some((item) => item.role === "COVER")
         ? "GALLERY"
         : "COVER";
+      onDirty?.();
       setMedia((current) =>
         normalized([
           ...current,
@@ -104,6 +106,7 @@ export function ProductMediaEditor({
   }
 
   function updateRole(fileId: string, role: ProductMediaRole) {
+    onDirty?.();
     setMedia((current) =>
       normalized(
         current.map((item) => {
@@ -117,6 +120,7 @@ export function ProductMediaEditor({
   }
 
   function move(index: number, delta: -1 | 1) {
+    onDirty?.();
     setMedia((current) => {
       const target = index + delta;
       if (target < 0 || target >= current.length) return current;
@@ -234,11 +238,12 @@ export function ProductMediaEditor({
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    onDirty?.();
                     setMedia((current) =>
                       normalized(current.filter((candidate) => candidate.fileId !== item.fileId)),
-                    )
-                  }
+                    );
+                  }}
                   className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-danger hover:bg-danger-soft"
                 >
                   Remove

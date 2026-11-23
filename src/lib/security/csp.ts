@@ -52,6 +52,8 @@ export function createContentSecurityPolicy(
     "data:",
     "blob:",
     "https://ik.imagekit.io",
+    "https://images.pexels.com",
+    "https://images.unsplash.com",
     ...(options?.extraImageOrigins ?? []),
   ];
 

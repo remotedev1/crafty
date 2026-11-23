@@ -52,8 +52,8 @@ export default async function ReviewAnalyticsPage() {
         />
       </section>
       <div className="grid gap-6 xl:grid-cols-2">
-        <section className="rounded-3xl border bg-surface p-6 shadow-card">
-          <h2 className="font-display text-2xl font-semibold">Rating distribution</h2>
+        <section className="rounded-2xl border bg-surface p-6 shadow-card">
+          <h2 className="font-display text-xl font-semibold">Rating distribution</h2>
           <div className="mt-6 space-y-4">
             {[5, 4, 3, 2, 1].map((rating) => {
               const count = data.distribution.find((item) => item.rating === rating)?.count ?? 0;
@@ -72,9 +72,9 @@ export default async function ReviewAnalyticsPage() {
             })}
           </div>
         </section>
-        <section className="overflow-hidden rounded-3xl border bg-surface shadow-card">
+        <section className="overflow-hidden rounded-2xl border bg-surface shadow-card">
           <div className="p-6">
-            <h2 className="font-display text-2xl font-semibold">Most-reviewed products</h2>
+            <h2 className="font-display text-xl font-semibold">Most-reviewed products</h2>
           </div>
           {data.products.length ? (
             <div className="divide-y">

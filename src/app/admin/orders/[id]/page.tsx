@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
+import { operationReturnHref } from "@/modules/admin/operations/query";
 import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import {
@@ -12,10 +14,12 @@ import { getOrderDetail } from "@/modules/commerce/repository";
 import { formatCurrency } from "@/lib/format";
 export default async function AdminOrderDetailPage({
   params,
-}: Readonly<{ params: Promise<{ id: string }> }>) {
+  searchParams,
+}: Readonly<{ params: Promise<{ id: string }>; searchParams: Promise<{ returnTo?: string }> }>) {
   await requirePermission(PERMISSIONS.ordersRead, "/admin/orders");
   const { id } = await params;
   const order = await getOrderDetail(id);
+  const { returnTo } = await searchParams;
   if (!order) notFound();
   const next =
     order.status === "CONFIRMED"
@@ -45,6 +49,7 @@ export default async function AdminOrderDetailPage({
         eyebrow="Online order"
         title={order.orderNumber}
         description={`${order.customerName} · ${order.customerEmail} · ${order.customerPhone}`}
+        action={<Link href={operationReturnHref(returnTo, "/admin/orders")} className="inline-flex min-h-11 items-center rounded-xl border px-5 text-sm font-semibold hover:bg-surface-muted">All online orders</Link>}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <section className="rounded-2xl border bg-surface p-6">
@@ -122,7 +127,7 @@ export default async function AdminOrderDetailPage({
                 placeholder="Optional internal note"
                 className="mt-4 min-h-24 w-full rounded-xl border bg-background p-3 text-sm"
               />
-              <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-4 text-sm font-bold text-white">
+              <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground">
                 Mark {next.toLowerCase()}
               </button>
             </form>
@@ -149,6 +154,35 @@ export default async function AdminOrderDetailPage({
               }
             />
           ) : null}
+          <section className="rounded-2xl border bg-surface p-5" aria-label="Payment attempt history">
+            <h2 className="font-display text-lg font-semibold">Payment attempts</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Provider status is shown exactly as recorded; refresh to see new reconciliation results.</p>
+            {order.attempts.length ? (
+              <ol className="mt-4 divide-y divide-border">
+                {order.attempts.map((attempt) => (
+                  <li key={attempt.id} className="py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><strong>{attempt.status.replaceAll("_", " ")}</strong><span className="text-xs text-muted-foreground">{attempt.createdAt.toLocaleString("en-IN")}</span></div>
+                    <p className="mt-1 break-all text-xs text-muted-foreground">{attempt.providerKey} · {attempt.merchantReference}</p>
+                    {attempt.failureMessage ? <p className="mt-1 text-xs text-danger">{attempt.failureMessage}</p> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="mt-3 text-sm text-muted-foreground">No provider attempts recorded.</p>}
+          </section>
+          <section className="rounded-2xl border bg-surface p-5" aria-label="Refund history">
+            <h2 className="font-display text-lg font-semibold">Refund history</h2>
+            {order.refunds.length ? (
+              <ol className="mt-4 divide-y divide-border">
+                {order.refunds.map((refund) => (
+                  <li key={refund.id} className="py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">{formatCurrency(refund.amountInPaise / 100)}</strong><span className="text-xs font-semibold">{refund.status.replaceAll("_", " ")}</span></div>
+                    <p className="mt-1 text-xs text-muted-foreground">{refund.createdAt.toLocaleString("en-IN")}{refund.reason ? ` · ${refund.reason}` : ""}</p>
+                    {refund.failureMessage ? <p className="mt-1 text-xs text-danger">{refund.failureMessage}</p> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="mt-3 text-sm text-muted-foreground">No refunds have been recorded.</p>}
+          </section>
           <div className="rounded-2xl border bg-surface p-5">
             <h2 className="font-semibold">Event history</h2>
             <div className="mt-4 space-y-4">
@@ -183,7 +217,7 @@ function OrderMoneyAction({
   button: string;
 }>) {
   return (
-    <form action={action} className="rounded-2xl border border-rose-200 bg-surface p-5">
+    <form action={action} className="rounded-2xl border border-danger/40 bg-surface p-5">
       <input type="hidden" name="orderId" value={orderId} />
       <h2 className="font-semibold">{title}</h2>
       <p className="mt-2 text-sm text-muted-foreground">{description}</p>

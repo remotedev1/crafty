@@ -16,13 +16,13 @@ export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageP
 
   return (
     <AuthShell
-      title="Check your email"
+      title="Check your inbox."
       description={maskedEmail ? `We sent a verification link to ${maskedEmail}.` : "Open the verification link sent to your email address, or enter your address below to request another."}
       visual={{
-        eyebrow: "Email verification",
-        title: "One final step keeps your Crafty account tied to an email you control.",
-        description: "Verification links are time-limited and can be safely resent without exposing whether an address is registered.",
-        points: ["24-hour verification links", "Privacy-safe resend responses", "No automatic sign-in after verification"],
+        eyebrow: "One final detail",
+        title: "One final detail. Then you’re home.",
+        description: "A simple confirmation helps keep your personal jewellery space private and secure.",
+        points: ["Secure verification", "24-hour links", "Your privacy matters"],
       }}
       footer={<p className="text-muted-foreground">Already verified? <Link href="/sign-in" className="font-bold text-primary hover:underline">Return to sign in</Link></p>}
     >

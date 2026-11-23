@@ -26,6 +26,10 @@ export function SaleForm({ variants }: Readonly<{ variants: readonly SellableVar
   const [state, action] = useActionState(createSaleAction, initialSaleActionState);
   const [selected, setSelected] = useState<Selected[]>([]);
   const [variantId, setVariantId] = useState(variants[0]?.variantId ?? "");
+  const [variantSearch, setVariantSearch] = useState("");
+  const matchingVariants = useMemo(() => variants.filter((variant) =>
+    `${variant.productName} ${variant.variantName} ${variant.sku}`.toLocaleLowerCase().includes(variantSearch.trim().toLocaleLowerCase()),
+  ), [variants, variantSearch]);
   const selectedRows = useMemo(
     () =>
       selected.flatMap((item) => {
@@ -95,13 +99,23 @@ export function SaleForm({ variants }: Readonly<{ variants: readonly SellableVar
         <p className="mt-2 text-sm text-muted-foreground">
           Stock is not changed until you reserve or complete the draft.
         </p>
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+        <label className="mt-5 block text-sm font-semibold">Find a product or SKU
+          <input type="search" value={variantSearch} onChange={(event) => {
+            const next = event.currentTarget.value;
+            setVariantSearch(next);
+            const first = variants.find((variant) => `${variant.productName} ${variant.variantName} ${variant.sku}`.toLocaleLowerCase().includes(next.trim().toLocaleLowerCase()));
+            setVariantId(first?.variantId ?? "");
+          }} placeholder="Search available variants…" className={`${input} block`} />
+        </label>
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row">
           <select
+            aria-label="Choose a product variant"
             value={variantId}
             onChange={(event) => setVariantId(event.currentTarget.value)}
             className={`${input} mt-0 flex-1`}
           >
-            {variants.map((variant) => (
+            {!matchingVariants.length ? <option value="">No matching variants</option> : null}
+            {matchingVariants.map((variant) => (
               <option key={variant.variantId} value={variant.variantId}>
                 {variant.productName} — {variant.variantName} ({variant.sku}) · {variant.available}{" "}
                 available · {rupees(variant.priceInPaise)}
@@ -111,7 +125,8 @@ export function SaleForm({ variants }: Readonly<{ variants: readonly SellableVar
           <button
             type="button"
             onClick={addVariant}
-            className="min-h-11 rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted"
+            disabled={!variantId || selected.some((item) => item.variantId === variantId)}
+            className="min-h-11 disabled:cursor-not-allowed disabled:opacity-50 rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted"
           >
             Add item
           </button>
@@ -161,6 +176,7 @@ export function SaleForm({ variants }: Readonly<{ variants: readonly SellableVar
                       current.filter((entry) => entry.variantId !== item.variantId),
                     )
                   }
+                  aria-label={`Remove ${item.variant.sku} from sale`}
                   className="min-h-10 rounded-xl border px-4 text-sm font-bold text-danger hover:bg-danger-soft"
                 >
                   Remove
@@ -174,7 +190,7 @@ export function SaleForm({ variants }: Readonly<{ variants: readonly SellableVar
           )}
         </div>
         <p className="mt-5 text-right font-display text-2xl font-semibold">
-          Subtotal: {rupees(subtotal)}
+          <span aria-live="polite">{selectedRows.length} {selectedRows.length === 1 ? "item" : "items"} · Subtotal: {rupees(subtotal)}</span>
         </p>
       </section>
 

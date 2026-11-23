@@ -59,20 +59,47 @@ afterEach(async () => {
       select: { saleId: true },
     });
     if (order?.saleId) {
-      await prisma.saleReturnItem.deleteMany({ where: { saleReturn: { saleId: order.saleId } } }).catch(() => undefined);
-      await prisma.saleReturn.deleteMany({ where: { saleId: order.saleId } }).catch(() => undefined);
+      await prisma.saleReturnItem
+        .deleteMany({ where: { saleReturn: { saleId: order.saleId } } })
+        .catch(() => undefined);
+      await prisma.saleReturn
+        .deleteMany({ where: { saleId: order.saleId } })
+        .catch(() => undefined);
       await prisma.saleItem.deleteMany({ where: { saleId: order.saleId } }).catch(() => undefined);
     }
-    await prisma.paymentRefund.deleteMany({ where: { orderId: fixture.orderId } }).catch(() => undefined);
-    await prisma.paymentAttempt.deleteMany({ where: { orderId: fixture.orderId } }).catch(() => undefined);
-    await prisma.onlineOrderEvent.deleteMany({ where: { orderId: fixture.orderId } }).catch(() => undefined);
-    await prisma.onlineOrderItem.deleteMany({ where: { orderId: fixture.orderId } }).catch(() => undefined);
+    await prisma.paymentRefund
+      .deleteMany({ where: { orderId: fixture.orderId } })
+      .catch(() => undefined);
+    await prisma.paymentAttempt
+      .deleteMany({ where: { orderId: fixture.orderId } })
+      .catch(() => undefined);
+    await prisma.onlineOrderEvent
+      .deleteMany({ where: { orderId: fixture.orderId } })
+      .catch(() => undefined);
+    await prisma.inventoryReservationMovement
+      .deleteMany({ where: { orderId: fixture.orderId } })
+      .catch(() => undefined);
+    await prisma.inventoryMovement
+      .deleteMany({ where: { orderId: fixture.orderId } })
+      .catch(() => undefined);
+    await prisma.onlineOrderItem
+      .deleteMany({ where: { orderId: fixture.orderId } })
+      .catch(() => undefined);
     await prisma.onlineOrder.deleteMany({ where: { id: fixture.orderId } }).catch(() => undefined);
-    if (order?.saleId) await prisma.sale.deleteMany({ where: { id: order.saleId } }).catch(() => undefined);
-    await prisma.inventoryReservationMovement.deleteMany({ where: { inventoryItemId: fixture.inventoryItemId } }).catch(() => undefined);
-    await prisma.inventoryMovement.deleteMany({ where: { inventoryItemId: fixture.inventoryItemId } }).catch(() => undefined);
-    await prisma.inventoryItem.deleteMany({ where: { id: fixture.inventoryItemId } }).catch(() => undefined);
-    await prisma.productVariant.deleteMany({ where: { id: fixture.variantId } }).catch(() => undefined);
+    if (order?.saleId)
+      await prisma.sale.deleteMany({ where: { id: order.saleId } }).catch(() => undefined);
+    await prisma.inventoryReservationMovement
+      .deleteMany({ where: { inventoryItemId: fixture.inventoryItemId } })
+      .catch(() => undefined);
+    await prisma.inventoryMovement
+      .deleteMany({ where: { inventoryItemId: fixture.inventoryItemId } })
+      .catch(() => undefined);
+    await prisma.inventoryItem
+      .deleteMany({ where: { id: fixture.inventoryItemId } })
+      .catch(() => undefined);
+    await prisma.productVariant
+      .deleteMany({ where: { id: fixture.variantId } })
+      .catch(() => undefined);
     await prisma.product.deleteMany({ where: { id: fixture.productId } }).catch(() => undefined);
     await prisma.auditLog.deleteMany({ where: { userId: fixture.userId } }).catch(() => undefined);
     await prisma.user.deleteMany({ where: { id: fixture.userId } }).catch(() => undefined);
@@ -97,15 +124,22 @@ afterEach(async () => {
   } else {
     await prisma.commerceSettings.deleteMany({ where: { id: "default" } });
   }
-  process.env.PAYMENT_DUMMY_ENABLED = previousEnabled;
-  process.env.PAYMENT_DUMMY_SECRET = previousSecret;
-  process.env.PAYMENT_DUMMY_REFUND_OUTCOME = previousRefundOutcome;
+  if (previousEnabled === undefined) delete process.env.PAYMENT_DUMMY_ENABLED;
+  else process.env.PAYMENT_DUMMY_ENABLED = previousEnabled;
+  if (previousSecret === undefined) delete process.env.PAYMENT_DUMMY_SECRET;
+  else process.env.PAYMENT_DUMMY_SECRET = previousSecret;
+  if (previousRefundOutcome === undefined) delete process.env.PAYMENT_DUMMY_REFUND_OUTCOME;
+  else process.env.PAYMENT_DUMMY_REFUND_OUTCOME = previousRefundOutcome;
 });
 
 async function createPaidOrder() {
   const suffix = randomUUID();
   const user = await prisma.user.create({
-    data: { name: `Refund ${suffix}`, email: `refund-${suffix}@example.invalid`, emailVerified: true },
+    data: {
+      name: `Refund ${suffix}`,
+      email: `refund-${suffix}@example.invalid`,
+      emailVerified: true,
+    },
   });
   const product = await prisma.product.create({
     data: {
@@ -129,7 +163,9 @@ async function createPaidOrder() {
       isDefault: true,
     },
   });
-  const inventory = await prisma.inventoryItem.create({ data: { variantId: variant.id, onHand: 10, reserved: 0 } });
+  const inventory = await prisma.inventoryItem.create({
+    data: { variantId: variant.id, onHand: 10, reserved: 0 },
+  });
   const checkout = await createCheckout(
     user.id,
     {
@@ -151,7 +187,9 @@ async function createPaidOrder() {
     },
     "http://localhost:3000",
   );
-  const attempt = await prisma.paymentAttempt.findFirstOrThrow({ where: { orderId: checkout.orderId } });
+  const attempt = await prisma.paymentAttempt.findFirstOrThrow({
+    where: { orderId: checkout.orderId },
+  });
   await finalizePaidOrder(attempt.merchantReference, `provider-${suffix}`, { test: true });
   fixture = {
     userId: user.id,
@@ -167,20 +205,28 @@ integration("refund provider submission single-flight", () => {
   it("submits at most one provider refund for concurrent refund requests", async () => {
     const paid = await createPaidOrder();
     const original = dummyPaymentProvider.refundPayment.bind(dummyPaymentProvider);
-    const refundSpy = vi.spyOn(dummyPaymentProvider, "refundPayment").mockImplementation(async (input) => {
-      await new Promise((resolve) => setTimeout(resolve, 75));
-      return original(input);
-    });
+    const refundSpy = vi
+      .spyOn(dummyPaymentProvider, "refundPayment")
+      .mockImplementation(async (input) => {
+        await new Promise((resolve) => setTimeout(resolve, 75));
+        return original(input);
+      });
 
     const results = await Promise.allSettled(
-      Array.from({ length: 8 }, () => refundOnlineOrder(paid.orderId, paid.user.id, "single-flight")),
+      Array.from({ length: 8 }, () =>
+        refundOnlineOrder(paid.orderId, paid.user.id, "single-flight"),
+      ),
     );
 
     expect(results.some((result) => result.status === "fulfilled")).toBe(true);
     expect(refundSpy).toHaveBeenCalledTimes(1);
-    const refund = await prisma.paymentRefund.findUniqueOrThrow({ where: { orderId: paid.orderId } });
+    const refund = await prisma.paymentRefund.findUniqueOrThrow({
+      where: { orderId: paid.orderId },
+    });
     const order = await prisma.onlineOrder.findUniqueOrThrow({ where: { id: paid.orderId } });
-    const inventory = await prisma.inventoryItem.findUniqueOrThrow({ where: { id: paid.inventoryId } });
+    const inventory = await prisma.inventoryItem.findUniqueOrThrow({
+      where: { id: paid.inventoryId },
+    });
     expect(refund.status).toBe("COMPLETED");
     expect(order.status).toBe("REFUNDED");
     expect(inventory.onHand).toBe(10);

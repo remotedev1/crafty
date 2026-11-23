@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { operationReturnHref } from "@/modules/admin/operations/query";
 import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import { moderateReviewAction } from "@/modules/reviews/actions";
@@ -21,10 +22,10 @@ function dateTime(value: Date) {
 export default async function AdminReviewDetailPage({
   params,
   searchParams,
-}: Readonly<{ params: Promise<{ id: string }>; searchParams: Promise<{ operation?: string }> }>) {
+}: Readonly<{ params: Promise<{ id: string }>; searchParams: Promise<{ operation?: string; returnTo?: string }> }>) {
   await requirePermission(PERMISSIONS.reviewsRead, "/admin/reviews");
   const { id } = await params;
-  const { operation } = await searchParams;
+  const { operation, returnTo } = await searchParams;
   const review = await getAdminReview(id);
   if (!review) notFound();
   return (
@@ -35,7 +36,7 @@ export default async function AdminReviewDetailPage({
         description={`Submitted by ${review.reviewerName} (${review.reviewerEmail}). Only approved reviews appear publicly and contribute to ratings.`}
         action={
           <Link
-            href="/admin/reviews"
+            href={operationReturnHref(returnTo, "/admin/reviews")}
             className="inline-flex min-h-11 items-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted"
           >
             Back to reviews
@@ -43,12 +44,12 @@ export default async function AdminReviewDetailPage({
         }
       />
       {operation === "saved" ? (
-        <p className="rounded-xl border border-green-300 bg-green-50 p-4 text-sm text-green-800">
+        <p className="rounded-xl border border-success/30 bg-success-soft p-4 text-sm text-success">
           The moderation decision was saved.
         </p>
       ) : null}
       {operation === "error" ? (
-        <p className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+        <p className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
           The review could not be updated. Refresh and try again.
         </p>
       ) : null}

@@ -3,7 +3,7 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { auth } from "../src/lib/auth";
 import { prisma } from "../src/lib/db";
-import { permissionDefinitions, roleDefinitions } from "../src/modules/auth/permissions";
+import { permissionDefinitions, roleDefinitions, ROLE_KEYS } from "../src/modules/auth/permissions";
 
 type RoleKind = "super-admin" | "admin" | "inventory" | "content" | "customer";
 type DemoUser = {
@@ -219,47 +219,59 @@ async function seedAuthorization() {
 }
 
 async function roleId(kind: RoleKind) {
-  const roles = await prisma.role.findMany({ select: { id: true, key: true, name: true } });
-  const terms: Record<RoleKind, string[]> = {
-    "super-admin": ["super admin", "super-admin", "super_admin"],
-    admin: ["admin"],
-    inventory: ["inventory", "stock"],
-    content: ["content", "catalog", "seo"],
-    customer: ["customer", "user"],
+  const roleKeys: Record<RoleKind, string> = {
+    "super-admin": ROLE_KEYS.superAdmin,
+    admin: ROLE_KEYS.admin,
+    inventory: ROLE_KEYS.inventoryManager,
+    content: ROLE_KEYS.contentManager,
+    customer: ROLE_KEYS.customer,
   };
-  const matches = roles
-    .map((role) => ({
-      role,
-      score: terms[kind].reduce(
-        (total, term) =>
-          total + (`${role.key} ${role.name}`.toLowerCase().includes(term) ? term.length : 0),
-        0,
-      ),
-    }))
-    .sort((left, right) => right.score - left.score);
+  const role = await prisma.role.findUnique({
+    where: { key: roleKeys[kind] },
+    select: { id: true },
+  });
 
-  const match = matches.at(0);
-
-  if (!match || match.score === 0) {
-    throw new Error(`Role not found for ${kind}`);
+  if (!role) {
+    throw new Error(`Role not found for ${kind} (${roleKeys[kind]})`);
   }
 
-  return match.role.id;
+  return role.id;
 }
 
 async function createUser(def: DemoUser) {
   const email = env(def.emailKey, def.email).toLowerCase();
-  const password = env(def.passwordKey, PASSWORD);
-  await prisma.user.deleteMany({ where: { email } });
-  const result = await auth.api.signUpEmail({
-    body: { name: def.name, email, password, callbackURL: "/account" },
+  // Keep seeded user IDs stable because business records reference these actors.
+  const existingUser = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true },
   });
-  const id = result.user.id;
-  await prisma.user.update({ where: { id }, data: { emailVerified: true, status: "ACTIVE" } });
-  await prisma.userRole.deleteMany({ where: { userId: id } });
-  await prisma.userRole.create({
-    data: { userId: id, roleId: await roleId(def.role), assignedBy: "crafty-demo-seed" },
+
+  const id =
+    existingUser?.id ??
+    (
+      await auth.api.signUpEmail({
+        body: {
+          name: def.name,
+          email,
+          password: env(def.passwordKey, PASSWORD),
+          callbackURL: "/account",
+        },
+      })
+    ).user.id;
+  const assignedRoleId = await roleId(def.role);
+
+  await prisma.$transaction(async (transaction) => {
+    await transaction.user.update({
+      where: { id },
+      data: { name: def.name, emailVerified: true, status: "ACTIVE" },
+    });
+    await transaction.session.deleteMany({ where: { userId: id } });
+    await transaction.userRole.deleteMany({ where: { userId: id } });
+    await transaction.userRole.create({
+      data: { userId: id, roleId: assignedRoleId, assignedBy: "crafty-demo-seed" },
+    });
   });
+
   return prisma.user.findUniqueOrThrow({ where: { id } });
 }
 
@@ -1076,6 +1088,7 @@ async function repairDemoCommerceIntegrity() {
       await prisma.inventoryMovement.upsert({
         where: { idempotencyKey: `online-order-stock:${order.id}:${line.variantId}` },
         update: {
+          orderId: order.id,
           type: "SALE_OUT",
           quantityDelta: -line.quantity,
           balanceBefore: inventory.onHand + line.quantity,
@@ -1085,6 +1098,7 @@ async function repairDemoCommerceIntegrity() {
         },
         create: {
           inventoryItemId: inventory.id,
+          orderId: order.id,
           type: "SALE_OUT",
           quantityDelta: -line.quantity,
           balanceBefore: inventory.onHand + line.quantity,
@@ -1096,9 +1110,43 @@ async function repairDemoCommerceIntegrity() {
         },
       });
 
+      const reservation = await prisma.inventoryReservationMovement.findFirst({
+        where: {
+          inventoryItemId: inventory.id,
+          type: "RESERVE",
+          OR: [
+            { orderId: order.id },
+            { idempotencyKey: `online-order-reserve:${order.id}:${line.variantId}` },
+          ],
+        },
+        select: { id: true },
+      });
+      if (reservation) {
+        await prisma.inventoryReservationMovement.update({
+          where: { id: reservation.id },
+          data: { orderId: order.id },
+        });
+      } else {
+        await prisma.inventoryReservationMovement.create({
+          data: {
+            inventoryItemId: inventory.id,
+            orderId: order.id,
+            type: "RESERVE",
+            quantityDelta: line.quantity,
+            reservedBefore: 0,
+            reservedAfter: line.quantity,
+            reference: order.orderNumber,
+            idempotencyKey: `online-order-reserve:${order.id}:${line.variantId}`,
+            actorId: order.userId,
+            occurredAt: order.createdAt,
+          },
+        });
+      }
+
       await prisma.inventoryReservationMovement.upsert({
         where: { idempotencyKey: `online-order-consume:${order.id}:${line.variantId}` },
         update: {
+          orderId: order.id,
           type: "CONSUME",
           quantityDelta: -line.quantity,
           reservedBefore: line.quantity,
@@ -1110,6 +1158,7 @@ async function repairDemoCommerceIntegrity() {
         },
         create: {
           inventoryItemId: inventory.id,
+          orderId: order.id,
           type: "CONSUME",
           quantityDelta: -line.quantity,
           reservedBefore: line.quantity,

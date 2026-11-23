@@ -49,8 +49,8 @@ export default async function WishlistAnalyticsPage() {
           detail="Saved products per wishlist"
         />
       </section>
-      <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
-        <h2 className="font-display text-2xl font-semibold">Most wishlisted products</h2>
+      <section className="rounded-2xl border bg-surface p-5 shadow-card sm:p-7">
+        <h2 className="font-display text-xl font-semibold">Most wishlisted products</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           A demand signal that can guide promotion, stock, and collection planning.
         </p>

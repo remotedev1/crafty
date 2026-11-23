@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { ProductOption } from "@/modules/products/types";
@@ -11,6 +11,15 @@ export function BulkProductToolbar({
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [operation, setOperation] = useState("SET_STATUS");
+  const [selectedCount, setSelectedCount] = useState(0);
+
+  useEffect(() => {
+    const count = () => setSelectedCount(document.querySelectorAll('input[name="bulkProductId"]:checked').length);
+    document.addEventListener("change", count);
+    count();
+    return () => document.removeEventListener("change", count);
+  }, []);
 
   function selectedIds(): string[] {
     return [
@@ -22,7 +31,7 @@ export function BulkProductToolbar({
     document.querySelectorAll<HTMLInputElement>('input[name="bulkProductId"]').forEach((input) => {
       input.checked = checked;
     });
-    setMessage("");
+    setSelectedCount(checked ? document.querySelectorAll('input[name="bulkProductId"]').length : 0);
   }
 
   async function submit(formData: FormData) {
@@ -32,6 +41,7 @@ export function BulkProductToolbar({
       return;
     }
     const type = String(formData.get("type") ?? "");
+    if ((type === "ARCHIVE" || type === "RESTORE") && !window.confirm(`${type === "ARCHIVE" ? "Archive" : "Restore"} ${ids.length} selected product(s)?`)) return;
     const body: Record<string, unknown> = { ids, type };
     if (type === "SET_STATUS") body.status = String(formData.get("status") ?? "DRAFT");
     if (type === "SET_FEATURED") body.featured = String(formData.get("featured")) === "true";
@@ -48,8 +58,8 @@ export function BulkProductToolbar({
       });
       const result = (await response.json()) as { count?: number; error?: string };
       if (!response.ok) throw new Error(result.error ?? "Bulk operation failed.");
-      setMessage(`${result.count ?? ids.length} product(s) updated.`);
       selectCurrentPage(false);
+      setMessage(`${result.count ?? ids.length} product(s) updated.`);
       router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Bulk operation failed.");
@@ -64,10 +74,14 @@ export function BulkProductToolbar({
       action={submit}
       className="rounded-2xl border bg-surface p-4 shadow-card"
     >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold">Bulk product actions <span className="text-muted-foreground">· {selectedCount} selected</span></p>
+        <span className="text-xs text-muted-foreground">Select rows from this page to apply changes.</span>
+      </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1 text-xs font-bold">
           Operation
-          <select name="type" className="min-h-10 rounded-xl border bg-background px-3 text-sm">
+          <select name="type" value={operation} onChange={(event) => setOperation(event.currentTarget.value)} className="min-h-10 rounded-xl border bg-background px-3 text-sm">
             <option value="SET_STATUS">Set status</option>
             <option value="SET_FEATURED">Set featured</option>
             <option value="ADD_CATEGORY">Add category</option>
@@ -76,22 +90,22 @@ export function BulkProductToolbar({
             <option value="RESTORE">Restore</option>
           </select>
         </label>
-        <label className="grid gap-1 text-xs font-bold">
+        {operation === "SET_STATUS" ? <label className="grid gap-1 text-xs font-bold">
           Status
           <select name="status" className="min-h-10 rounded-xl border bg-background px-3 text-sm">
             <option>DRAFT</option>
             <option>PUBLISHED</option>
             <option>HIDDEN</option>
           </select>
-        </label>
-        <label className="grid gap-1 text-xs font-bold">
+        </label> : null}
+        {operation === "SET_FEATURED" ? <label className="grid gap-1 text-xs font-bold">
           Featured
           <select name="featured" className="min-h-10 rounded-xl border bg-background px-3 text-sm">
             <option value="true">Yes</option>
             <option value="false">No</option>
           </select>
-        </label>
-        <label className="grid gap-1 text-xs font-bold">
+        </label> : null}
+        {operation === "ADD_CATEGORY" ? <label className="grid gap-1 text-xs font-bold">
           Category
           <select
             name="categoryId"
@@ -104,8 +118,8 @@ export function BulkProductToolbar({
               </option>
             ))}
           </select>
-        </label>
-        <label className="grid gap-1 text-xs font-bold">
+        </label> : null}
+        {operation === "ADJUST_PRICE" ? <label className="grid gap-1 text-xs font-bold">
           Price %
           <input
             name="percentage"
@@ -116,9 +130,9 @@ export function BulkProductToolbar({
             defaultValue="10"
             className="min-h-10 w-24 rounded-xl border bg-background px-3 text-sm"
           />
-        </label>
+        </label> : null}
         <button
-          disabled={pending}
+          disabled={pending || selectedCount === 0}
           className="min-h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60"
         >
           {pending ? "Applying…" : "Apply"}
@@ -138,7 +152,7 @@ export function BulkProductToolbar({
           Clear
         </button>
       </div>
-      <p
+      <p role="status" aria-live="polite"
         className={`mt-2 text-xs ${message.toLowerCase().includes("updated") ? "text-success" : "text-danger"}`}
       >
         {message}

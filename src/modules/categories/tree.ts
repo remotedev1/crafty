@@ -53,6 +53,17 @@ export function flattenCategoryOptions(
   return options;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function categoryMatchesQuery(category: FlatCategory, normalized: string): boolean {
+  if (!normalized) return true;
+  const haystack =
+    `${category.name} ${category.slug} ${category.path} ${category.description ?? ""}`.toLowerCase();
+  return new RegExp(`(^|[^a-z0-9])${escapeRegExp(normalized)}`).test(haystack);
+}
+
 export function collectMatchingCategoryIds(
   categories: readonly FlatCategory[],
   query: string,
@@ -65,9 +76,7 @@ export function collectMatchingCategoryIds(
   const included = new Set<string>();
 
   for (const category of categories) {
-    const haystack =
-      `${category.name} ${category.slug} ${category.path} ${category.description ?? ""}`.toLowerCase();
-    const matchesQuery = !normalized || haystack.includes(normalized);
+    const matchesQuery = categoryMatchesQuery(category, normalized);
     const matchesStatus = !status || category.status === status;
     if (!matchesQuery || !matchesStatus) continue;
 

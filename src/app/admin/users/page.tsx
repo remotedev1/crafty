@@ -158,7 +158,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
                     <strong className="block">{user.name}</strong>
                     <span className="mt-1 block text-muted-foreground">{user.email}</span>
                     {isSelf ? (
-                      <span className="mt-2 inline-flex rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-white">
+                      <span className="mt-2 inline-flex rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
                         You
                       </span>
                     ) : null}

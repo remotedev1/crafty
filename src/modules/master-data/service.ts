@@ -78,7 +78,9 @@ async function assertSlugAvailable(
           ? await tx.color.findFirst({ where, select: { id: true } })
           : kind === "tag"
             ? await tx.tag.findFirst({ where, select: { id: true } })
-            : await tx.productLabel.findFirst({ where, select: { id: true } });
+            : kind === "brand"
+              ? await tx.brand.findFirst({ where, select: { id: true } })
+              : await tx.productLabel.findFirst({ where, select: { id: true } });
 
   if (conflict) {
     throw new MasterDataConflictError("This URL slug is already in use.", {
@@ -111,6 +113,13 @@ async function nextOrder(tx: Prisma.TransactionClient, kind: MasterDataKind): Pr
   }
   if (kind === "tag") {
     const value = await tx.tag.aggregate({ where: { deletedAt: null }, _max: { sortOrder: true } });
+    return (value._max.sortOrder ?? -1) + 1;
+  }
+  if (kind === "brand") {
+    const value = await tx.brand.aggregate({
+      where: { deletedAt: null },
+      _max: { sortOrder: true },
+    });
     return (value._max.sortOrder ?? -1) + 1;
   }
   const value = await tx.productLabel.aggregate({
@@ -206,6 +215,21 @@ export async function createMasterData(
           slug: input.slug,
           description: input.description ?? null,
           displayColor: input.displayColor ?? null,
+          status: input.status,
+          sortOrder: order,
+          createdById: actorId,
+          updatedById: actorId,
+        },
+        select: { id: true },
+      });
+      id = row.id;
+    } else if (kind === "brand") {
+      const row = await tx.brand.create({
+        data: {
+          name: input.name,
+          slug: input.slug,
+          description: input.description ?? null,
+          websiteUrl: input.websiteUrl ?? null,
           status: input.status,
           sortOrder: order,
           createdById: actorId,
@@ -344,6 +368,21 @@ export async function updateMasterData(
         },
       });
       count = updated.count;
+    } else if (kind === "brand") {
+      const updated = await tx.brand.updateMany({
+        where: { id, version: input.version, deletedAt: null },
+        data: {
+          name: input.name,
+          slug: input.slug,
+          description: input.description ?? null,
+          websiteUrl: input.websiteUrl ?? null,
+          status: input.status,
+          sortOrder: input.order,
+          updatedById: actorId,
+          version: { increment: 1 },
+        },
+      });
+      count = updated.count;
     } else {
       const updated = await tx.productLabel.updateMany({
         where: { id, version: input.version, deletedAt: null },
@@ -376,7 +415,9 @@ export async function updateMasterData(
               ? await tx.color.findUnique({ where: { id }, select: { id: true } })
               : kind === "tag"
                 ? await tx.tag.findUnique({ where: { id }, select: { id: true } })
-                : await tx.productLabel.findUnique({ where: { id }, select: { id: true } });
+                : kind === "brand"
+                  ? await tx.brand.findUnique({ where: { id }, select: { id: true } })
+                  : await tx.productLabel.findUnique({ where: { id }, select: { id: true } });
       if (!exists) throw new MasterDataNotFoundError();
       throw new MasterDataConflictError(
         "This record changed in another session. Reload and retry.",
@@ -468,6 +509,35 @@ export async function archiveMasterData(
       if (!row) throw new MasterDataNotFoundError();
       if (!row.deletedAt) {
         await tx.tag.update({
+          where: { id },
+          data: {
+            statusBeforeArchive: row.status,
+            status: "ARCHIVED",
+            deletedAt: archivedAt,
+            updatedById: actorId,
+            version: { increment: 1 },
+          },
+        });
+        changed = true;
+      }
+    } else if (kind === "brand") {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT "id" FROM "brand" WHERE "id" = ${id} FOR UPDATE
+      `);
+      if (!locked.length) throw new MasterDataNotFoundError();
+      const row = await tx.brand.findUnique({
+        where: { id },
+        select: { status: true, deletedAt: true },
+      });
+      if (!row) throw new MasterDataNotFoundError();
+      if (!row.deletedAt) {
+        const linkedProducts = await tx.product.count({ where: { brandId: id, deletedAt: null } });
+        if (linkedProducts) {
+          throw new MasterDataConflictError(
+            "Remove this brand from active products before archiving it.",
+          );
+        }
+        await tx.brand.update({
           where: { id },
           data: {
             statusBeforeArchive: row.status,
@@ -589,6 +659,25 @@ export async function restoreMasterData(
         });
         changed = true;
       }
+    } else if (kind === "brand") {
+      const row = await tx.brand.findUnique({
+        where: { id },
+        select: { statusBeforeArchive: true, deletedAt: true },
+      });
+      if (!row) throw new MasterDataNotFoundError();
+      if (row.deletedAt) {
+        await tx.brand.update({
+          where: { id },
+          data: {
+            status: row.statusBeforeArchive ?? "DRAFT",
+            statusBeforeArchive: null,
+            deletedAt: null,
+            updatedById: actorId,
+            version: { increment: 1 },
+          },
+        });
+        changed = true;
+      }
     } else {
       const row = await tx.productLabel.findUnique({
         where: { id },
@@ -648,11 +737,17 @@ export async function reorderMasterData(
                   select: { id: true, sortOrder: true },
                   orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
                 })
-              : await tx.productLabel.findMany({
-                  where: { deletedAt: null },
-                  select: { id: true, priority: true },
-                  orderBy: [{ priority: "asc" }, { name: "asc" }],
-                });
+              : kind === "brand"
+                ? await tx.brand.findMany({
+                    where: { deletedAt: null },
+                    select: { id: true, sortOrder: true },
+                    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+                  })
+                : await tx.productLabel.findMany({
+                    where: { deletedAt: null },
+                    select: { id: true, priority: true },
+                    orderBy: [{ priority: "asc" }, { name: "asc" }],
+                  });
 
     const normalized = rows.map((row) => ({
       id: row.id,
@@ -698,6 +793,15 @@ export async function reorderMasterData(
         data: { sortOrder: target.order, updatedById: actorId, version: { increment: 1 } },
       });
       await tx.tag.update({
+        where: { id: target.id },
+        data: { sortOrder: current.order, updatedById: actorId, version: { increment: 1 } },
+      });
+    } else if (kind === "brand") {
+      await tx.brand.update({
+        where: { id: current.id },
+        data: { sortOrder: target.order, updatedById: actorId, version: { increment: 1 } },
+      });
+      await tx.brand.update({
         where: { id: target.id },
         data: { sortOrder: current.order, updatedById: actorId, version: { increment: 1 } },
       });

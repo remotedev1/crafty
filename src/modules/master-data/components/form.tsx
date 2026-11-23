@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { useUnsavedChanges } from "@/modules/admin/hooks/use-unsaved-changes";
 
 import { ImageKitUpload } from "@/modules/categories/components/imagekit-upload";
 import { FieldError, SubmitButton } from "@/modules/categories/components/form-controls";
@@ -32,11 +33,16 @@ export function MasterDataForm({
   record: MasterDataRecord | null;
 }>) {
   const [state, formAction] = useActionState(action, { status: "idle" } as const);
+  const { markDirty, markClean, confirmDiscard } = useUnsavedChanges();
+  useEffect(() => { if (state.status === "error") markDirty(); }, [state, markDirty]);
+  const [primaryHex, setPrimaryHex] = useState(record?.hexCode ?? "#7F3653");
+  const [secondaryHex, setSecondaryHex] = useState(record?.secondaryHexCode ?? "");
   const [name, setName] = useState(record?.name ?? "");
   const [slug, setSlug] = useState(record?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(Boolean(record?.slug));
+  const statusId = "master-data-status";
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} onChangeCapture={markDirty} onInputCapture={markDirty} onSubmitCapture={markClean} className="space-y-6">
       {record ? <input type="hidden" name="version" value={record.version} /> : null}
       {state.status === "error" ? (
         <div
@@ -81,9 +87,10 @@ export function MasterDataForm({
             />
             <FieldError message={state.fieldErrors?.slug} />
           </label>
-          <label className="text-sm font-bold">
+          <label htmlFor={statusId} className="text-sm font-bold">
             Status
             <select
+              id={statusId}
               name="status"
               defaultValue={
                 record?.status === "ARCHIVED"
@@ -250,29 +257,47 @@ export function MasterDataForm({
         </section>
       ) : null}
 
+      {definition.kind === "brand" ? (
+        <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
+          <h2 className="font-display text-2xl font-semibold">Brand details</h2>
+          <label className="mt-6 block text-sm font-bold">
+            Website
+            <input
+              type="url"
+              name="websiteUrl"
+              defaultValue={record?.websiteUrl ?? ""}
+              maxLength={2048}
+              placeholder="https://example.com"
+              className={input}
+            />
+            <FieldError message={state.fieldErrors?.websiteUrl} />
+          </label>
+        </section>
+      ) : null}
+
       {definition.kind === "color" ? (
         <section className="rounded-3xl border bg-surface p-5 shadow-card sm:p-7">
           <h2 className="font-display text-2xl font-semibold">Colour swatch</h2>
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             <label className="text-sm font-bold">
               Primary hex *
-              <input
-                name="hexCode"
-                defaultValue={record?.hexCode ?? "#7F3653"}
-                pattern="#[0-9A-Fa-f]{6}"
-                className={input}
-              />
+              <div className="mt-2 flex items-center gap-2">
+                <input aria-label="Choose primary colour" type="color" value={/^#[0-9a-f]{6}$/i.test(primaryHex) ? primaryHex : "#7F3653"} onChange={(event) => setPrimaryHex(event.currentTarget.value.toUpperCase())} className="h-12 w-16 shrink-0 cursor-pointer rounded-lg border bg-background p-1" />
+                <input name="hexCode" value={primaryHex} onChange={(event) => setPrimaryHex(event.currentTarget.value.toUpperCase())} pattern="#[0-9A-Fa-f]{6}" maxLength={7} required placeholder="#7F3653" aria-label="Primary HEX code" className={`${input} mt-0 font-mono uppercase`} />
+              </div>
               <FieldError message={state.fieldErrors?.hexCode} />
             </label>
             <label className="text-sm font-bold">
-              Secondary hex
-              <input
-                name="secondaryHexCode"
-                defaultValue={record?.secondaryHexCode ?? ""}
-                pattern="#[0-9A-Fa-f]{6}"
-                className={input}
-              />
+              Secondary hex (optional)
+              <div className="mt-2 flex items-center gap-2">
+                <input aria-label="Choose secondary colour" type="color" value={/^#[0-9a-f]{6}$/i.test(secondaryHex) ? secondaryHex : "#7F3653"} onChange={(event) => setSecondaryHex(event.currentTarget.value.toUpperCase())} className="h-12 w-16 shrink-0 cursor-pointer rounded-lg border bg-background p-1" />
+                <input name="secondaryHexCode" value={secondaryHex} onChange={(event) => setSecondaryHex(event.currentTarget.value.toUpperCase())} pattern="#[0-9A-Fa-f]{6}" maxLength={7} placeholder="#CCBBAA" aria-label="Secondary HEX code" className={`${input} mt-0 font-mono uppercase`} />
+              </div>
             </label>
+            <div className="flex items-center gap-4 rounded-xl border bg-surface-muted/40 p-4 md:col-span-2">
+              <span aria-hidden="true" className="size-12 rounded-full border shadow-sm" style={{background: /^#[0-9a-f]{6}$/i.test(primaryHex) ? ( /^#[0-9a-f]{6}$/i.test(secondaryHex) ? `linear-gradient(135deg, ${primaryHex} 50%, ${secondaryHex} 50%)` : primaryHex ) : "transparent" }} />
+              <p className="text-xs text-muted-foreground">Live colour preview. Use the picker or enter a six-digit HEX value.</p>
+            </div>
           </div>
         </section>
       ) : null}
@@ -360,6 +385,7 @@ export function MasterDataForm({
       <div className="sticky bottom-4 z-20 flex flex-col-reverse gap-3 rounded-2xl border bg-surface/95 p-3 shadow-card backdrop-blur sm:flex-row sm:justify-end">
         <Link
           href={definition.route}
+          onClick={confirmDiscard}
           className="inline-flex min-h-11 items-center justify-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted"
         >
           Cancel

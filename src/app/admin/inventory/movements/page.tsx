@@ -1,15 +1,11 @@
 import Link from "next/link";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { operationPageValue } from "@/modules/admin/operations/query";
 import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import { InventoryMovementList } from "@/modules/inventory/components/movement-list";
 import { listInventoryMovements } from "@/modules/inventory/repository";
-
-function parsePage(value: string | undefined) {
-  const page = Number(value);
-  return Number.isSafeInteger(page) && page > 0 ? page : 1;
-}
 
 export default async function InventoryMovementsPage({
   searchParams,
@@ -18,7 +14,7 @@ export default async function InventoryMovementsPage({
 }>) {
   await requirePermission(PERMISSIONS.inventoryRead, "/admin/inventory/movements");
   const params = await searchParams;
-  const page = parsePage(typeof params.page === "string" ? params.page : undefined);
+  const page = operationPageValue(params.page);
   const result = await listInventoryMovements({ page });
   return (
     <div className="space-y-8">
@@ -35,23 +31,27 @@ export default async function InventoryMovementsPage({
           </Link>
         }
       />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <h2 className="font-display text-xl font-semibold">Stock movement timeline</h2>
+        <span className="text-muted-foreground">{result.total.toLocaleString("en-IN")} ledger entries</span>
+      </div>
       <InventoryMovementList items={result.items} showVariant />
       <nav className="flex items-center justify-between gap-3" aria-label="Movement pages">
         <p className="text-sm text-muted-foreground">
           Page {result.page} of {result.pageCount} · {result.total} movements
         </p>
         <div className="flex gap-2">
-          {page > 1 ? (
+          {result.page > 1 ? (
             <Link
-              href={`?page=${page - 1}`}
+              href={`?page=${result.page - 1}`}
               className="rounded-xl border px-4 py-2 text-sm font-bold"
             >
               Previous
             </Link>
           ) : null}
-          {page < result.pageCount ? (
+          {result.page < result.pageCount ? (
             <Link
-              href={`?page=${page + 1}`}
+              href={`?page=${result.page + 1}`}
               className="rounded-xl border px-4 py-2 text-sm font-bold"
             >
               Next

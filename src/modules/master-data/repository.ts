@@ -244,6 +244,37 @@ export async function listMasterData(
     );
   }
 
+  if (kind === "brand") {
+    const [rows, total] = await Promise.all([
+      prisma.brand.findMany({
+        where,
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        skip,
+        take: pageSize,
+      }),
+      prisma.brand.count({ where }),
+    ]);
+    return result(
+      rows.map((row) => ({
+        id: row.id,
+        kind,
+        name: row.name,
+        slug: row.slug,
+        description: row.description,
+        status: row.status,
+        order: row.sortOrder,
+        version: row.version,
+        deletedAt: row.deletedAt,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        websiteUrl: row.websiteUrl,
+      })),
+      total,
+      page,
+      pageSize,
+    );
+  }
+
   const [rows, total] = await Promise.all([
     prisma.productLabel.findMany({
       where,
@@ -402,6 +433,25 @@ export async function getMasterData(
         }
       : null;
   }
+  if (kind === "brand") {
+    const row = await prisma.brand.findUnique({ where: { id } });
+    return row
+      ? {
+          id: row.id,
+          kind,
+          name: row.name,
+          slug: row.slug,
+          description: row.description,
+          status: row.status,
+          order: row.sortOrder,
+          version: row.version,
+          deletedAt: row.deletedAt,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+          websiteUrl: row.websiteUrl,
+        }
+      : null;
+  }
   const row = await prisma.productLabel.findUnique({ where: { id } });
   return row
     ? {
@@ -455,6 +505,8 @@ export async function getMasterDataCounts(kind: MasterDataKind): Promise<MasterD
     return countsFor((where) => prisma.color.count({ where: where as Prisma.ColorWhereInput }));
   if (kind === "tag")
     return countsFor((where) => prisma.tag.count({ where: where as Prisma.TagWhereInput }));
+  if (kind === "brand")
+    return countsFor((where) => prisma.brand.count({ where: where as Prisma.BrandWhereInput }));
   return countsFor((where) =>
     prisma.productLabel.count({ where: where as Prisma.ProductLabelWhereInput }),
   );

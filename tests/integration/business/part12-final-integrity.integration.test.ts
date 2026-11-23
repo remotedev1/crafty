@@ -200,4 +200,50 @@ integration("Part 12 · final database integrity audit", () => {
     `;
     expect(invalid, "Each finalized online-order line needs exactly one stock-out and one reservation-consume record").toEqual([]);
   });
+  it("has explicit online-order ownership on reservation and stock movements", async () => {
+    const missingReservationOwnership = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT irm."id"
+      FROM "inventory_reservation_movement" irm
+      WHERE irm."idempotencyKey" LIKE 'online-order-%'
+        AND irm."orderId" IS NULL
+    `;
+    const missingStockOwnership = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT im."id"
+      FROM "inventory_movement" im
+      WHERE im."idempotencyKey" LIKE 'online-order-%'
+        AND im."orderId" IS NULL
+    `;
+    const invalidNetReservations = await prisma.$queryRaw<Array<{ orderId: string; inventoryItemId: string; quantity: number }>>`
+      SELECT irm."orderId", irm."inventoryItemId", SUM(irm."quantityDelta")::int AS "quantity"
+      FROM "inventory_reservation_movement" irm
+      JOIN "online_order" o ON o."id" = irm."orderId"
+      WHERE irm."orderId" IS NOT NULL
+      GROUP BY irm."orderId", irm."inventoryItemId", o."status"
+      HAVING SUM(irm."quantityDelta") < 0
+         OR (o."status" IN ('CONFIRMED','PROCESSING','SHIPPED','DELIVERED','REFUNDED','CANCELLED','EXPIRED','PAYMENT_FAILED')
+             AND SUM(irm."quantityDelta") <> 0)
+    `;
+
+    expect(
+      { missingReservationOwnership, missingStockOwnership, invalidNetReservations },
+      "Online commerce movements must be owned by an order and terminal orders cannot retain reservations",
+    ).toEqual({ missingReservationOwnership: [], missingStockOwnership: [], invalidNetReservations: [] });
+  });
+
+  it("marks late closed-order payments for reconciliation and resolves them on refund", async () => {
+    const missingRequired = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "online_order"
+      WHERE "status" IN ('PAYMENT_FAILED','CANCELLED','EXPIRED')
+        AND "paymentStatus" = 'COMPLETED'
+        AND "paymentReconciliationRequiredAt" IS NULL
+    `;
+    const unresolvedRefunds = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "online_order"
+      WHERE "status" = 'REFUNDED'
+        AND "paymentReconciliationRequiredAt" IS NOT NULL
+        AND "paymentReconciliationResolvedAt" IS NULL
+    `;
+    expect({ missingRequired, unresolvedRefunds }).toEqual({ missingRequired: [], unresolvedRefunds: [] });
+  });
+
 });

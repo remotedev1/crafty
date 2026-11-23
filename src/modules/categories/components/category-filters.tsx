@@ -8,14 +8,15 @@ export function CategoryFilters({
   includeArchived,
 }: Readonly<{ query: string; status: string; includeArchived: boolean }>) {
   return (
-    <form className="grid gap-3 rounded-2xl border bg-surface p-4 lg:grid-cols-[minmax(14rem,1fr)_12rem_auto_auto] lg:items-end">
+    <form role="search" className="grid gap-3 rounded-2xl border bg-surface p-4 lg:grid-cols-[minmax(14rem,1fr)_12rem_auto_auto] lg:items-end">
       <label className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">
         Search
         <input
+          type="search"
           name="q"
           defaultValue={query}
           placeholder="Name, slug, path…"
-          className="mt-2 min-h-11 w-full rounded-xl border bg-surface px-3 text-sm font-normal normal-case tracking-normal outline-none focus:border-primary"
+          className="mt-2 min-h-11 w-full rounded-xl border bg-background px-3 text-sm font-normal normal-case tracking-normal outline-none focus:border-primary"
         />
       </label>
 
@@ -24,7 +25,7 @@ export function CategoryFilters({
         <select
           name="status"
           defaultValue={status}
-          className="mt-2 min-h-11 w-full rounded-xl border bg-surface px-3 text-sm font-normal normal-case tracking-normal outline-none focus:border-primary"
+          className="mt-2 min-h-11 w-full rounded-xl border bg-background px-3 text-sm font-normal normal-case tracking-normal outline-none focus:border-primary"
         >
           <option value="ALL">All statuses</option>
           {ALL_CATEGORY_STATUSES.filter((value) => value !== "ARCHIVED").map((value) => (

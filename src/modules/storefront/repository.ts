@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import type {
   StorefrontCategory,
   StorefrontCategoryNode,
+  StorefrontBrand,
   StorefrontCollection,
   StorefrontFilters,
   StorefrontHomeData,
@@ -13,6 +14,7 @@ import type {
   StorefrontProductCard,
   StorefrontProductList,
   StorefrontProductQuery,
+  StorefrontBrandSummary,
   StorefrontVariant,
 } from "@/modules/storefront/types";
 
@@ -34,6 +36,9 @@ const productCardSelect = {
   customizable: true,
   publishedAt: true,
   primaryCategory: { select: { name: true } },
+  brand: {
+    select: { name: true, slug: true, status: true, deletedAt: true },
+  },
   media: {
     where: { role: { in: ["COVER", "HOVER"] as const } },
     orderBy: [{ role: "asc" as const }, { position: "asc" as const }],
@@ -212,6 +217,10 @@ function mapProductCard(
     labels,
     colors,
     categoryName: row.primaryCategory?.name ?? null,
+    brand:
+      row.brand && !row.brand.deletedAt && row.brand.status === "ACTIVE"
+        ? ({ name: row.brand.name, slug: row.brand.slug } satisfies StorefrontBrandSummary)
+        : null,
   };
 }
 
@@ -470,6 +479,7 @@ export async function listStorefrontProducts(
         { name: contains },
         { shortDescription: contains },
         { description: contains },
+        { brand: { is: { name: contains, status: "ACTIVE", deletedAt: null } } },
         { tags: { some: { tag: { name: contains } } } },
         { materials: { some: { material: { name: contains } } } },
         { variants: { some: { OR: [{ sku: contains }, { name: contains }] } } },
@@ -499,6 +509,7 @@ export async function listStorefrontProducts(
   if (query.colorSlug) {
     conditions.push({ colors: { some: { color: { slug: query.colorSlug } } } });
   }
+  if (query.brandId) conditions.push({ brandId: query.brandId });
   if (query.availability === "made-to-order") conditions.push({ madeToOrder: true });
   if (query.availability === "in-stock") {
     const rows = await prisma.$queryRaw<Array<{ productId: string }>>(Prisma.sql`
@@ -587,53 +598,75 @@ export async function getStorefrontFilters(): Promise<StorefrontFilters> {
   };
 }
 
-const readStorefrontCategory = cache(async (path: string): Promise<Readonly<{
-  category: StorefrontCategory;
-  subcategories: readonly StorefrontCategory[];
-}> | null> => {
-  const row = await prisma.category.findUnique({
-    where: { path },
-    select: categorySelect,
-  });
-  if (!row) return null;
-  const status = await prisma.category.findUnique({
-    where: { id: row.id },
-    select: { status: true, deletedAt: true },
-  });
-  if (!status || status.deletedAt || status.status !== "ACTIVE") return null;
-  const children = await prisma.category.findMany({
-    where: { parentId: row.id, deletedAt: null, status: "ACTIVE" },
-    select: categorySelect,
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-  });
-  return { category: mapCategory(row), subcategories: children.map(mapCategory) };
-});
+const readStorefrontCategory = cache(
+  async (
+    path: string,
+  ): Promise<Readonly<{
+    category: StorefrontCategory;
+    subcategories: readonly StorefrontCategory[];
+  }> | null> => {
+    const row = await prisma.category.findUnique({
+      where: { path },
+      select: categorySelect,
+    });
+    if (!row) return null;
+    const status = await prisma.category.findUnique({
+      where: { id: row.id },
+      select: { status: true, deletedAt: true },
+    });
+    if (!status || status.deletedAt || status.status !== "ACTIVE") return null;
+    const children = await prisma.category.findMany({
+      where: { parentId: row.id, deletedAt: null, status: "ACTIVE" },
+      select: categorySelect,
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    });
+    return { category: mapCategory(row), subcategories: children.map(mapCategory) };
+  },
+);
 
 export async function getStorefrontCategory(path: string) {
   return readStorefrontCategory(path);
 }
 
-const readStorefrontCollection = cache(async (slug: string): Promise<StorefrontCollection | null> => {
-  const row = await prisma.collection.findFirst({
-    where: { ...activeCatalogWindow(new Date()), slug },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      description: true,
-      imageAlt: true,
-      bannerAlt: true,
-      seoTitle: true,
-      seoDescription: true,
-      image: { select: mediaAssetSelect },
-      banner: { select: mediaAssetSelect },
-    },
-  });
-  return row ? collectionFromRow(row) : null;
-});
+const readStorefrontCollection = cache(
+  async (slug: string): Promise<StorefrontCollection | null> => {
+    const row = await prisma.collection.findFirst({
+      where: { ...activeCatalogWindow(new Date()), slug },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        imageAlt: true,
+        bannerAlt: true,
+        seoTitle: true,
+        seoDescription: true,
+        image: { select: mediaAssetSelect },
+        banner: { select: mediaAssetSelect },
+      },
+    });
+    return row ? collectionFromRow(row) : null;
+  },
+);
 
 export async function getStorefrontCollection(slug: string): Promise<StorefrontCollection | null> {
   return readStorefrontCollection(slug);
+}
+
+export async function getStorefrontBrands(): Promise<readonly StorefrontBrand[]> {
+  const rows = await prisma.brand.findMany({
+    where: { deletedAt: null, status: "ACTIVE" },
+    select: { id: true, name: true, slug: true, description: true, websiteUrl: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+  return rows;
+}
+
+export async function getStorefrontBrand(slug: string): Promise<StorefrontBrand | null> {
+  return prisma.brand.findFirst({
+    where: { slug, deletedAt: null, status: "ACTIVE" },
+    select: { id: true, name: true, slug: true, description: true, websiteUrl: true },
+  });
 }
 
 const readStorefrontProduct = cache(async (slug: string): Promise<StorefrontProduct | null> => {
@@ -642,6 +675,7 @@ const readStorefrontProduct = cache(async (slug: string): Promise<StorefrontProd
     where: { ...publicProductWhere(now), slug },
     include: {
       primaryCategory: { select: { name: true, path: true } },
+      brand: { select: { name: true, slug: true, status: true, deletedAt: true } },
       media: {
         orderBy: [{ position: "asc" }],
         include: { mediaAsset: { select: mediaAssetSelect } },

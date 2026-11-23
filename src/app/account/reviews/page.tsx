@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { Container } from "@/components/container";
 import { requireSession } from "@/modules/auth/access";
+import { AccountEmptyState, AccountIcon, AccountPageHeading } from "@/modules/auth/components/account-ui";
 import { withdrawReviewAction } from "@/modules/reviews/actions";
 import { ReviewStars } from "@/modules/reviews/components/stars";
 import { ReviewStatusBadge } from "@/modules/reviews/components/status-badge";
@@ -9,108 +9,44 @@ import { listCustomerReviews } from "@/modules/reviews/repository";
 
 export const dynamic = "force-dynamic";
 
-function date(value: Date) {
-  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(value);
-}
+function date(value: Date) { return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(value); }
 
 export default async function AccountReviewsPage() {
   const access = await requireSession("/account/reviews");
   const reviews = await listCustomerReviews(access.user.id);
 
   return (
-    <main>
-      <Container className="min-h-screen py-8 sm:py-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
-              Customer account
-            </p>
-            <h1 className="mt-3 font-display text-4xl font-semibold">Your reviews</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Review statuses and administrator feedback are visible here. Editing an approved
-              review sends it back for approval.
-            </p>
-          </div>
-          <Link
-            href="/account"
-            className="rounded-xl border px-4 py-2 text-sm font-bold hover:bg-surface-muted"
-          >
-            Back to account
-          </Link>
-        </div>
-
-        <section className="mt-10 overflow-hidden rounded-3xl border bg-surface shadow-card">
-          {reviews.length ? (
-            <div className="divide-y">
-              {reviews.map((review) => (
-                <article
-                  key={review.id}
-                  className="grid gap-5 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-center"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <Link
-                        href={`/products/${review.productSlug}#reviews`}
-                        className="font-display text-2xl font-semibold hover:underline"
-                      >
-                        {review.productName}
-                      </Link>
-                      <ReviewStatusBadge status={review.status} />
-                      {review.verifiedPurchase ? (
-                        <span className="rounded-full border px-3 py-1 text-xs font-bold">
-                          Verified purchase
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="mt-3 flex items-center gap-3">
-                      <ReviewStars rating={review.rating} />
-                      <span className="text-sm font-bold">{review.title}</span>
-                    </div>
-                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">
-                      {review.body}
-                    </p>
-                    {review.moderationNote ? (
-                      <p className="mt-3 rounded-xl bg-surface-muted p-3 text-sm">
-                        <strong>Moderator note:</strong> {review.moderationNote}
-                      </p>
-                    ) : null}
-                    <p className="mt-3 text-xs text-muted-foreground">
-                      Updated {date(review.updatedAt)}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2 lg:flex-col">
-                    <Link
-                      href={`/products/${review.productSlug}#reviews`}
-                      className="rounded-xl border px-4 py-2 text-center text-sm font-bold hover:bg-surface-muted"
-                    >
-                      {review.status === "APPROVED" ? "View review" : "Edit review"}
-                    </Link>
-                    <form action={withdrawReviewAction.bind(null, review.id, review.productSlug)}>
-                      <input type="hidden" name="version" value={review.version} />
-                      <button className="w-full rounded-xl border border-red-300 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50">
-                        Withdraw
-                      </button>
-                    </form>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="p-10 text-center">
-              <h2 className="font-display text-2xl font-semibold">No reviews yet</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Open a product page to share your experience.
-              </p>
-              <Link
-                href="/shop"
-                className="mt-5 inline-flex rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground"
-              >
-                Browse products
-              </Link>
-            </div>
-          )}
+    <>
+      <AccountPageHeading eyebrow="YOUR VOICE MATTERS" title="Your reviews." description="Every piece has a story. Revisit your reviews, check their approval status and see any feedback from the Crafty team." action={<Link href="/shop" className="account-button">Browse pieces <AccountIcon name="arrow" /></Link>} />
+      {reviews.length ? (
+        <section className="account-record-list" aria-label="Your product reviews">
+          {reviews.map((review) => (
+            <article key={review.id} className="account-record">
+              <div className="account-record-head">
+                <div>
+                  <span className="account-mini-label">YOUR EXPERIENCE</span>
+                  <h2 className="account-record-title mt-2"><Link href={`/products/${review.productSlug}#reviews`} className="hover:underline">{review.productName}</Link></h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ReviewStatusBadge status={review.status} />
+                  {review.verifiedPurchase ? <span className="account-tag account-tag-success"><AccountIcon name="check" /> Verified purchase</span> : null}
+                </div>
+              </div>
+              <div className="account-review-stars"><ReviewStars rating={review.rating} /><strong className="text-sm">{review.title}</strong></div>
+              <p className="account-review-text">{review.body}</p>
+              {review.moderationNote ? <div className="account-moderator-note"><strong>Message from our team:</strong> {review.moderationNote}</div> : null}
+              <div className="account-record-foot"><span>UPDATED {date(review.updatedAt)}</span><span>{review.status === "APPROVED" ? "PUBLISHED REVIEW" : "REVIEW DETAILS"}</span></div>
+              <div className="account-review-actions">
+                <Link href={`/products/${review.productSlug}#reviews`} className="account-button">{review.status === "APPROVED" ? "View review" : "Edit review"} <AccountIcon name="arrow" /></Link>
+                <form action={withdrawReviewAction.bind(null, review.id, review.productSlug)}>
+                  <input type="hidden" name="version" value={review.version} />
+                  <button type="submit" className="account-button account-button-danger">Withdraw review</button>
+                </form>
+              </div>
+            </article>
+          ))}
         </section>
-      </Container>
-    </main>
+      ) : <AccountEmptyState icon="reviews" title="Your words, your story." description="When you review a piece you've discovered, you'll be able to see and manage that review here." href="/shop" action="Discover a favourite" />}
+    </>
   );
 }

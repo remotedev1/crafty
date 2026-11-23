@@ -14,10 +14,11 @@ export type ProductMediaInput = MediaAssetInput &
     altText?: string;
   }>;
 
-export type VariantMediaInput = MediaAssetInput & Readonly<{
-  position: number;
-  altText?: string;
-}>;
+export type VariantMediaInput = MediaAssetInput &
+  Readonly<{
+    position: number;
+    altText?: string;
+  }>;
 
 export type ProductVariantInput = Readonly<{
   id?: string;
@@ -55,6 +56,7 @@ export type ProductInput = Readonly<{
   customizable: boolean;
   scheduledAt?: Date;
   primaryCategoryId?: string;
+  brandId?: string;
   categoryIds: readonly string[];
   collectionIds: readonly string[];
   materialIds: readonly string[];
@@ -91,6 +93,7 @@ export type ProductOption = Readonly<{
 
 export type ProductEditorOptions = Readonly<{
   categories: readonly ProductOption[];
+  brands: readonly ProductOption[];
   collections: readonly ProductOption[];
   materials: readonly ProductOption[];
   colors: readonly ProductOption[];
@@ -115,6 +118,7 @@ export type ProductEditorData = Readonly<{
   publishedAt: Date | null;
   scheduledAt: Date | null;
   primaryCategoryId: string | null;
+  brandId: string | null;
   categoryIds: readonly string[];
   collectionIds: readonly string[];
   materialIds: readonly string[];
@@ -132,7 +136,9 @@ export type ProductEditorData = Readonly<{
   robotsNoIndex: boolean;
   robotsNoFollow: boolean;
   media: readonly ProductMediaInput[];
-  variants: readonly ProductVariantInput[];
+  variants: readonly (ProductVariantInput & {
+    inventory?: Readonly<{ onHand: number; reserved: number; reorderPoint: number }>;
+  })[];
   version: number;
   deletedAt: Date | null;
   createdAt: Date;
@@ -143,7 +149,10 @@ export type ProductListFilters = Readonly<{
   query?: string;
   status?: ProductStatusValue | "ALL";
   categoryId?: string;
+  brandId?: string;
+  stock?: "ALL" | "IN_STOCK" | "OUT_OF_STOCK";
   includeArchived?: boolean;
+  sort?: "latest" | "oldest" | "created_newest" | "created_oldest" | "name_asc" | "name_desc";
   page?: number;
   pageSize?: number;
 }>;
@@ -157,6 +166,11 @@ export type ProductListItem = Readonly<{
   isFeatured: boolean;
   deletedAt: Date | null;
   primaryCategory: string | null;
+  brandName: string | null;
+  stockAvailable: number | null;
+  trackedVariantCount: number;
+  lowStockVariantCount: number;
+  outOfStockVariantCount: number;
   coverUrl: string | null;
   variantCount: number;
   minimumPriceInPaise: number | null;

@@ -24,6 +24,7 @@ async function remove(kind: MasterDataKind, ids: string[]) {
   else if (kind === "material") { await prisma.productMaterial.deleteMany({ where: { materialId: { in: ids } } }); await prisma.productVariant.updateMany({ where: { materialId: { in: ids } }, data: { materialId: null } }); await prisma.material.deleteMany({ where: { id: { in: ids } } }); }
   else if (kind === "color") { await prisma.productColor.deleteMany({ where: { colorId: { in: ids } } }); await prisma.productVariant.updateMany({ where: { colorId: { in: ids } }, data: { colorId: null } }); await prisma.color.deleteMany({ where: { id: { in: ids } } }); }
   else if (kind === "tag") { await prisma.productTag.deleteMany({ where: { tagId: { in: ids } } }); await prisma.tag.deleteMany({ where: { id: { in: ids } } }); }
+  else if (kind === "brand") { await prisma.product.updateMany({ where: { brandId: { in: ids } }, data: { brandId: null } }); await prisma.brand.deleteMany({ where: { id: { in: ids } } }); }
   else { await prisma.productLabelAssignment.deleteMany({ where: { labelId: { in: ids } } }); await prisma.productLabel.deleteMany({ where: { id: { in: ids } } }); }
 }
 
@@ -35,7 +36,7 @@ afterEach(async () => {
 });
 
 integration("catalogue master data database integration", () => {
-  for (const kind of ["collection", "material", "color", "tag", "label"] as const) {
+  for (const kind of ["collection", "material", "color", "tag", "label", "brand"] as const) {
     it(`creates ${kind} with persisted audit history`, async () => {
       const actorId = await actor();
       const id = await make(kind, data(kind), actorId);
@@ -74,6 +75,40 @@ integration("catalogue master data database integration", () => {
     row = await prisma.color.findUniqueOrThrow({ where: { id } });
     expect(row.status).toBe("HIDDEN");
     expect(row.deletedAt).toBeNull();
+  });
+
+  it("archives and restores a brand while preserving its prior status", async () => {
+    const actorId = await actor();
+    const id = await make("brand", data("brand", randomUUID(), { status: "ACTIVE" }), actorId);
+    await archiveMasterData("brand", id, actorId);
+    let row = await prisma.brand.findUniqueOrThrow({ where: { id } });
+    expect(row.status).toBe("ARCHIVED");
+    expect(row.deletedAt).not.toBeNull();
+    await restoreMasterData("brand", id, actorId);
+    row = await prisma.brand.findUniqueOrThrow({ where: { id } });
+    expect(row.status).toBe("ACTIVE");
+    expect(row.deletedAt).toBeNull();
+  });
+
+  it("updates a brand's website and increments its optimistic version", async () => {
+    const actorId = await actor();
+    const id = await make("brand", data("brand"), actorId);
+    const original = await prisma.brand.findUniqueOrThrow({ where: { id } });
+    await updateMasterData(
+      "brand",
+      id,
+      data("brand", randomUUID(), {
+        name: `${original.name} Updated`,
+        slug: original.slug,
+        order: original.sortOrder,
+        version: original.version,
+        websiteUrl: "https://example.com/brand",
+      }),
+      actorId,
+    );
+    const updated = await prisma.brand.findUniqueOrThrow({ where: { id } });
+    expect(updated.websiteUrl).toBe("https://example.com/brand");
+    expect(updated.version).toBe(original.version + 1);
   });
 
   it("allows only one concurrent taxonomy creation with the same slug", async () => {

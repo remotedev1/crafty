@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { operationReturnHref } from "@/modules/admin/operations/query";
 import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import { updateEnquiryAction } from "@/modules/enquiries/actions";
@@ -51,6 +52,7 @@ export default async function EnquiryDetailPage({
   ]);
   if (!enquiry) notFound();
   const operation = typeof query.operation === "string" ? query.operation : "";
+  const returnHref = operationReturnHref(query.returnTo, "/admin/enquiries");
   const whatsapp = enquiry.customerPhone
     ? `https://wa.me/${enquiry.customerPhone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hello ${enquiry.customerName}, regarding your Crafty request ${enquiry.referenceNo}: `)}`
     : null;
@@ -63,7 +65,7 @@ export default async function EnquiryDetailPage({
         description={`${enquiryTypeLabels[enquiry.type]} · submitted ${dateTime(enquiry.createdAt)}`}
         action={
           <Link
-            href="/admin/enquiries"
+            href={returnHref}
             className="inline-flex min-h-11 items-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted"
           >
             Back to enquiries

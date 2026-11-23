@@ -8,6 +8,7 @@ import type {
 } from "@/modules/products/types";
 import type { VariantMediaInput } from "@/modules/products/types";
 import { missingPublishabilityFields } from "@/modules/products/publish-policy";
+import { canRemoveVariant } from "@/modules/products/variant-removal-policy";
 
 export class ProductNotFoundError extends Error {
   constructor() {
@@ -89,17 +90,36 @@ async function assertReferenceCount(
   label: string,
   ids: readonly string[],
   count: Promise<number>,
+  field = "taxonomy",
 ): Promise<void> {
   if (!ids.length) return;
   const found = await count;
   if (found !== ids.length) {
     throw new ProductConflictError(`One or more selected ${label} are unavailable.`, {
-      taxonomy: `Refresh the page and reselect the ${label}.`,
+      [field]:
+        field === "brandId"
+          ? "Refresh the page and choose an available brand."
+          : `Refresh the page and reselect the ${label}.`,
     });
   }
 }
 
 async function assertReferences(tx: Prisma.TransactionClient, input: ProductInput) {
+  if (input.brandId) {
+    const availableBrand = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT "id"
+      FROM "brand"
+      WHERE "id" = ${input.brandId}
+        AND "deletedAt" IS NULL
+        AND "status" <> 'ARCHIVED'
+      FOR UPDATE
+    `);
+    if (!availableBrand.length) {
+      throw new ProductConflictError("The selected brand is unavailable.", {
+        brandId: "Refresh the page and choose an available brand.",
+      });
+    }
+  }
   await Promise.all([
     assertReferenceCount(
       "categories",
@@ -379,6 +399,30 @@ async function syncVariants(
   }
 
   const removed = existing.filter((item) => !submittedIds.has(item.id) && !item.deletedAt);
+  if (removed.length) {
+    // A variant can have inventory or order history even when it is absent from the editor.
+    // Do not silently hide it; require a separate, audited inventory/fulfilment workflow.
+    const affected = await tx.productVariant.findMany({
+      where: { productId, id: { in: removed.map((item) => item.id) } },
+      select: {
+        sku: true,
+        inventory: { select: { onHand: true, reserved: true } },
+        _count: { select: { saleItems: true, onlineOrderItems: true } },
+      },
+    });
+    const blocked = affected.find((variant) => !canRemoveVariant({
+      onHand: variant.inventory?.onHand ?? 0,
+      reserved: variant.inventory?.reserved ?? 0,
+      saleCount: variant._count.saleItems,
+      onlineOrderCount: variant._count.onlineOrderItems,
+    }));
+    if (blocked) {
+      throw new ProductConflictError(
+        `Cannot remove variant ${blocked.sku} while inventory or historical sales depend on it.`,
+        { variants: "Keep this variant and use the Inventory workflow to reconcile stock. For a previously sold variant, hide it instead of removing it." },
+      );
+    }
+  }
   for (const variant of removed) {
     await tx.productVariant.update({
       where: { id: variant.id },
@@ -415,6 +459,7 @@ function scalarData(input: ProductInput, actorId: string, currentPublishedAt?: D
     publishedAt,
     scheduledAt: input.status === "SCHEDULED" ? (input.scheduledAt ?? null) : null,
     primaryCategoryId: input.primaryCategoryId ?? null,
+    brandId: input.brandId ?? null,
     weightGrams: input.weightGrams ?? null,
     lengthMm: input.lengthMm ?? null,
     widthMm: input.widthMm ?? null,
@@ -476,7 +521,9 @@ export async function createProductInTransaction(
 
 export async function createProduct(input: ProductInput, actorId: string): Promise<string> {
   try {
-    return await prisma.$transaction((tx) => createProductInTransaction(tx, input, actorId));
+    return await prisma.$transaction((tx) => createProductInTransaction(tx, input, actorId), {
+      timeout: 15_000,
+    });
   } catch (error) {
     databaseFailure(error);
   }

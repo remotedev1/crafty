@@ -1,22 +1,18 @@
 import Link from "next/link";
 
 import { InventoryIcon } from "@/components/icons";
+import { operationListingUrl, operationPageValue, operationSearchValue } from "@/modules/admin/operations/query";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { formatCurrency, formatDate } from "@/lib/format";
-import { requirePermission } from "@/modules/auth/access";
+import { getCurrentAccess, hasPermission, requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 import { INVENTORY_FILTERS, type InventoryFilterValue } from "@/modules/inventory/constants";
 import { InventoryFilters } from "@/modules/inventory/components/filters";
 import { InventoryPagination } from "@/modules/inventory/components/pagination";
 import { InventoryStatusBadge } from "@/modules/inventory/components/status-badge";
 import { getInventorySummary, listInventory } from "@/modules/inventory/repository";
-
-function parsePage(value: string | undefined) {
-  const page = Number(value);
-  return Number.isSafeInteger(page) && page > 0 ? page : 1;
-}
 
 function parseFilter(value: string | undefined): InventoryFilterValue {
   return value && INVENTORY_FILTERS.includes(value as InventoryFilterValue)
@@ -31,12 +27,13 @@ export default async function InventoryPage({
 }>) {
   await requirePermission(PERMISSIONS.inventoryRead, "/admin/inventory");
   const params = await searchParams;
-  const query = typeof params.q === "string" ? params.q.trim() : "";
+  const query = operationSearchValue(params.q);
   const filter = parseFilter(typeof params.filter === "string" ? params.filter : undefined);
-  const page = parsePage(typeof params.page === "string" ? params.page : undefined);
-  const [summary, result] = await Promise.all([
+  const page = operationPageValue(params.page);
+  const [summary, result, access] = await Promise.all([
     getInventorySummary(),
     listInventory({ query, filter, page }),
+    getCurrentAccess(),
   ]);
 
   return (
@@ -46,12 +43,16 @@ export default async function InventoryPage({
         title="Inventory"
         description="Track stock with an append-only movement ledger, current balances, reorder thresholds, damage, returns, and complete operator history."
         action={
-          <Link
-            href="/admin/inventory/movements"
-            className="inline-flex min-h-11 items-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted"
-          >
-            Movement history
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {access && hasPermission(access, PERMISSIONS.inventoryManage) ? (
+              <Link href="/admin/inventory/stock-in" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground">
+                + Stock In
+              </Link>
+            ) : null}
+            <Link href="/admin/inventory/movements" className="inline-flex min-h-11 items-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted">
+              Movement history
+            </Link>
+          </div>
         }
       />
 
@@ -84,6 +85,10 @@ export default async function InventoryPage({
       </section>
 
       <InventoryFilters query={query} filter={filter} />
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <p role="status" className="font-semibold">{result.total.toLocaleString("en-IN")} matching variants</p>
+        <p className="text-muted-foreground">On-hand and reserved quantities are shown separately.</p>
+      </div>
 
       {result.items.length ? (
         <>
@@ -91,7 +96,7 @@ export default async function InventoryPage({
             {result.items.map((item) => (
               <article
                 key={item.variantId}
-                className="grid gap-4 rounded-2xl border bg-surface p-4 shadow-card lg:grid-cols-[minmax(0,1fr)_repeat(4,minmax(5rem,auto))_auto] lg:items-center"
+                className="grid gap-3 rounded-2xl border bg-surface p-4 shadow-card transition-colors hover:bg-surface-muted/40 lg:grid-cols-[minmax(0,1fr)_repeat(4,minmax(5rem,auto))_auto] lg:items-center"
               >
                 <div className="flex min-w-0 items-center gap-4">
                   <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border bg-surface-muted text-primary">
@@ -145,7 +150,7 @@ export default async function InventoryPage({
                   <p className="mt-1 text-xl font-bold">{item.reorderPoint}</p>
                 </div>
                 <Link
-                  href={`/admin/inventory/${item.variantId}`}
+                  href={`/admin/inventory/${item.variantId}?returnTo=${encodeURIComponent(operationListingUrl("/admin/inventory", { q: query, filter }, result.page))}`}
                   className="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
                 >
                   Manage

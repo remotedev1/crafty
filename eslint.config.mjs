@@ -17,5 +17,15 @@ export default defineConfig([
       ],
     },
   },
-  globalIgnores([".next/**", "coverage/**", "dist/**", "src/generated/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    ".test-results/**",
+    "blob-report/**",
+    "coverage/**",
+    "dist/**",
+    "playwright-report/**",
+    "src/generated/**",
+    "test-results/**",
+    "next-env.d.ts",
+  ]),
 ]);

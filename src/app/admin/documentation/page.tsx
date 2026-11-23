@@ -26,6 +26,7 @@ const sections = [
 const catalogueEntities = [
   "Category",
   "Collection",
+  "Brand",
   "Material",
   "Color",
   "Tag",
@@ -36,8 +37,9 @@ const relationshipGroups = [
   {
     title: "Catalogue",
     accent: "Product is the catalogue root",
-    entities: ["Product", "ProductVariant", "ProductMedia", "ProductVariantMedia"],
-    detail: "Reusable category and master-data records are assigned through explicit join models.",
+    entities: ["Product", "Brand", "ProductVariant", "ProductMedia", "ProductVariantMedia"],
+    detail:
+      "Brand is an optional direct product relation; category and other reusable catalogue records use explicit join models.",
   },
   {
     title: "Inventory",
@@ -62,7 +64,7 @@ const relationshipGroups = [
 
 const assuranceParts = [
   { number: "01", title: "Architecture & business logic discovery", purpose: "Build the source-of-truth map before judging correctness.", areas: ["Prisma schema & relationships", "Services/repositories/actions", "State machines & invariants", "Permissions & transaction boundaries"], proves: "We know where every important business rule lives, what it changes, and which tests are required before calling an area safe." },
-  { number: "02", title: "Products, categories & catalogue", purpose: "Protect the complete catalogue lifecycle and its relationships.", areas: ["Products & variants", "SKU/barcode/slug uniqueness", "Category hierarchy", "Collections, materials, colors, tags & labels"], proves: "Catalogue records remain valid through create/update/archive/publish operations, hierarchy changes, stale writes, and conflicting edits." },
+  { number: "02", title: "Products, categories & catalogue", purpose: "Protect the complete catalogue lifecycle and its relationships.", areas: ["Products & variants", "SKU/barcode/slug uniqueness", "Category hierarchy", "Brands, collections, materials, colors, tags & labels"], proves: "Catalogue records remain valid through create/update/archive/publish operations, hierarchy changes, stale writes, and conflicting edits." },
   { number: "03", title: "Inventory & stock ledger", purpose: "Prove that physical stock and its movement history never drift apart.", areas: ["Stock in/out", "Adjustments", "On-hand/reserved/available", "Ledger, audit, rollback & versioning"], proves: "Every committed stock mutation has a matching persisted explanation and failed transactions leave no partial quantity changes." },
   { number: "04", title: "Sales & reservations", purpose: "Verify that sales reserve, consume, release, and deduct stock exactly once.", areas: ["Draft/reserved/completed/cancelled", "Reservation consume/release", "Duplicate completion", "Sale vs stock concurrency"], proves: "Repeated or competing sale operations cannot double-deduct inventory or leave stale reservations." },
   { number: "05", title: "Checkout & online orders", purpose: "Validate the customer order lifecycle from checkout through reservation and cancellation.", areas: ["Multi-line checkout", "Checkout idempotency", "Order/payment-attempt persistence", "Cancellation, expiry & last-unit races"], proves: "An online checkout either commits as one consistent order or rolls back completely, and scarce stock cannot be promised twice." },
@@ -258,7 +260,7 @@ export default async function DocumentationPage() {
           <strong className="text-foreground">Balance rule:</strong> on-hand stock represents physical quantity. Reserved stock represents quantity temporarily committed to an unfinished transaction. Available stock is the quantity that can still be promised to another sale or checkout.
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <InfoCard id="stock-in" title="Stock in"><p>Adds physical quantity and creates a movement record. Stock should never be changed by an unrelated direct database update.</p></InfoCard>
+          <InfoCard id="stock-in" title="Stock in"><p>Use the dedicated goods receipt screen to select multiple variants by SKU, enter received quantities, add optional supplier and invoice details, and review before posting. All lines are posted atomically and duplicate submissions are protected.</p><p className="mt-3"><DashboardLink href="/admin/inventory/stock-in">Open Stock In</DashboardLink></p></InfoCard>
           <InfoCard id="reservation" title="Reservation"><p>Checkout or a reserved sale can hold available stock without treating it as physically sold. Available quantity is effectively on-hand minus reserved.</p></InfoCard>
           <InfoCard id="stock-out" title="Stock out"><p>Completing the business transaction consumes the reservation or deducts stock and records the matching movement.</p></InfoCard>
           <InfoCard id="stock-return" title="Return"><p>A valid return/refund path restores inventory when appropriate and preserves the original sale/order history.</p></InfoCard>

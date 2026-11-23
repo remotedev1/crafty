@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getCurrentAccess } from "@/modules/auth/access";
 
 import type { StorefrontSearchParams } from "@/modules/storefront/query";
 import type { StorefrontFilters } from "@/modules/storefront/types";
@@ -7,7 +8,7 @@ function first(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
-export function StorefrontFilterForm({
+export async function StorefrontFilterForm({
   filters,
   params,
   action = "/shop",
@@ -16,6 +17,7 @@ export function StorefrontFilterForm({
   params: StorefrontSearchParams;
   action?: string;
 }>) {
+  const access = await getCurrentAccess();
   return (
     <form action={action} method="get" className="store-filter-form">
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-6">
@@ -74,7 +76,7 @@ export function StorefrontFilterForm({
         </label>
       </div>
       <div className="mt-5 grid items-end gap-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.2fr_auto]">
-        <label className="store-filter-field">
+        {access && <><label className="store-filter-field">
           <span>Minimum price ₹</span>
           <input
             name="minPrice"
@@ -93,7 +95,7 @@ export function StorefrontFilterForm({
             step="1"
             defaultValue={first(params.maxPrice)}
           />
-        </label>
+        </label></>}
         <label className="store-filter-field">
           <span>Availability</span>
           <select name="availability" defaultValue={first(params.availability)}>

@@ -80,7 +80,7 @@ export default async function CommerceSettingsPage() {
             value={settings.maximumItemQuantity}
           />
         </div>
-        <button className="min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-white">
+        <button className="min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground">
           Save commerce settings
         </button>
       </form>

@@ -42,7 +42,6 @@ function optionalValue(value: string | undefined): string | undefined {
   return normalized ? normalized : undefined;
 }
 
-
 function parseInteger(
   name: string,
   value: string | undefined,
@@ -90,6 +89,11 @@ export function getServerEnvironment(): ServerEnvironment {
   const imageKitPublicKey = optionalValue(process.env.IMAGEKIT_PUBLIC_KEY);
   const imageKitPrivateKey = optionalValue(process.env.IMAGEKIT_PRIVATE_KEY);
   const commerceCronSecret = optionalValue(process.env.COMMERCE_CRON_SECRET);
+  const authSecret = requireValue("BETTER_AUTH_SECRET", process.env.BETTER_AUTH_SECRET);
+
+  if (authSecret.length < 32) {
+    throw new Error("BETTER_AUTH_SECRET must be at least 32 characters");
+  }
 
   if (Boolean(googleClientId) !== Boolean(googleClientSecret)) {
     throw new Error("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be configured together");
@@ -102,7 +106,10 @@ export function getServerEnvironment(): ServerEnvironment {
   const requireEmailVerification = parseBoolean(process.env.AUTH_REQUIRE_EMAIL_VERIFICATION, false);
 
   const pgPoolMax = parseInteger("PG_POOL_MAX", process.env.PG_POOL_MAX, 10, { min: 1, max: 100 });
-  const pgPoolMin = parseInteger("PG_POOL_MIN", process.env.PG_POOL_MIN, 0, { min: 0, max: pgPoolMax });
+  const pgPoolMin = parseInteger("PG_POOL_MIN", process.env.PG_POOL_MIN, 0, {
+    min: 0,
+    max: pgPoolMax,
+  });
   const pgPoolIdleTimeoutMs = parseInteger(
     "PG_POOL_IDLE_TIMEOUT_MS",
     process.env.PG_POOL_IDLE_TIMEOUT_MS,
@@ -155,7 +162,7 @@ export function getServerEnvironment(): ServerEnvironment {
     databaseUrl: requireValue("DATABASE_URL", process.env.DATABASE_URL),
     appUrl,
     authUrl: process.env.BETTER_AUTH_URL ?? appUrl,
-    authSecret: requireValue("BETTER_AUTH_SECRET", process.env.BETTER_AUTH_SECRET),
+    authSecret,
     requireEmailVerification,
     emailFrom: process.env.AUTH_EMAIL_FROM ?? "Crafty <no-reply@localhost>",
     pgPoolMax,

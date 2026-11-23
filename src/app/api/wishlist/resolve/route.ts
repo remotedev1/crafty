@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getCurrentAccess } from "@/modules/auth/access";
+import { withoutPrices } from "@/modules/storefront/price-visibility";
 
 import { isSameOriginMutation } from "@/lib/request-security";
 import { getStorefrontProductCardsByIds } from "@/modules/storefront/repository";
@@ -11,7 +13,9 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as { productIds?: unknown };
     const productIds = normalizeWishlistProductIds(body.productIds);
-    return NextResponse.json({ products: await getStorefrontProductCardsByIds(productIds) });
+    const access = await getCurrentAccess();
+    const products = await getStorefrontProductCardsByIds(productIds);
+    return NextResponse.json({ products: access ? products : products.map(withoutPrices) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Unable to resolve wishlist products", error);
     return NextResponse.json({ products: [] }, { status: 503 });

@@ -7,11 +7,12 @@ import { StorefrontBreadcrumbs } from "@/modules/storefront/components/breadcrum
 import { StorefrontPagination } from "@/modules/storefront/components/pagination";
 import { ProductGrid } from "@/modules/storefront/components/product-grid";
 import { JsonLd } from "@/components/json-ld";
+import { collectionEditorialImage } from "@/modules/storefront/editorial-images";
 import { StorefrontImage } from "@/modules/storefront/components/storefront-image";
 import {
   parseStorefrontProductQuery,
   type StorefrontSearchParams,
-} from "@/modules/storefront/query";
+} from "@/modules/storefront/public-query";
 import { getStorefrontCollection, listStorefrontProducts } from "@/modules/storefront/repository";
 
 export async function generateMetadata({
@@ -55,7 +56,7 @@ export default async function CollectionPage({
   const collection = await getStorefrontCollection(slug);
   if (!collection) notFound();
   const products = await listStorefrontProducts(
-    parseStorefrontProductQuery(queryParams, { collectionSlug: slug }),
+    await parseStorefrontProductQuery(queryParams, { collectionSlug: slug }),
   );
 
   return (
@@ -73,7 +74,7 @@ export default async function CollectionPage({
           loading="eager"
           fetchPriority="high"
           className="absolute inset-0 size-full object-cover"
-          fallback="/storefront/collection-ceremony.svg"
+          fallback={collectionEditorialImage(collection.name)}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
         <div className="store-container relative flex min-h-[32rem] items-end pb-12 text-white sm:min-h-[42rem] sm:pb-16">
@@ -114,3 +115,4 @@ export default async function CollectionPage({
     </>
   );
 }
+

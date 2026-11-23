@@ -67,16 +67,18 @@ export async function MasterDataAdminPage({
       {operation ? (
         <div
           role="status"
-          className={`rounded-2xl border p-4 text-sm ${operation.endsWith("error") ? "border-danger/25 bg-danger-soft text-danger" : "border-success/25 bg-success-soft text-success"}`}
+          className={`rounded-2xl border p-4 text-sm ${operation.endsWith("error") || operation === "archive-linked" ? "border-danger/25 bg-danger-soft text-danger" : "border-success/25 bg-success-soft text-success"}`}
         >
           <p className="font-bold">
             {operation === "archived"
               ? "Record archived"
-              : operation === "restored"
-                ? "Record restored"
-                : operation === "reordered"
-                  ? "Display order updated"
-                  : "The operation could not be completed"}
+              : operation === "archive-linked"
+                ? "Remove this brand from active products before archiving it."
+                : operation === "restored"
+                  ? "Record restored"
+                  : operation === "reordered"
+                    ? "Display order updated"
+                    : "The operation could not be completed"}
           </p>
         </div>
       ) : null}
@@ -111,6 +113,7 @@ export async function MasterDataAdminPage({
       {records.items.length ? (
         <>
           <section className="space-y-3" aria-label={definition.plural}>
+            <div className="space-y-3 md:hidden">
             {records.items.map((record) => (
               <article
                 key={record.id}
@@ -147,6 +150,28 @@ export async function MasterDataAdminPage({
                 ) : null}
               </article>
             ))}
+            </div>
+            <div className="hidden overflow-x-auto rounded-2xl border bg-surface shadow-card md:block">
+              <table className="w-full min-w-[52rem] text-left text-sm">
+                <thead className="border-b bg-surface-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
+                  <tr><th scope="col" className="px-5 py-3">{definition.singular}</th><th scope="col" className="px-4 py-3">Status</th><th scope="col" className="px-4 py-3">Display order</th><th scope="col" className="px-4 py-3">Last updated</th><th scope="col" className="px-4 py-3 text-right">Actions</th></tr>
+                </thead>
+                <tbody className="divide-y">
+                  {records.items.map((record) => (
+                    <tr key={record.id} className="align-middle hover:bg-surface-muted/35">
+                      <td className="px-5 py-3"><div className="flex min-w-0 items-center gap-3">
+                        <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border bg-surface-muted text-primary"><MasterDataRecordPreview record={record}/></span>
+                        <span className="min-w-0"><span className="block max-w-64 truncate font-semibold" title={record.name}>{record.name}</span><span className="block max-w-64 truncate text-xs text-muted-foreground">/{record.slug}</span></span>
+                      </div></td>
+                      <td className="px-4 py-3"><MasterDataStatusBadge status={record.status}/></td>
+                      <td className="px-4 py-3 tabular-nums">{record.order}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{record.updatedAt.toLocaleDateString("en-IN")}</td>
+                      <td className="px-4 py-3">{canManage ? <MasterDataRowActions definition={definition} id={record.id} name={record.name} archived={Boolean(record.deletedAt)} /> : <span className="text-xs text-muted-foreground">View only</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
           <MasterDataPagination
             base={definition.route}

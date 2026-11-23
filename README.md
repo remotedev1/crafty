@@ -31,6 +31,8 @@ npm run dev
 
 On Windows Command Prompt, use `copy .env.example .env`. Generate the settings encryption key with `openssl rand -base64 32`.
 
+The demo seed can be rerun: it reuses seeded user IDs, refreshes their roles, revokes their sessions, and preserves existing passwords and related business records. Use a disposable database when a completely fresh dataset is required.
+
 Open:
 
 - `http://localhost:3000`

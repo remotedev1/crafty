@@ -27,6 +27,7 @@ export type MasterDataInput = Readonly<{
   backgroundColor?: string;
   textColor?: string;
   rules?: Readonly<Record<string, unknown>>;
+  websiteUrl?: string;
 }>;
 
 export type MasterDataActionState = Readonly<{
@@ -65,6 +66,7 @@ export type MasterDataRecord = Readonly<{
   backgroundColor?: string | null;
   textColor?: string | null;
   rules?: Readonly<Record<string, unknown>> | null;
+  websiteUrl?: string | null;
   image?: MediaAssetInput | null;
   banner?: MediaAssetInput | null;
 }>;

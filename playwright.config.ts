@@ -46,6 +46,10 @@ const config: PlaywrightTestConfig = {
   use: {
     baseURL,
 
+    ...(process.env.PLAYWRIGHT_STORAGE_STATE
+      ? { storageState: process.env.PLAYWRIGHT_STORAGE_STATE }
+      : {}),
+
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

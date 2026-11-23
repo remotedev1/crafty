@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { AuthField, AuthSubmitButton } from "@/modules/auth/components/auth-form-elements";
 import { ForgotPasswordFormStatus } from "@/modules/auth/components/forgot-password-form-status";
 import { getPublicForgotPasswordResult } from "@/modules/auth/forgot-password-errors";
 import { normalizeAuthEmail, validatePasswordResetRequest } from "@/modules/auth/policy";
@@ -51,35 +52,25 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="auth-form" aria-busy={pending}>
       <ForgotPasswordFormStatus error={error} message={message} />
-
-      <label className="block text-sm font-semibold" htmlFor="forgot-password-email">
-        Email address
-        <input
-          id="forgot-password-email"
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          aria-describedby="forgot-password-email-help"
-          className="mt-2 w-full rounded-xl border bg-background px-3 py-3 font-normal outline-none transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        />
-      </label>
-      <p id="forgot-password-email-help" className="text-xs leading-5 text-muted-foreground">
-        For privacy, Crafty shows the same confirmation whether or not the address is registered.
-      </p>
-
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {pending ? "Sending…" : "Send reset link"}
-      </button>
+      <AuthField
+        id="forgot-password-email"
+        name="email"
+        label="Email address"
+        type="email"
+        placeholder="you@example.com"
+        inputMode="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+      />
+      <AuthSubmitButton pending={pending} label="Send recovery link" pendingLabel="Sending…" />
+      <div className="auth-help-panel">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.6 8 8 9 4.4-1 8-4 8-9V6l-8-3Z" strokeLinejoin="round" /><path d="M12 9v4m0 3h.01" strokeLinecap="round" /></svg>
+        <span>For your privacy, we show the same confirmation whether or not your email is registered.</span>
+      </div>
     </form>
   );
 }

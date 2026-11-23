@@ -5,6 +5,7 @@ import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
 
 const cards = [
+  ["Public stall events", "/admin/stall-events", "Manage upcoming markets, publish confirmed venues, and organize event photographs."],
   [
     "Business profile",
     "/admin/settings/business",

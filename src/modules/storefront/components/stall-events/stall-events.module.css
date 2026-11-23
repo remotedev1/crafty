@@ -1,0 +1,45 @@
+.section { background:#eee8df; color:#372c25; padding:clamp(5rem,9vw,9rem) 0; }
+.container {width:min(92%,1280px);margin-inline:auto}
+.heading {display:flex;justify-content:space-between;align-items:center;gap:2rem;margin-bottom:clamp(2.2rem,4vw,4rem)}
+.eyebrow {font-size:.64rem;letter-spacing:.24em;text-transform:uppercase;color:#8c725b;font-weight:600}
+.heading h2 {font-family:Georgia,serif;font-size:clamp(2.8rem,5.5vw,5.7rem);font-weight:400;line-height:1.06;letter-spacing:-.035em;margin:.9rem 0 1rem}
+.heading h2 em {font-weight:400;color:#a0876c}
+.heading p:not(.eyebrow) {max-width:33rem;color:#7a6b5e;line-height:1.8;font-size:.96rem}
+.sectionMark {font-family:Georgia,serif;font-size:clamp(5rem,12vw,12rem);color:#c5b298;line-height:1}
+.eventGrid {display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(1rem,2.8vw,2.8rem)}
+.eventCard {background:#f8f5ef;overflow:hidden;border:1px solid #dcd0c0;box-shadow:0 16px 45px #49341d09}
+.eventImageButton {position:relative;display:block;width:100%;overflow:hidden;cursor:pointer;background:#d5c4b4;aspect-ratio:1.45}
+.eventImageButton img {width:100%;height:100%;object-fit:cover;transition:transform .85s cubic-bezier(.2,.7,.2,1)}
+.eventImageButton:hover img {transform:scale(1.045)}
+.imageAction {position:absolute;inset:auto 1.25rem 1.25rem auto;background:#f5eee4ed;padding:.8rem 1rem;min-height:44px;display:flex;align-items:center;gap:1.2rem;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:#403024}
+.eventInfo {padding:clamp(1.25rem,2.7vw,2.5rem)}
+.eventMeta {display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:#8e7867}
+.eventInfo h3 {font:400 clamp(1.8rem,3vw,3rem)/1.15 Georgia,serif;margin:1.15rem 0 .5rem}
+.eventInfo > p {font-size:.85rem;color:#817264}
+.cardActions {display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;border-top:1px solid #d9ccbc;margin-top:1.5rem;padding-top:1.1rem}
+.cardView {background:#392b23;color:#f8eee4;padding:.85rem 1.15rem;min-height:44px;display:flex;align-items:center;gap:1.2rem;font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;transition:background .2s}
+.cardView:hover,.actionPrimary:hover {background:#765641}
+.cardLike,.appreciate,.galleryPlay {min-height:44px;display:inline-flex;align-items:center;gap:.5rem;font-size:.8rem;color:#574438;cursor:pointer}
+.cardLike[aria-pressed="true"],.appreciate[aria-pressed="true"] {color:#a35e50}
+.cardLike span,.appreciate span {font-size:1.4rem}
+.previewDisclaimer {font-size:.72rem;color:#827469;line-height:1.6;margin-top:1.5rem}
+.overlay {position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:1.3rem;background:#18110ed6;backdrop-filter:blur(9px);overflow-y:auto}
+.dialog {position:relative;background:#f9f5ef;color:#352920;width:min(100%,900px);max-height:min(92dvh,950px);overflow-y:auto;outline:none;box-shadow:0 24px 100px #120a0755}
+.close {position:absolute;z-index:3;right:.85rem;top:.85rem;width:44px;height:44px;background:#f8f3edeb;color:#312820;font-size:1.8rem;cursor:pointer}
+.gallery {position:relative;background:#ddcfc0;aspect-ratio:16/8.5;overflow:hidden}
+.galleryImage {width:100%;height:100%;object-fit:cover;animation:galleryEnter .65s ease both}
+.galleryArrow {position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border:1px solid #fff9;background:#251a15a8;color:#fff;font-size:2rem;cursor:pointer}
+.prev {left:.75rem}.next {right:.75rem}
+.imageCounter {position:absolute;left:1rem;bottom:1rem;color:#fff;background:#24160fc7;padding:.45rem .7rem;font-size:.67rem}
+.dialogBody {padding:clamp(1.5rem,4vw,3rem)}
+.dialogTitle {font:400 clamp(2.2rem,4vw,4rem)/1.1 Georgia,serif;margin:.8rem 0}
+.description {color:#736354;font-size:.96rem;line-height:1.9;max-width:42rem}
+.facts {display:grid;gap:.9rem;border-top:1px solid #ded2c5;border-bottom:1px solid #ded2c5;padding:1.3rem 0;margin:1.5rem 0}
+.facts p {display:flex;gap:1.5rem;line-height:1.6;font-size:.87rem}
+.facts span {width:4rem;flex-shrink:0;color:#967b66;font-size:.68rem;text-transform:uppercase;letter-spacing:.13em}
+.dialogActions {display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap}
+.actionPrimary {background:#392b23;color:white;padding:.9rem 1.25rem;font-size:.74rem;text-transform:uppercase;letter-spacing:.1em}
+.demoNote {margin-top:1rem;font-size:.7rem;color:#8d7d70}
+@keyframes galleryEnter {from {opacity:.5;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}
+@media(max-width:700px){.eventGrid{grid-template-columns:1fr}.sectionMark{display:none}.heading h2{font-size:clamp(2.7rem,9vw,4rem)}.overlay{padding:0;place-items:end center}.dialog{max-height:94dvh;width:100%;border-radius:18px 18px 0 0}.gallery{aspect-ratio:4/3}.cardActions{align-items:stretch}.cardView{flex:1;justify-content:space-between}}
+@media(prefers-reduced-motion:reduce){.eventImageButton img,.galleryImage{animation:none;transition:none}}

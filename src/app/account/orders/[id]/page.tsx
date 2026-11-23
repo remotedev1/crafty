@@ -1,77 +1,60 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Container } from "@/components/container";
+
 import { requireSession } from "@/modules/auth/access";
+import { AccountBackLink, AccountIcon, AccountPageHeading } from "@/modules/auth/components/account-ui";
 import { OrderStatus } from "@/modules/commerce/components/order-status";
 import { getCustomerOrderDetail } from "@/modules/commerce/repository";
 import { refreshPayment } from "@/modules/commerce/service";
 import { formatStorefrontPrice } from "@/modules/storefront/format";
-export default async function CustomerOrderPage({
-  params,
-}: Readonly<{ params: Promise<{ id: string }> }>) {
+
+export default async function CustomerOrderPage({ params }: Readonly<{ params: Promise<{ id: string }> }>) {
   const access = await requireSession("/account/orders");
   const { id } = await params;
   let order = await getCustomerOrderDetail(access.user.id, id);
   if (!order) notFound();
   if (["PENDING", "CREATED"].includes(order.paymentStatus)) {
-    try {
-      order = (await refreshPayment(order)) ?? order;
-    } catch {}
+    try { order = (await refreshPayment(order)) ?? order; } catch { /* Maintain the last known status when the provider cannot be reached. */ }
   }
+
   return (
-    <Container className="py-10">
-      <Link href="/account/orders" className="text-sm underline">
-        ← Orders
-      </Link>
-      <div className="mt-6 rounded-3xl border bg-surface p-6 sm:p-8">
-        <div className="flex flex-wrap justify-between gap-5">
+    <>
+      <AccountBackLink href="/account/orders">Back to all orders</AccountBackLink>
+      <AccountPageHeading eyebrow="YOUR ORDER DETAILS" title={`Order ${order.orderNumber}`} description="A closer look at the pieces you chose, their progress and where they are headed." action={<OrderStatus status={order.status} />} />
+      <div className="account-detail-grid">
+        <section className="account-panel" aria-labelledby="order-items-title">
+          <span className="account-mini-label">IN YOUR ORDER</span>
+          <h2 id="order-items-title" className="account-detail-section-title mt-2">Chosen with care.</h2>
           <div>
-            <p className="text-sm text-muted-foreground">Order</p>
-            <h1 className="mt-1 font-display text-4xl font-semibold">{order.orderNumber}</h1>
-          </div>
-          <div className="text-right">
-            <OrderStatus status={order.status} />
-            <p className="mt-2 font-semibold">{formatStorefrontPrice(order.totalInPaise)}</p>
-          </div>
-        </div>
-        <div className="mt-8 divide-y">
-          {order.items.map((item) => (
-            <div key={item.id} className="flex justify-between gap-4 py-4">
-              <div>
-                <strong>{item.productNameSnapshot}</strong>
-                <p className="text-sm text-muted-foreground">
-                  {item.variantNameSnapshot} · {item.skuSnapshot} × {item.quantity}
-                </p>
+            {order.items.map((item) => (
+              <div key={item.id} className="account-order-item">
+                <div><h3>{item.productNameSnapshot}</h3><p>{item.variantNameSnapshot} <span aria-hidden="true">·</span> SKU {item.skuSnapshot} <span aria-hidden="true">·</span> Qty {item.quantity}</p></div>
+                <strong>{formatStorefrontPrice(item.lineTotalInPaise)}</strong>
               </div>
-              <span>{formatStorefrontPrice(item.lineTotalInPaise)}</span>
-            </div>
-          ))}
-        </div>
-        <div className="mt-8 grid gap-5 border-t pt-6 sm:grid-cols-2">
-          <div>
-            <h2 className="font-semibold">Delivery address</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {order.customerName}
-              <br />
-              {order.shippingLine1}
-              {order.shippingLine2 ? (
-                <>
-                  <br />
-                  {order.shippingLine2}
-                </>
-              ) : null}
-              <br />
+            ))}
+          </div>
+          <div className="account-order-total"><span className="account-mini-label">ORDER TOTAL</span><strong>{formatStorefrontPrice(order.totalInPaise)}</strong></div>
+        </section>
+        <div className="flex flex-col gap-4">
+          <section className="account-panel" aria-labelledby="order-delivery-title">
+            <AccountIcon name="package" className="mb-4 text-[color:var(--account-wine)]" />
+            <h2 id="order-delivery-title" className="account-detail-section-title">Delivery details</h2>
+            <address className="account-detail-small not-italic">
+              <strong>{order.customerName}</strong><br />
+              {order.shippingLine1}<br />
+              {order.shippingLine2 ? <>{order.shippingLine2}<br /></> : null}
               {order.shippingLocality}, {order.shippingRegion} {order.shippingPostalCode}
-            </p>
-          </div>
-          <div>
-            <h2 className="font-semibold">Payment</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {order.paymentProviderKey.toUpperCase()} · {order.paymentStatus}
-            </p>
-          </div>
+            </address>
+          </section>
+          <section className="account-panel account-panel-muted" aria-labelledby="order-payment-title">
+            <AccountIcon name="receipt" className="mb-4 text-[color:var(--account-wine)]" />
+            <h2 id="order-payment-title" className="account-detail-section-title">Payment</h2>
+            <dl>
+              <dt className="account-label">Provider</dt><dd className="account-value">{order.paymentProviderKey.toUpperCase()}</dd>
+              <dt className="account-label mt-4">Payment status</dt><dd className="account-value">{order.paymentStatus.replaceAll("_", " ")}</dd>
+            </dl>
+          </section>
         </div>
       </div>
-    </Container>
+    </>
   );
 }

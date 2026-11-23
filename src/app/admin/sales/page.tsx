@@ -3,6 +3,8 @@ import Link from "next/link";
 import { SalesIcon } from "@/components/icons";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { OperationsFilterPanel } from "@/modules/admin/components/operations-filter-panel";
+import { operationListingUrl, operationPageValue, operationSearchValue } from "@/modules/admin/operations/query";
 import { StatCard } from "@/components/ui/stat-card";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { requirePermission } from "@/modules/auth/access";
@@ -12,28 +14,23 @@ import { SalesPagination } from "@/modules/sales/components/pagination";
 import { SaleStatusBadge } from "@/modules/sales/components/status-badge";
 import { getSalesSummary, listSales } from "@/modules/sales/repository";
 
-function pageValue(value: string | undefined) {
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
-}
-
 export default async function SalesPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>> }>) {
   await requirePermission(PERMISSIONS.salesRead, "/admin/sales");
   const params = await searchParams;
-  const query = typeof params.q === "string" ? params.q.trim() : "";
+  const query = operationSearchValue(params.q);
   const rawStatus = typeof params.status === "string" ? params.status : "ALL";
   const status: SaleStatusValue | "ALL" = SALE_STATUSES.includes(rawStatus as SaleStatusValue)
     ? (rawStatus as SaleStatusValue)
     : "ALL";
-  const page = pageValue(typeof params.page === "string" ? params.page : undefined);
+  const page = operationPageValue(params.page);
   const [summary, result] = await Promise.all([
     getSalesSummary(),
     listSales({ query, status, page }),
   ]);
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         eyebrow="Sales operations"
         title="Sales"
@@ -66,29 +63,22 @@ export default async function SalesPage({
           detail="Partial or complete returns"
         />
       </section>
-      <form className="grid gap-3 rounded-2xl border bg-surface p-4 sm:grid-cols-[1fr_14rem_auto]">
-        <input
-          name="q"
-          defaultValue={query}
-          placeholder="Sale number, customer, phone, email…"
-          className="min-h-11 rounded-xl border bg-surface px-3.5 text-sm outline-none focus:border-primary"
-        />
-        <select
-          name="status"
-          defaultValue={status}
-          className="min-h-11 rounded-xl border bg-surface px-3.5 text-sm"
-        >
-          <option value="ALL">All statuses</option>
-          {SALE_STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {saleStatusLabels[value]}
-            </option>
-          ))}
-        </select>
-        <button className="min-h-11 rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted">
-          Filter
-        </button>
-      </form>
+<OperationsFilterPanel label="Search and filter sales" resetHref="/admin/sales" className="lg:grid-cols-[minmax(12rem,1fr)_minmax(10rem,14rem)_auto_auto]">
+        <label className="block text-sm font-semibold">Search
+          <input type="search" name="q" defaultValue={query} maxLength={120} placeholder="Sale number, customer or phone"
+            className="mt-2 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary" />
+        </label>
+        <label className="block text-sm font-semibold">Status
+          <select name="status" defaultValue={status} className="mt-2 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-normal">
+            <option value="ALL">All statuses</option>
+            {SALE_STATUSES.map((value) => <option key={value} value={value}>{saleStatusLabels[value]}</option>)}
+          </select>
+        </label>
+      </OperationsFilterPanel>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p role="status" className="font-semibold">{result.total.toLocaleString("en-IN")} matching sales</p>
+        <p className="text-muted-foreground">Use the filters to narrow the queue</p>
+      </div>
       {result.items.length ? (
         <>
           <section className="space-y-3" aria-label="Sales records">
@@ -131,7 +121,7 @@ export default async function SalesPage({
                   </p>
                 </div>
                 <Link
-                  href={`/admin/sales/${sale.id}`}
+                  href={`/admin/sales/${sale.id}?returnTo=${encodeURIComponent(operationListingUrl("/admin/sales", { q: query, status }, result.page))}`}
                   className="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
                 >
                   View

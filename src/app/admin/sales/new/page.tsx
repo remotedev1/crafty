@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
 import { requirePermission } from "@/modules/auth/access";
 import { PERMISSIONS } from "@/modules/auth/permissions";
@@ -13,6 +14,7 @@ export default async function NewSalePage() {
         eyebrow="Sales operations"
         title="Create draft sale"
         description="Capture the customer, variants, prices, payment, and sales channel. Reserve or complete stock after reviewing the draft."
+        action={<Link href="/admin/sales" className="inline-flex min-h-11 items-center rounded-xl border px-5 text-sm font-semibold hover:bg-surface-muted">All sales</Link>}
       />
       <SaleForm variants={variants} />
     </div>

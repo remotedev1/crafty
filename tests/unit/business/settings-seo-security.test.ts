@@ -94,6 +94,21 @@ describe("request body and request security boundaries", () => {
     ).toBe(false);
   });
 
+  it("accepts the browser Host authority when standalone request.url uses the bind address", () => {
+    vi.stubEnv("APP_URL", "http://127.0.0.1:3000");
+
+    const request = new Request("http://0.0.0.0:3000/admin/categories/example/archive", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        origin: "http://localhost:3000",
+        "sec-fetch-site": "same-origin",
+      },
+    });
+
+    expect(isSameOriginMutation(request)).toBe(true);
+  });
+
   it("only trusts forwarded request origins when proxy trust is explicit", () => {
     const headers = {
       origin: "https://demo.example",

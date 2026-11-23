@@ -17,11 +17,13 @@ describe("CI quality command contract", () => {
     const quality = scripts["ci:quality"];
 
     expect(quality).toBeTruthy();
-    expect(scripts["test:business"]).toBe("node scripts/run-live-business-tests.mjs business");
-
-    const referencedScripts = [...(quality?.matchAll(/npm run ([A-Za-z0-9:_-]+)/g) ?? [])].map(
-      (match) => match[1],
+    expect(scripts["test:business"]).toBe(
+      "dotenv -o -e .env.test -- node scripts/run-live-business-tests.mjs business",
     );
+
+    const referencedScripts = [...(quality?.matchAll(/npm run ([A-Za-z0-9:_-]+)/g) ?? [])]
+      .map((match) => match[1])
+      .filter((script): script is string => script !== undefined);
 
     expect(referencedScripts.length).toBeGreaterThan(0);
     for (const script of referencedScripts) {

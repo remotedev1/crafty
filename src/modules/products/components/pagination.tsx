@@ -16,7 +16,10 @@ export function ProductPagination({
   query,
   status,
   categoryId,
+  brandId,
+  stock,
   archived,
+  sort,
 }: Readonly<{
   page: number;
   pageCount: number;
@@ -24,10 +27,13 @@ export function ProductPagination({
   query: string;
   status: string;
   categoryId: string;
+  brandId: string;
+  stock: string;
   archived: boolean;
+  sort: string;
 }>) {
   if (pageCount <= 1) return null;
-  const values = { q: query, status, category: categoryId, archived };
+  const values = { q: query, status, category: categoryId, brand: brandId, stock: stock === "ALL" ? "" : stock, archived, sort: sort === "latest" ? "" : sort };
   return (
     <nav className="flex items-center justify-between gap-3 text-sm" aria-label="Product pages">
       <p className="text-muted-foreground">

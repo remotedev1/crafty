@@ -6,11 +6,24 @@ import { usePathname } from "next/navigation";
 const labels: Record<string, string> = {
   admin: "Dashboard",
   products: "Products",
+  brands: "Brands",
+  sizes: "Sizes",
+  "stall-events": "Stall events",
+  "online-orders": "Online orders",
+  orders: "Online orders",
+  enquiries: "Enquiries",
+  documentation: "Documentation",
+  sales: "Sales",
+  reviews: "Reviews",
+  "reports": "Reports",
+  "roles": "Roles & permissions",
+  "seo": "SEO",
+  "errors": "Error black box",
   categories: "Categories",
   collections: "Collections",
   imports: "Batch imports",
   inventory: "Inventory",
-  reports: "Reports",
+  "stock-in": "Stock In",
   users: "Users",
   audit: "Audit log",
   settings: "Settings",
@@ -26,7 +39,7 @@ export function AdminBreadcrumbs() {
         {segments.map((segment, index) => {
           const href = `/${segments.slice(0, index + 1).join("/")}`;
           const isLast = index === segments.length - 1;
-          const label = labels[segment] ?? segment.replaceAll("-", " ");
+          const label = labels[segment] ?? (segment.length > 22 ? "Details" : segment.replaceAll("-", " "));
 
           return (
             <li key={href} className="flex min-w-0 items-center gap-2">

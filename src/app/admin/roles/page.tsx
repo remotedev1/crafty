@@ -241,7 +241,7 @@ export default async function RolesPage({ searchParams }: RolesPageProps) {
                   {editable ? (
                     <button
                       type="submit"
-                      className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-bold text-white hover:opacity-90"
+                      className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground hover:opacity-90"
                     >
                       Save permissions
                     </button>

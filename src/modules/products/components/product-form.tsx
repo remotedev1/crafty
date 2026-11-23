@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
+import { useUnsavedChanges } from "@/modules/admin/hooks/use-unsaved-changes";
 
 import {
   PRODUCT_BARCODE_MAX_LENGTH,
@@ -59,44 +60,28 @@ function MultiChoice({
   help: string;
 }>) {
   return (
-    <fieldset className="rounded-2xl border bg-surface-muted/30 p-4">
-      <legend className="px-1 text-sm font-bold">{title}</legend>
-      <p className="mb-3 text-xs leading-5 text-muted-foreground">{help}</p>
-      {options.length ? (
-        <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
-          {options.map((option) => (
-            <label
-              key={option.id}
-              className="flex cursor-pointer items-start gap-3 rounded-xl px-2 py-2 text-sm hover:bg-surface"
-            >
-              <input
-                name={name}
-                value={option.id}
-                type="checkbox"
-                defaultChecked={selected.includes(option.id)}
-                className="mt-0.5 size-4 accent-primary"
-              />
-              {option.swatch ? (
-                <span
-                  className="mt-0.5 size-4 shrink-0 rounded-full border"
-                  style={{ backgroundColor: option.swatch }}
-                />
-              ) : null}
-              <span className="min-w-0">
-                <span className="block font-semibold">{option.name}</span>
-                {option.subtitle ? (
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {option.subtitle}
-                  </span>
-                ) : null}
-              </span>
-            </label>
-          ))}
-        </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">No records available yet.</p>
-      )}
-    </fieldset>
+    <details className="rounded-xl border bg-surface-muted/30" open={selected.length > 0}>
+      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary">
+        {title} <span className="font-normal text-muted-foreground">({selected.length} selected)</span>
+      </summary>
+      <div className="border-t px-3 pb-3 pt-2">
+        <p className="mb-2 text-xs leading-5 text-muted-foreground">{help}</p>
+        {options.length ? (
+          <div className="max-h-48 space-y-0.5 overflow-y-auto pr-1">
+            {options.map((option) => (
+              <label key={option.id} className="flex min-h-9 cursor-pointer items-start gap-2 rounded-lg px-2 py-2 text-xs hover:bg-surface">
+                <input name={name} value={option.id} type="checkbox" defaultChecked={selected.includes(option.id)} className="mt-0.5 size-4 shrink-0 accent-primary" />
+                {option.swatch ? <span className="mt-0.5 size-4 shrink-0 rounded-full border" style={{ backgroundColor: option.swatch }} /> : null}
+                <span className="min-w-0">
+                  <span className="block font-medium">{option.name}</span>
+                  {option.subtitle ? <span className="block truncate text-xs text-muted-foreground">{option.subtitle}</span> : null}
+                </span>
+              </label>
+            ))}
+          </div>
+        ) : <p className="text-xs text-muted-foreground">No records available yet.</p>}
+      </div>
+    </details>
   );
 }
 
@@ -105,13 +90,17 @@ export function ProductForm({
   initialState,
   product,
   options,
+  returnTo = "/admin/products",
 }: Readonly<{
   action: ProductFormAction;
   initialState: ProductActionState;
   product: ProductEditorData | null;
   options: ProductEditorOptions;
+  returnTo?: string;
 }>) {
   const [state, formAction] = useActionState(action, initialState);
+  const { markDirty, confirmDiscard } = useUnsavedChanges();
+  useEffect(() => { if (state.status === "error") markDirty(); }, [state, markDirty]);
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(Boolean(product?.slug));
@@ -123,8 +112,9 @@ export function ProductForm({
   );
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} onChangeCapture={markDirty} onInputCapture={markDirty} className="space-y-5">
       {product ? <input type="hidden" name="version" value={product.version} /> : null}
+      <input type="hidden" name="returnTo" value={returnTo} />
       {state.status === "error" ? (
         <div
           role="alert"
@@ -135,9 +125,30 @@ export function ProductForm({
         </div>
       ) : null}
 
-      <section className={sectionClass}>
+
+      <nav aria-label="Product editor sections" className="overflow-x-auto rounded-2xl border bg-surface p-2 shadow-card">
+        <div className="flex min-w-max gap-1 text-sm">
+          {[
+            ["identity", "Information"],
+            ["content", "Description"],
+            ["media", "Media"],
+            ["variants", "Variants & pricing"],
+            ["measurements", "Measurements"],
+            ["seo", "SEO"],
+            ["publishing", "Publishing"],
+            ["placement", "Organization"],
+          ].map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="inline-flex min-h-10 items-center rounded-xl px-3 font-semibold text-muted-foreground hover:bg-surface-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">
+              {label}
+            </a>
+          ))}
+        </div>
+      </nav>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(19rem,3fr)] xl:gap-6">
+        <div className="min-w-0 space-y-5">
+      <section id="identity" className={`${sectionClass} scroll-mt-24`}>
         <div className="border-b pb-5">
-          <h2 className="font-display text-2xl font-semibold">Product identity</h2>
+          <h2 className="font-display text-2xl font-semibold">Product information</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Create stable customer-facing URLs and globally unique catalog identifiers.
           </p>
@@ -205,83 +216,12 @@ export function ProductForm({
             />
             <FieldError message={state.fieldErrors?.barcode} />
           </label>
-          <label className="text-sm font-bold">
-            Publishing status
-            <select
-              name="status"
-              defaultValue={product && product.status !== "ARCHIVED" ? product.status : "DRAFT"}
-              className={inputClass}
-            >
-              {PRODUCT_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {productStatusLabels[status]}
-                </option>
-              ))}
-            </select>
-            <span className="mt-1.5 block text-xs font-normal leading-5 text-muted-foreground">
-              {
-                productStatusDescriptions[
-                  product && product.status !== "ARCHIVED" ? product.status : "DRAFT"
-                ]
-              }
-            </span>
-          </label>
-          <label className="text-sm font-bold">
-            Schedule publication
-            <input
-              name="scheduledAt"
-              type="datetime-local"
-              defaultValue={localDateTime(product?.scheduledAt)}
-              className={inputClass}
-            />
-            <FieldError message={state.fieldErrors?.scheduledAt} />
-          </label>
-        </div>
-        <div className="mt-5 grid gap-3 md:grid-cols-3">
-          {[
-            [
-              "isFeatured",
-              "Featured product",
-              "Eligible for homepage and curated featured sections.",
-              product?.isFeatured,
-            ],
-            [
-              "madeToOrder",
-              "Made to order",
-              "Communicates that production starts after an enquiry or sale.",
-              product?.madeToOrder,
-            ],
-            [
-              "customizable",
-              "Customizable",
-              "Allows future customization-request workflows.",
-              product?.customizable,
-            ],
-          ].map(([field, label, help, checked]) => (
-            <label
-              key={String(field)}
-              className="flex items-start gap-3 rounded-2xl border bg-surface-muted/35 p-4"
-            >
-              <input
-                name={String(field)}
-                type="checkbox"
-                defaultChecked={Boolean(checked)}
-                className="mt-1 size-4 accent-primary"
-              />
-              <span>
-                <span className="block text-sm font-bold">{String(label)}</span>
-                <span className="mt-1 block text-xs font-normal leading-5 text-muted-foreground">
-                  {String(help)}
-                </span>
-              </span>
-            </label>
-          ))}
         </div>
       </section>
 
-      <section className={sectionClass}>
+      <section id="content" className={`${sectionClass} scroll-mt-24`}>
         <div className="border-b pb-5">
-          <h2 className="font-display text-2xl font-semibold">Product content</h2>
+          <h2 className="font-display text-2xl font-semibold">Description &amp; story</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Write useful catalog copy once and reuse it across listing, detail, inquiry, and SEO
             surfaces.
@@ -335,98 +275,31 @@ export function ProductForm({
         </div>
       </section>
 
-      <section className={sectionClass}>
-        <div className="border-b pb-5">
-          <h2 className="font-display text-2xl font-semibold">Catalog placement</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Choose a primary breadcrumb category and any additional discovery relationships.
-          </p>
-        </div>
-        <label className="mt-6 block text-sm font-bold">
-          Primary category
-          <select
-            name="primaryCategoryId"
-            defaultValue={product?.primaryCategoryId ?? ""}
-            className={inputClass}
-          >
-            <option value="">Not assigned</option>
-            {options.categories.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.subtitle ?? item.name}
-              </option>
-            ))}
-          </select>
-          <FieldError message={state.fieldErrors?.primaryCategoryId} />
-        </label>
-        <FieldError message={state.fieldErrors?.taxonomy} />
-        <div className="mt-5 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-          <MultiChoice
-            title="Categories"
-            name="categoryIds"
-            options={options.categories}
-            selected={product?.categoryIds ?? []}
-            help="A product can appear in multiple nested catalog branches."
-          />
-          <MultiChoice
-            title="Collections"
-            name="collectionIds"
-            options={options.collections}
-            selected={product?.collectionIds ?? []}
-            help="Seasonal, wedding, featured, and promotional groupings."
-          />
-          <MultiChoice
-            title="Materials"
-            name="materialIds"
-            options={options.materials}
-            selected={product?.materialIds ?? []}
-            help="The first selected material becomes the primary material."
-          />
-          <MultiChoice
-            title="Colours"
-            name="colorIds"
-            options={options.colors}
-            selected={product?.colorIds ?? []}
-            help="The first selected colour becomes the primary colour."
-          />
-          <MultiChoice
-            title="Tags"
-            name="tagIds"
-            options={options.tags}
-            selected={product?.tagIds ?? []}
-            help="Search and merchandising concepts outside the category tree."
-          />
-          <MultiChoice
-            title="Product labels"
-            name="labelIds"
-            options={options.labels}
-            selected={product?.labelIds ?? []}
-            help="Badges such as Handmade, New, Limited, or Featured."
-          />
-        </div>
+      <section id="media" className={`${sectionClass} scroll-mt-24`}>
+        <ProductMediaEditor initialMedia={product?.media ?? []} onDirty={markDirty} />
+        <FieldError message={state.fieldErrors?.media} />
       </section>
 
-      <section className={sectionClass}>
+      <section id="variants" className={`${sectionClass} scroll-mt-24`}>
         <VariantEditor
+          onDirty={markDirty}
           initialVariants={product?.variants ?? []}
+          baseSku={baseSku}
           colors={options.colors}
           materials={options.materials}
         />
         <FieldError message={state.fieldErrors?.variants} />
+        {product ? <p className="mt-4 text-xs leading-5 text-muted-foreground">Stock quantities are managed through the inventory ledger, not this editor. <Link href="/admin/inventory/stock-in" className="font-semibold text-primary hover:underline">Open Stock In</Link></p> : null}
       </section>
 
-      <section className={sectionClass}>
-        <ProductMediaEditor initialMedia={product?.media ?? []} />
-        <FieldError message={state.fieldErrors?.media} />
-      </section>
-
-      <section className={sectionClass}>
+      <section id="measurements" className={`${sectionClass} scroll-mt-24`}>
         <div className="border-b pb-5">
           <h2 className="font-display text-2xl font-semibold">Physical defaults</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Product-level measurements act as defaults. Variant measurements can override them.
           </p>
         </div>
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2">
           {["weightGrams", "lengthMm", "widthMm", "heightMm"].map((field) => {
             const labels: Record<string, string> = {
               weightGrams: "Weight (g)",
@@ -458,7 +331,7 @@ export function ProductForm({
         </div>
       </section>
 
-      <section className={sectionClass}>
+      <section id="seo" className={`${sectionClass} scroll-mt-24`}>
         <div className="border-b pb-5">
           <h2 className="font-display text-2xl font-semibold">Advanced SEO</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -543,9 +416,187 @@ export function ProductForm({
         </div>
       </section>
 
+        </div>
+        <aside className="min-w-0 space-y-5 xl:self-start" aria-label="Product organization and publishing">
+      <section id="publishing" className={`${sectionClass} scroll-mt-24`}>
+        <div className="border-b pb-4">
+          <h2 className="text-lg font-semibold">Publishing</h2>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">Control visibility and merchandising without changing inventory.</p>
+        </div>
+        <div className="mt-5 space-y-5">
+          <label className="block text-sm font-bold">
+            Publishing status
+            <select
+              name="status"
+              defaultValue={product && product.status !== "ARCHIVED" ? product.status : "DRAFT"}
+              className={inputClass}
+            >
+              {PRODUCT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {productStatusLabels[status]}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1.5 block text-xs font-normal leading-5 text-muted-foreground">
+              {
+                productStatusDescriptions[
+                  product && product.status !== "ARCHIVED" ? product.status : "DRAFT"
+                ]
+              }
+            </span>
+          </label>
+          <label className="block text-sm font-bold">
+            Schedule publication
+            <input
+              name="scheduledAt"
+              type="datetime-local"
+              defaultValue={localDateTime(product?.scheduledAt)}
+              className={inputClass}
+            />
+            <FieldError message={state.fieldErrors?.scheduledAt} />
+          </label>
+        </div>
+        <div className="mt-5 grid gap-3">
+          {[
+            [
+              "isFeatured",
+              "Featured product",
+              "Eligible for homepage and curated featured sections.",
+              product?.isFeatured,
+            ],
+            [
+              "madeToOrder",
+              "Made to order",
+              "Communicates that production starts after an enquiry or sale.",
+              product?.madeToOrder,
+            ],
+            [
+              "customizable",
+              "Customizable",
+              "Allows future customization-request workflows.",
+              product?.customizable,
+            ],
+          ].map(([field, label, help, checked]) => (
+            <label
+              key={String(field)}
+              className="flex items-start gap-3 rounded-2xl border bg-surface-muted/35 p-4"
+            >
+              <input
+                name={String(field)}
+                type="checkbox"
+                defaultChecked={Boolean(checked)}
+                className="mt-1 size-4 accent-primary"
+              />
+              <span>
+                <span className="block text-sm font-bold">{String(label)}</span>
+                <span className="mt-1 block text-xs font-normal leading-5 text-muted-foreground">
+                  {String(help)}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section id="placement" className={`${sectionClass} scroll-mt-24`}>
+        <div className="border-b pb-5">
+          <h2 className="font-display text-2xl font-semibold">Catalog placement</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Choose a brand, primary breadcrumb category, and additional discovery relationships.
+          </p>
+        </div>
+        <label className="mt-5 block text-sm font-bold">
+          Primary category
+          <select
+            name="primaryCategoryId"
+            defaultValue={product?.primaryCategoryId ?? ""}
+            className={inputClass}
+          >
+            <option value="">Not assigned</option>
+            {options.categories.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.subtitle ?? item.name}
+              </option>
+            ))}
+          </select>
+          <FieldError message={state.fieldErrors?.primaryCategoryId} />
+        </label>
+        <label className="mt-5 block text-sm font-bold">
+          Brand
+          <select name="brandId" defaultValue={product?.brandId ?? ""} className={inputClass}>
+            <option value="">Not assigned</option>
+            {options.brands.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <FieldError message={state.fieldErrors?.brandId} />
+        </label>
+        <FieldError message={state.fieldErrors?.taxonomy} />
+        <div className="mt-5 grid gap-3">
+          <MultiChoice
+            title="Categories"
+            name="categoryIds"
+            options={options.categories}
+            selected={product?.categoryIds ?? []}
+            help="A product can appear in multiple nested catalog branches."
+          />
+          <MultiChoice
+            title="Collections"
+            name="collectionIds"
+            options={options.collections}
+            selected={product?.collectionIds ?? []}
+            help="Seasonal, wedding, featured, and promotional groupings."
+          />
+          <MultiChoice
+            title="Materials"
+            name="materialIds"
+            options={options.materials}
+            selected={product?.materialIds ?? []}
+            help="The first selected material becomes the primary material."
+          />
+          <MultiChoice
+            title="Colours"
+            name="colorIds"
+            options={options.colors}
+            selected={product?.colorIds ?? []}
+            help="The first selected colour becomes the primary colour."
+          />
+          <MultiChoice
+            title="Tags"
+            name="tagIds"
+            options={options.tags}
+            selected={product?.tagIds ?? []}
+            help="Search and merchandising concepts outside the category tree."
+          />
+          <MultiChoice
+            title="Product labels"
+            name="labelIds"
+            options={options.labels}
+            selected={product?.labelIds ?? []}
+            help="Badges such as Handmade, New, Limited, or Featured."
+          />
+        </div>
+      </section>
+
+      {product ? (
+        <section className={`${sectionClass} space-y-3`} aria-label="Product metadata">
+          <h2 className="text-base font-semibold">Record details</h2>
+          <dl className="space-y-2 text-xs">
+            <div><dt className="font-medium text-muted-foreground">Product ID</dt><dd className="break-all font-mono">{product.id}</dd></div>
+            <div><dt className="font-medium text-muted-foreground">Created</dt><dd>{product.createdAt.toLocaleString("en-IN")}</dd></div>
+            <div><dt className="font-medium text-muted-foreground">Updated</dt><dd>{product.updatedAt.toLocaleString("en-IN")}</dd></div>
+          </dl>
+        </section>
+      ) : null}
+        </aside>
+      </div>
+
       <div className="sticky bottom-3 z-20 flex flex-col-reverse gap-3 rounded-2xl border bg-surface/95 p-3 shadow-card backdrop-blur sm:bottom-4 sm:flex-row sm:items-center sm:justify-end">
         <Link
-          href="/admin/products"
+          href={returnTo}
+          onClick={confirmDiscard}
           className="inline-flex min-h-12 items-center justify-center rounded-xl border px-5 text-sm font-bold hover:bg-surface-muted sm:min-h-11"
         >
           Cancel
